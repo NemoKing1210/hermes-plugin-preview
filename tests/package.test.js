@@ -1,11 +1,40 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
+const repoRoot = fileURLToPath(new URL('..', import.meta.url))
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const binPath = fileURLToPath(new URL('../bin/hermes-preview.mjs', import.meta.url))
+
+function runNpmPack() {
+  if (process.platform === 'win32') {
+    if (process.env.npm_execpath) {
+      return execFileSync(
+        process.execPath,
+        [process.env.npm_execpath, 'pack', '--dry-run', '--json'],
+        { cwd: repoRoot, encoding: 'utf8' }
+      )
+    }
+    return execFileSync('npm', ['pack', '--dry-run', '--json'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      shell: true,
+    })
+  }
+  return execFileSync('npm', ['pack', '--dry-run', '--json'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  })
+}
+
+function packedFiles() {
+  const output = runNpmPack()
+  const parsed = JSON.parse(output)
+  assert.ok(Array.isArray(parsed) && parsed.length > 0, 'npm pack should report one package')
+  return parsed[0].files.map((entry) => entry.path)
+}
 
 test('package.json declares the expected metadata', () => {
   assert.equal(pkg.name, '@nemoking1210/hermes-plugin-preview')
@@ -44,6 +73,58 @@ test('package.json defines the expected scripts', () => {
   }
   assert.equal(pkg.scripts.test, 'node scripts/test-js.mjs')
   assert.equal(pkg.scripts['test:python'], 'python -m pytest -q tests/python')
+})
+
+test('README documents installation, CLI commands and the plugin contract', () => {
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+  for (const needle of [
+    '@nemoking1210/hermes-plugin-preview',
+    'hermes-preview dev',
+    'hermes-preview build',
+    'hermes-preview init',
+    'definePreview',
+    'defineStaticBackend',
+    'backend.command',
+    'preview/scenarios.json',
+  ]) {
+    assert.ok(readme.includes(needle), `README should document ${needle}`)
+  }
+})
+
+test('CHANGELOG records the initial 0.1.0 release', () => {
+  const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8')
+  assert.ok(changelog.includes('## [0.1.0] - 2026-12-16'))
+})
+
+test('CI workflow covers Node 20 and Python 3.11 gates', () => {
+  const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+  assert.match(ci, /node-version:\s*\[[^\]]*["']?20["']?/)
+  assert.match(ci, /python-version:\s*\[[^\]]*["']?3\.11["']?/)
+  assert.match(ci, /npm test/)
+  assert.match(ci, /test:python/)
+})
+
+test('npm pack ships runtime files and excludes tests, examples and caches', () => {
+  const files = packedFiles()
+  for (const required of [
+    'src/python/hermes_preview/__main__.py',
+    'bin/hermes-preview.mjs',
+    'src/browser/shell.js',
+  ]) {
+    assert.ok(files.includes(required), `packed tarball should include ${required}`)
+  }
+  assert.ok(
+    !files.some((file) => file.startsWith('tests/')),
+    'packed tarball must not include tests'
+  )
+  assert.ok(
+    !files.some((file) => file.startsWith('examples/')),
+    'packed tarball must not include examples'
+  )
+  assert.ok(
+    !files.some((file) => file.includes('__pycache__') || file.endsWith('.pyc')),
+    'packed tarball must not include Python bytecode caches'
+  )
 })
 
 test('bin/hermes-preview.mjs prints help and exits 0 for --help and no args', () => {

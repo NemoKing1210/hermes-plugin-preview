@@ -25,13 +25,21 @@
     ".": "./src/browser/index.js",
     "./browser": "./src/browser/index.js"
   },
-  "files": ["bin", "src", "README.md", "LICENSE"],
+  "files": [
+    "bin",
+    "src",
+    "!src/**/__pycache__",
+    "!src/**/*.pyc",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "scripts": {
     "test": "node scripts/test-js.mjs",
     "test:python": "python -m pytest -q tests/python",
-    "lint": "eslint \"src/**/*.js\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"scripts/**/*.mjs\" --no-error-on-unmatched-pattern",
-    "format": "prettier --write \"src/**/*.js\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"scripts/**/*.mjs\" \"examples/**/*.{js,json,css,html,md}\" \"*.md\" --no-error-on-unmatched-pattern",
-    "format:check": "prettier --check \"src/**/*.js\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"scripts/**/*.mjs\" \"examples/**/*.{js,json,css,html,md}\" \"*.md\" --no-error-on-unmatched-pattern"
+    "lint": "eslint \"src/**/*.js\" \"src/**/*.mjs\" \"bin/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.js\" \"examples/**/*.js\" --no-error-on-unmatched-pattern",
+    "format": "prettier --write \"src/**/*.{js,mjs,css}\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"scripts/**/*.mjs\" \"examples/**/*.{js,json,css,html,md}\" \"*.md\" --no-error-on-unmatched-pattern",
+    "format:check": "prettier --check \"src/**/*.{js,mjs,css}\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"scripts/**/*.mjs\" \"examples/**/*.{js,json,css,html,md}\" \"*.md\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
     "@vscode/codicons": "^0.0.45",

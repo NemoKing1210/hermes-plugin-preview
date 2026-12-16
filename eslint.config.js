@@ -4,9 +4,10 @@ export default [
   {
     ignores: [
       'node_modules/**',
-      'dist/**',
-      '.preview-data/**',
-      'preview/.build/**',
+      '**/dist/**',
+      '**/.preview-data/**',
+      '**/preview/.build/**',
+      '**/__pycache__/**',
       '.superpowers/**',
       'docs/superpowers/**',
     ],

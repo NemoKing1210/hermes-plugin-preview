@@ -67,13 +67,21 @@
     var(--theme-sidebar-seed) var(--theme-mix-sidebar),
     var(--theme-neutral-sidebar)
   );
-  --ui-bg-editor: color-mix(in srgb, var(--theme-card-seed) var(--theme-mix-card), var(--theme-neutral-card));
+  --ui-bg-editor: color-mix(
+    in srgb,
+    var(--theme-card-seed) var(--theme-mix-card),
+    var(--theme-neutral-card)
+  );
   --ui-bg-elevated: color-mix(
     in srgb,
     var(--theme-elevated-seed) var(--theme-mix-elevated),
     var(--theme-neutral-card)
   );
-  --ui-bg-card: color-mix(in srgb, var(--ui-accent) 4%, color-mix(in srgb, var(--ui-base) 4%, transparent));
+  --ui-bg-card: color-mix(
+    in srgb,
+    var(--ui-accent) 4%,
+    color-mix(in srgb, var(--ui-base) 4%, transparent)
+  );
   --ui-bg-input: #fcfcfc;
   --ui-bg-primary: color-mix(
     in srgb,
@@ -174,8 +182,9 @@
     0 0.75rem 2rem color-mix(in srgb, #000 12%, transparent);
 
   --font-sans:
-    'Segoe WPC', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui,
-    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', emoji;
+    'Segoe WPC', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+    system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+    'Noto Color Emoji', emoji;
   --font-mono:
     'JetBrains Mono', 'Cascadia Code', 'Cascadia Mono', 'DejaVu Sans Mono', 'Liberation Mono',
     'Noto Sans Mono', 'Noto Mono', 'SF Mono', ui-monospace, Menlo, Monaco, Consolas, monospace,
