@@ -2,6 +2,7 @@ node_modules/
 dist/
 .preview-data/
 preview/.build/
+**/preview/.build/
 __pycache__/
 .pytest_cache/
 .eslintcache
