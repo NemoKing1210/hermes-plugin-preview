@@ -1,0 +1,6 @@
+name: sample-plugin
+version: 0.1.0
+description: "Sample fixture plugin used by the preview framework tests and docs."
+author: NemoKing1210
+license: MIT
+homepage: https://github.com/NemoKing1210/hermes-plugin-preview

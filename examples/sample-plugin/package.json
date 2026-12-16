@@ -1,0 +1,7 @@
+{
+  "name": "sample-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sample fixture plugin for hermes-plugin-preview"
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Sample Plugin",
+  "subtitle": "Preview sandbox",
+  "icon": "./plugin-icon.png",
+  "iconFile": "docs/assets/plugin-icon.png",
+  "apiBase": "/api/plugins/sample-plugin",
+  "storageKey": "sample-plugin-preview"
+}
