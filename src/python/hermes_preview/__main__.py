@@ -8,7 +8,8 @@ import sys
 from pathlib import Path
 
 from .adapter import BackendContext
-from .server import create_server, load_backend
+from .loader import load_backend
+from .server import create_server
 
 
 def _load_dataset(preview_dir: Path) -> dict:

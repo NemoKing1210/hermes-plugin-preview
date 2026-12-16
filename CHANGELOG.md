@@ -4,6 +4,31 @@ All notable changes to `@nemoking1210/hermes-plugin-preview` are documented in t
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 Semantic Versioning.
 
+## [Unreleased]
+
+### Changed
+
+- Refactored the codebase into focused modules without changing public APIs: browser runtime
+  helpers moved to `src/browser/services/`, `rest.js` and `open-interception.js`; SDK split into
+  `icons.js`, `i18n.js`, `query.js`, `host.js`, `hooks.js` and `utils.js` with `sdk.js` as facade;
+  static backend contract split into `static-backend.js`; shell controls moved to
+  `shell-controls.js`; CLI split into `run.mjs`, `dev-handler.mjs`, `http.mjs`, `manifest.mjs`,
+  `templates.mjs`, `paths.mjs` and a shared asset manifest; Python adapter loading moved to
+  `loader.py`.
+- Added `docs/architecture.md` and linked it from the README, CONTRIBUTING and SUPPORT docs.
+- Reorganized files into layer/feature subfolders: browser modules under `core/`, `runtime/`
+  (with `services/`), `sdk/`, `shell/`, `static/` and `styles/`; CLI modules under `commands/`,
+  `dev/`, `framework/` and `project/`; tests mirror the layout in `tests/browser/`,
+  `tests/cli/`, `tests/repo/` and `tests/python/`. Public package exports are unchanged.
+
+- Restructured the README into a concise overview and moved the detailed reference into
+  `docs/` (`browser-api.md`, `configuration.md`, `python-backend.md`, `cli.md`, `migration.md`,
+  `releasing.md`).
+- Added contributor and community documentation: `CONTRIBUTING.md`, `SECURITY.md`,
+  `CODE_OF_CONDUCT.md`, `SUPPORT.md`, issue templates and a pull request template.
+- Added `.editorconfig`, `.gitattributes`, package keywords/homepage/bugs metadata and included
+  docs and community files in the published package.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added

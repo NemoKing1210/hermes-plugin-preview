@@ -1,0 +1,245 @@
+import { useEffect, useState } from 'react'
+import { jsx, jsxs } from 'react/jsx-runtime'
+import { HEIGHT_PRESETS } from './preferences.js'
+import { icons, Tip } from '../sdk/index.js'
+
+export const THEME_OPTIONS = [
+  { value: 'light', label: 'Light', icon: icons.Sun },
+  { value: 'dark', label: 'Dark', icon: icons.Moon },
+  { value: 'system', label: 'Auto', icon: icons.Monitor },
+]
+
+export const BACKGROUND_OPTIONS = [
+  { value: 'plain', label: 'Plain' },
+  { value: 'dots', label: 'Dots' },
+  { value: 'grid', label: 'Grid' },
+]
+
+export const HEIGHT_OPTIONS = HEIGHT_PRESETS.map((preset) => ({
+  value: preset.value,
+  label: preset.value === 'fit' ? 'Fit' : String(preset.value),
+}))
+
+export const SHORTCUTS = [
+  { keys: ['B'], label: 'Toggle sidebar' },
+  { keys: ['C'], label: 'Toggle controls panel' },
+  { keys: ['[', ']'], label: 'Previous / next width preset' },
+  { keys: ['−', '+'], label: 'Decrease / increase width by 20 px' },
+  { keys: ['T'], label: 'Toggle light and dark theme' },
+  { keys: ['F'], label: 'Toggle focus mode' },
+  { keys: ['?'], label: 'Show keyboard shortcuts' },
+  { keys: ['Esc'], label: 'Close dialog or exit focus mode' },
+]
+
+export function presetIcon(preset) {
+  if (preset.value === 'full') return icons.Maximize
+  if (preset.value <= 480) return icons.Smartphone
+  if (preset.value <= 720) return icons.Tablet
+  return icons.Monitor
+}
+
+export async function writeClipboard(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // fall through to the fallback path
+  }
+  try {
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.opacity = '0'
+    document.body.appendChild(area)
+    area.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(area)
+    return ok
+  } catch {
+    return false
+  }
+}
+
+export function IconButton({
+  icon: Icon,
+  label,
+  onClick,
+  active,
+  disabled,
+  className,
+  placement = 'bottom-end',
+  size = 15,
+}) {
+  const button = jsx('button', {
+    'aria-label': label,
+    'aria-pressed': active === undefined ? undefined : Boolean(active),
+    className: `pv-iconbtn${active ? ' is-active' : ''}${className ? ` ${className}` : ''}`,
+    disabled,
+    onClick,
+    type: 'button',
+    children: jsx(Icon, { size }),
+  })
+  return label ? jsx(Tip, { label, placement, children: button }) : button
+}
+
+export function Segmented({ options, value, onChange, label, compact = false }) {
+  return jsx('div', {
+    'aria-label': label,
+    className: `pv-seg${compact ? ' pv-seg--compact' : ''}`,
+    role: 'group',
+    children: options.map((option) => {
+      const active = option.value === value
+      const Icon = option.icon
+      return jsxs(
+        'button',
+        {
+          'aria-pressed': active,
+          className: `pv-seg__item${active ? ' is-active' : ''}`,
+          onClick: () => onChange(option.value),
+          type: 'button',
+          children: [
+            Icon ? jsx(Icon, { size: 12 }) : null,
+            option.label ? jsx('span', { children: option.label }) : null,
+          ].filter(Boolean),
+        },
+        String(option.value)
+      )
+    }),
+  })
+}
+
+export function SelectControl({ label, value, options, onChange, disabled = false }) {
+  return jsxs('label', {
+    className: 'pv-field',
+    children: [
+      jsx('span', { className: 'pv-field__label', children: label }),
+      jsxs('span', {
+        className: 'pv-select-shell',
+        children: [
+          jsx('select', {
+            'aria-label': label,
+            disabled,
+            onChange: (event) => onChange(event.target.value),
+            value,
+            children: options.map((option) =>
+              jsx('option', { value: option.value, children: option.label }, option.value)
+            ),
+          }),
+          jsx('span', {
+            className: 'pv-select-shell__chevron',
+            children: jsx(icons.ChevronDown, { size: 13 }),
+          }),
+        ],
+      }),
+    ],
+  })
+}
+
+export function NumberInput({ value, min, max, suffix, ariaLabel, onCommit }) {
+  const [draft, setDraft] = useState(String(value))
+  useEffect(() => {
+    setDraft(String(value))
+  }, [value])
+  const commit = () => {
+    const next = Number(draft)
+    if (draft.trim() === '' || !Number.isFinite(next)) {
+      setDraft(String(value))
+      return
+    }
+    onCommit(next)
+    if (String(next) === String(value)) setDraft(String(value))
+  }
+  return jsxs('span', {
+    className: 'pv-number',
+    children: [
+      jsx('input', {
+        'aria-label': ariaLabel,
+        className: 'pv-number__input',
+        inputMode: 'numeric',
+        max,
+        min,
+        onBlur: commit,
+        onChange: (event) => setDraft(event.target.value),
+        onKeyDown: (event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            event.currentTarget.blur()
+          }
+          if (event.key === 'Escape') {
+            setDraft(String(value))
+            event.currentTarget.blur()
+          }
+        },
+        type: 'number',
+        value: draft,
+      }),
+      suffix ? jsx('span', { className: 'pv-number__suffix', children: suffix }) : null,
+    ].filter(Boolean),
+  })
+}
+
+export function Toggle({ checked, onChange, label }) {
+  return jsx('button', {
+    'aria-checked': Boolean(checked),
+    'aria-label': label,
+    className: `pv-toggle${checked ? ' is-checked' : ''}`,
+    onClick: () => onChange(!checked),
+    role: 'switch',
+    type: 'button',
+    children: jsx('span', { className: 'pv-toggle__knob' }),
+  })
+}
+
+export function ShortcutsDialog({ onClose }) {
+  return jsx('div', {
+    className: 'pv-modal-backdrop',
+    onMouseDown: (event) => {
+      if (event.target === event.currentTarget) onClose()
+    },
+    children: jsxs('div', {
+      'aria-label': 'Keyboard shortcuts',
+      'aria-modal': 'true',
+      className: 'pv-modal',
+      role: 'dialog',
+      children: [
+        jsxs('div', {
+          className: 'pv-modal__head',
+          children: [
+            jsx('h2', { className: 'pv-modal__title', children: 'Keyboard shortcuts' }),
+            jsx(IconButton, {
+              icon: icons.X,
+              label: 'Close shortcuts',
+              onClick: onClose,
+              placement: 'top',
+              size: 13,
+            }),
+          ],
+        }),
+        jsx('ul', {
+          className: 'pv-shortcut-list',
+          children: SHORTCUTS.map((entry) =>
+            jsxs(
+              'li',
+              {
+                className: 'pv-shortcut',
+                children: [
+                  jsx('span', { children: entry.label }),
+                  jsx('span', {
+                    className: 'pv-shortcut__keys',
+                    children: entry.keys.map((key) =>
+                      jsx('kbd', { className: 'pv-kbd', children: key }, key)
+                    ),
+                  }),
+                ],
+              },
+              entry.label
+            )
+          ),
+        }),
+      ],
+    }),
+  })
+}

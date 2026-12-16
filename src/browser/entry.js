@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { jsx } from 'react/jsx-runtime'
-import frameworkStyles from './styles.css'
-import { PreviewShell } from './shell.js'
-import { configureSdk } from './sdk.js'
-import { createRuntime, injectStyles } from './runtime.js'
+import frameworkStyles from './styles/preview.css'
+import { PreviewShell } from './shell/shell.js'
+import { configureSdk } from './sdk/index.js'
+import { createRuntime, injectStyles } from './runtime/runtime.js'
 
 const STATIC_MODE = process.env.PREVIEW_STATIC === 'true'
 

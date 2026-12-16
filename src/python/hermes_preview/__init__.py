@@ -5,7 +5,8 @@ from __future__ import annotations
 from .adapter import BackendContext, PreviewBackend
 from .errors import PreviewError
 from .responses import FileResponse
-from .server import create_server, load_backend
+from .loader import load_backend
+from .server import create_server
 
 __all__ = [
     "BackendContext",

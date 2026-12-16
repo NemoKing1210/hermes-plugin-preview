@@ -1,0 +1,216 @@
+# Browser API reference
+
+Import browser helpers from `@nemoking1210/hermes-plugin-preview` (the `/browser` subpath is an
+alias). During preview bundling, `@hermes/plugin-sdk` is aliased to the framework's mock SDK, so
+plugin components can keep importing `@hermes/plugin-sdk` while being previewed.
+
+- [`definePreview`](#definepreviewdefinition)
+- [Services and lifecycle hooks](#services-and-lifecycle-hooks)
+- [`defineStaticBackend`](#definestaticbackenddefinition)
+- [`PreviewApiError`](#previewapierrorcode-options)
+- [`reply`](#reply)
+- [State envelope and migration](#state-envelope-and-migration)
+- [`createStaticEngine`](#createstaticengineoptions-advanced)
+- [Static backend vs loopback interception](#static-backend-vs-loopback-interception)
+
+## `definePreview(definition)`
+
+Default export of `preview/preview.js`. Validates and freezes the preview definition.
+
+| Field           | Required | Description                                                                                                                                                                                                                      |
+| --------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `navigation`    | yes      | Non-empty array of navigation groups: `{ id, label, nested?, items: [{ id, label, view, section, icon? }] }`. `view` is normally `page` or `settings`.                                                                           |
+| `scenarios`     | yes      | Non-empty array of `{ id, label, description? }` entries with unique non-empty string ids. The first scenario is the default.                                                                                                    |
+| `render`        | yes      | `render({ view, section, services }) => ReactNode`. Returns the plugin's page or settings tree for the active route. `services` is the same service object passed to `setup`.                                                    |
+| `locales`       | no       | Array of `[id, label]` pairs. Defaults to the 14 Hermes locales: `en`, `ru`, `uk`, `es`, `pt`, `de`, `fr`, `it`, `tr`, `zh`, `zh-hant`, `ja`, `ko`, `ar`.                                                                        |
+| `styles`        | no       | Array of CSS strings injected into the document head. With esbuild's CSS text loader, import a stylesheet (`import css from './styles.css'`) and pass `styles: [css]`.                                                           |
+| `i18n`          | no       | Translation catalogs keyed by locale id with nested objects. Lookups fall back to `en`, then to the key itself.                                                                                                                  |
+| `setup`         | no       | `setup(services) => hooks`. Runs once when the preview mounts. Return lifecycle hooks (see below). Defaults to `() => ({})`.                                                                                                     |
+| `sdk`           | no       | Object forwarded to `configureSdk` after `i18n` bundles: `{ host?, icons?, bundles? }` to override mock host methods (`notify`, `navigate`, `openExternal`), add custom SVG icons (`{ Name: [pathD, ...] }`) or replace bundles. |
+| `staticBackend` | no       | Backend created with `defineStaticBackend` (or `null`). Required by `hermes-preview build`.                                                                                                                                      |
+
+Minimal example:
+
+```js
+import { jsx } from 'react/jsx-runtime'
+import { definePreview, icons } from '@nemoking1210/hermes-plugin-preview'
+import { setRest } from '../desktop/src/api.js'
+import { App } from '../desktop/src/pages/App.js'
+import { SettingsPage } from '../desktop/src/pages/SettingsPage.js'
+import pluginStyles from '../desktop/src/styles.css'
+import staticBackend from './static-backend.js'
+
+export default definePreview({
+  navigation: [
+    {
+      id: 'views',
+      label: 'Views',
+      items: [
+        { id: 'items', label: 'Items', view: 'page', section: 'general', icon: icons.Layers3 },
+      ],
+    },
+    {
+      id: 'settings',
+      label: 'Settings',
+      nested: true,
+      items: [{ id: 'settings', label: 'General', view: 'settings', section: 'general' }],
+    },
+  ],
+  scenarios: [
+    { id: 'demo', label: 'Demo' },
+    { id: 'empty', label: 'Empty' },
+  ],
+  styles: [pluginStyles],
+  staticBackend,
+  setup(services) {
+    setRest(services.rest)
+    return {
+      onLocaleChange(locale) {
+        services.storage.setItem('last-locale', locale)
+      },
+    }
+  },
+  render({ view, section, services }) {
+    if (view === 'settings') return jsx(SettingsPage, { section: section || 'general', services })
+    return jsx(App, { services })
+  },
+})
+```
+
+## Services and lifecycle hooks
+
+`setup(services)` receives (and `render` can use) these services:
+
+| Service       | Shape and behavior                                                                                                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rest`        | `rest(path, { method, body }?) => Promise<unknown>`. Dev mode fetches `<apiBase><path>` and sends JSON bodies; non-2xx responses reject with `code`, `params` and `detail`. Static mode delegates to the static backend engine. |
+| `host`        | `{ notify({ kind, message }), navigate(path), openExternal(url) }`. `notify` shows a shell toast, `navigate` switches the preview/plugin settings route, `openExternal` opens a new tab.                                        |
+| `icons`       | Shared SVG icon components (for example `icons.Layers3`, `icons.Settings`, `icons.Calendar`).                                                                                                                                   |
+| `queryClient` | `{ invalidateQueries({ queryKey? }), setQueryData(key, updater) }` used by the mock SDK `useQuery`.                                                                                                                             |
+| `config`      | Resolved preview config (`title`, `subtitle`, `icon`, `apiBase`, `storageKey`, `backend`, ...).                                                                                                                                 |
+| `storage`     | Safe wrapper `{ getItem, setItem, removeItem }` around browser `localStorage`; reads return `null` and writes are best-effort when storage is unavailable.                                                                      |
+| `clipboard`   | `{ writeText(text) }` using the async Clipboard API when available, with a textarea fallback.                                                                                                                                   |
+| `timers`      | `{ setInterval(fn, ms) => cancel }` returning a cancel function.                                                                                                                                                                |
+| `os`          | `{ openExternal(url), writeClipboard(text) }` convenience aliases.                                                                                                                                                              |
+| `styles`      | `{ inject(css) => dispose }` injects additional CSS into the document head.                                                                                                                                                     |
+
+`setup` may return lifecycle hooks. Each hook is called with the event payload followed by
+`services`, and may be async:
+
+- `onLocaleChange(locale, services)`
+- `onRouteChange(route, services)` where `route` is `{ view, section }`
+- `onScenarioChange(scenario, services)`
+
+## `defineStaticBackend(definition)`
+
+Defines the browser-side backend used by the static build (and available as an optional adapter
+for tests). The framework owns routing, persistence, scenario reset, error normalization and
+downloads.
+
+| Option    | Default | Description                                                                                           |
+| --------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `version` | `1`     | Positive number identifying the persisted state schema.                                               |
+| `reset`   | none    | Required. `reset(scenario, ctx) => state` (may be async). Seeds initial state for a scenario.         |
+| `handle`  | none    | Required. `handle(ctx) => payload` (may be async). Handles one API request.                           |
+| `migrate` | `null`  | Optional `migrate(state, fromVersion) => newState` (may be async). Used when stored version is older. |
+
+`reset` context (`ctx`): `{ dataset, scenario, reply, error(code, options), helpers }` where
+`helpers` is `{ clone(value), now() }` and `error()` creates a `PreviewApiError`.
+
+`handle` context (`ctx`): the same plus `{ method, path, query, body, state }`:
+
+- `method`: uppercase HTTP method (`GET`, `POST`, ...)
+- `path`: request path relative to `apiBase`, without query string
+- `query`: `URLSearchParams`
+- `body`: parsed JSON body from `rest(path, { method, body })` (or `undefined`)
+- `state`: current mutable state. Mutate it or assign `ctx.state = nextState`; on success the
+  engine commits a clone and persists it. If `handle` throws, state rolls back to the snapshot.
+
+Return a JSON-serializable payload, one of the `reply` constructors below, or throw
+`PreviewApiError`. Non-`PreviewApiError` exceptions are normalized to code `unknown`, status 500.
+
+```js
+import { PreviewApiError, defineStaticBackend, reply } from '@nemoking1210/hermes-plugin-preview'
+
+export default defineStaticBackend({
+  version: 1,
+  reset(scenario, ctx) {
+    const scenarios = ctx.dataset.scenarios || {}
+    return ctx.helpers.clone(scenarios[scenario] || { items: [] })
+  },
+  handle(ctx) {
+    const { method, path, query, body, state, scenario } = ctx
+    if (method === 'GET' && path === '/items') return { items: state.items }
+    if (method === 'POST' && path === '/items') {
+      if (!body || typeof body.name !== 'string' || !body.name.trim()) {
+        throw new PreviewApiError('bad_request', {
+          status: 400,
+          params: { field: 'name' },
+          detail: 'Name required',
+        })
+      }
+      state.items.push({ id: state.items.length + 1, name: body.name.trim() })
+      return { items: state.items }
+    }
+    if (method === 'GET' && path === '/export') {
+      return reply.download(
+        'items.json',
+        'application/json',
+        JSON.stringify({ items: state.items }, null, 2)
+      )
+    }
+    if (method === 'GET' && path === '/health') return { ok: true, scenario }
+    throw new PreviewApiError('not_found', { status: 404 })
+  },
+})
+```
+
+## `PreviewApiError(code, options?)`
+
+`code` is a stable string error code. Options: `status` (default `400`), `params` (default `{}`)
+and `detail` (default `null`). The engine serializes it as `{ code, params, detail }` with the
+HTTP-like status and exposes it on rejected `rest()` calls.
+
+## `reply`
+
+Tagged response constructors returned from `handle`:
+
+- `reply.download(filename, contentType, content)` — trigger a browser file download.
+- `reply.bytes(contentType, content, filename = 'download')` — binary/content download.
+- `reply.status(status, body, headers = {})` — for `status < 400` the engine returns `body`; for
+  `status >= 400` it throws `PreviewApiError` using `body.code` (default `request_failed`),
+  `body.params` and `body.detail`.
+
+The static engine owns the actual browser download via a Blob link; plugin code must not patch
+`window.open` for exports.
+
+## State envelope and migration
+
+State is persisted in `localStorage` under `<storageKey>-backend` as:
+
+```json
+{ "version": 1, "scenario": "demo", "state": { "items": [] } }
+```
+
+On load the engine:
+
+- resets to the first declared scenario when storage is missing, corrupt, malformed, or the stored
+  scenario is not in the plugin's `scenarios` list;
+- resets when the stored `version` is newer than `backend.version`;
+- calls `migrate(state, storedVersion)` when the stored version is older and `migrate` is defined,
+  persists the migrated state at the current version, and resets if migration throws or is absent;
+- keeps the stored scenario and state when versions match;
+- falls back to in-memory storage when `localStorage` is blocked or full.
+
+## `createStaticEngine(options)` (advanced)
+
+Low-level engine used by the runtime and tests. Options: `{ backend, config, dataset, scenarios,
+storage, download, now }`. Returns `{ state(), reset(scenario), request(path, opts) }`. Most
+plugins only need `defineStaticBackend`.
+
+## Static backend vs loopback interception
+
+In static mode, `window.open` is wrapped so same-origin URLs under `apiBase` are routed to the
+static engine as a `GET` request instead of navigating away (useful for export links). The
+returned value is `null` for intercepted calls; unrelated URLs delegate to the original
+`window.open`.

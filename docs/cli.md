@@ -1,0 +1,74 @@
+# CLI reference
+
+Run commands from the plugin root (`process.cwd()` is the plugin root).
+
+- [`hermes-preview dev`](#hermes-preview-dev)
+- [`hermes-preview build`](#hermes-preview-build)
+- [`hermes-preview init`](#hermes-preview-init)
+- [Common flags and errors](#common-flags-and-errors)
+- [Static build and GitHub Pages behavior](#static-build-and-github-pages-behavior)
+
+## `hermes-preview dev [--open] [--port N] [--scenario id]`
+
+Starts the local development preview:
+
+- loads `preview/config.json` and `preview/scenarios.json`;
+- bundles `preview/preview.js` with esbuild in watch mode to `preview/.build/preview.js`
+  (aliasing `@hermes/plugin-sdk` to the mock SDK and CSS imports to text);
+- starts the Python backend module (`preview.backend` by default) or `backend.command` with data
+  in `.preview-data/`, and proxies `apiBase` and `/__preview/*` to it;
+- serves the shell page, bundle, framework CSS, Codicon font assets and plugin icon, and reloads
+  the browser over Server-Sent Events (`/__preview/events`) when the bundle rebuilds.
+
+Flags:
+
+- `--open` opens the default browser;
+- `--port N` sets the starting port (default `4173`; the server tries the next free port up to 20
+  above it, and `--port 0` picks an ephemeral port);
+- `--scenario id` selects the initial scenario (default `demo`).
+
+The Python executable is `python` on Windows and `python3` elsewhere unless the `PYTHON`
+environment variable is set.
+
+## `hermes-preview build`
+
+Builds the static preview into `dist/preview/` (the directory is recreated). Output:
+
+- `preview.js` — minified ESM bundle including the plugin entry, static backend and dataset;
+- `preview.css`, `shell.css`, `codicon.css`, `codicon.ttf`, and the configured plugin icon;
+- `index.html` with relative `./` asset URLs;
+- `.nojekyll`.
+
+## `hermes-preview init`
+
+Creates missing files under `preview/`: `config.json`, `preview.js`, `static-backend.js` and
+`backend.py`. Existing files are skipped and never overwritten, and the command prints which
+files were created or skipped. It does not edit `package.json`, workflows or plugin code.
+
+## Common flags and errors
+
+`hermes-preview --help` / `-h` and running with no arguments print the usage help and exit 0.
+Unknown commands, unknown options and invalid option values print an error and exit 1.
+
+## Static build and GitHub Pages behavior
+
+`hermes-preview build` replaces the HTTP backend and loopback with the browser static engine:
+
+- All generated asset URLs are relative (`./preview.js`, `./preview.css`, `./shell.css`,
+  `./codicon.css`, `./plugin-icon.png`), so the output works at a domain root or under a GitHub
+  Pages project subpath such as `https://user.github.io/repo/`.
+- `.nojekyll` is included so Pages serves all files without Jekyll processing.
+- There is no server: `rest()` calls run the bundled `staticBackend`, `localStorage` persists
+  `{ version, scenario, state }` under `<storageKey>-backend`, and switching scenarios resets
+  the engine and reloads the page. Reset/state endpoints are handled entirely client-side.
+- If `localStorage` is unavailable (private mode, quota), storage is best-effort and state falls
+  back to memory for the session.
+- Downloads work through `reply.download` / `reply.bytes` and the browser Blob download helper.
+  Same-origin `window.open`/link navigations under `apiBase` are intercepted and routed to the
+  static engine as `GET` requests.
+- The shell preferences (theme, width, height, zoom, locale, sidebar/controls) persist in
+  `localStorage` under `storageKey` and can be overridden with URL query parameters.
+
+A typical plugin Pages workflow runs `npm ci`, `npm run preview:build` (mapping to
+`hermes-preview build`), uploads `dist/preview` as the Pages artifact and deploys it. Each plugin
+keeps its own Pages workflow.

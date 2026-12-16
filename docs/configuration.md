@@ -1,0 +1,72 @@
+# Configuration
+
+## `preview/config.json`
+
+`preview/config.json` is optional; every field has a default derived from the plugin manifest.
+The plugin id is read from `plugin.yaml` (`name`) or `package.json` (`name`).
+
+| Field        | Default                                                              | Purpose                                                                                                    |
+| ------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `title`      | plugin id                                                            | Shell/page title.                                                                                          |
+| `subtitle`   | `Preview sandbox`                                                    | Second line of the document/browser title (`<title> · <subtitle>`).                                        |
+| `icon`       | `./<basename(iconFile)>`                                             | Icon URL/path used in the preview page.                                                                    |
+| `iconFile`   | `docs/assets/plugin-icon.png`, then `desktop/assets/plugin-icon.png` | Relative path to an existing icon file. If neither default exists, configuration fails with a clear error. |
+| `apiBase`    | `/api/plugins/<pluginId>`                                            | API prefix proxied in dev and stripped in the static engine.                                               |
+| `storageKey` | `<pluginId>-preview`                                                 | Shell preference key; backend state is stored at `<storageKey>-backend`.                                   |
+| `backend`    | `{ adapter: "preview.backend", command: null }`                      | Optional backend selection/escape hatch (see below).                                                       |
+
+### `backend` object
+
+- `adapter` — Python module name loaded by the dev runner; defaults to `preview.backend`
+  (`preview/backend.py`).
+- `command` — escape hatch: a non-empty array of strings forming the argv of a custom backend
+  process. The CLI appends `--data-dir <dir> --port 0 --scenario <id> --prefix <apiBase>`. The
+  process must print `PORT <n>` to stdout once listening (within 15 seconds) and then serve the
+  same request contract as the Python runner. When the command is `node -e ...`/`--eval`/`-p`/
+  `--print`, the CLI inserts a `--` separator before the appended arguments. The process runs with
+  the plugin root as its working directory and the framework Python source directory on
+  `PYTHONPATH`.
+
+Use `backend.command` only when the Python adapter is not sufficient; the static build still
+requires a `defineStaticBackend` adapter.
+
+### Example
+
+```json
+{
+  "title": "Sample Plugin",
+  "subtitle": "Preview sandbox",
+  "icon": "./plugin-icon.png",
+  "iconFile": "docs/assets/plugin-icon.png",
+  "apiBase": "/api/plugins/sample-plugin",
+  "storageKey": "sample-plugin-preview",
+  "backend": {
+    "adapter": "preview.backend",
+    "command": null
+  }
+}
+```
+
+## `preview/scenarios.json`
+
+Seed data is shared between the dev Python adapter and the static browser engine. The file is
+optional; when absent the dataset is `{ "scenarios": {} }`. If present it must be a JSON object
+with a `scenarios` object keyed by scenario id (matching ids declared in `definePreview`):
+
+```json
+{
+  "scenarios": {
+    "demo": {
+      "items": [
+        { "id": 1, "name": "Alpha" },
+        { "id": 2, "name": "Beta" }
+      ]
+    },
+    "empty": { "items": [] }
+  }
+}
+```
+
+The framework loads and parses this file and passes it to adapters as `ctx.dataset` (JS) or
+`context.dataset` (Python). The framework never interprets domain content; adapters map a
+scenario id to their domain state and should not duplicate seed records in code.
