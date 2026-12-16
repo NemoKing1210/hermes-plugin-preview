@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.preview-data/
+preview/.build/
+__pycache__/
+.pytest_cache/
+.eslintcache
+*.egg-info/
+.superpowers/
+docs/superpowers/

@@ -1,0 +1,54 @@
+{
+  "name": "@nemoking1210/hermes-plugin-preview",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Framework and CLI for previewing Hermes plugin UIs",
+  "license": "MIT",
+  "author": "NemoKing1210 (https://github.com/NemoKing1210)",
+  "maintainers": [
+    {
+      "name": "NemoKing1210",
+      "url": "https://github.com/NemoKing1210"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NemoKing1210/hermes-plugin-preview.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "hermes-preview": "./bin/hermes-preview.mjs"
+  },
+  "exports": {
+    ".": "./src/browser/index.js",
+    "./browser": "./src/browser/index.js"
+  },
+  "files": ["bin", "src", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node scripts/test-js.mjs",
+    "test:python": "python -m pytest -q tests/python",
+    "lint": "eslint \"src/**/*.js\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"scripts/**/*.mjs\" --no-error-on-unmatched-pattern",
+    "format": "prettier --write \"src/**/*.js\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"scripts/**/*.mjs\" \"examples/**/*.{js,json,css,html,md}\" \"*.md\" --no-error-on-unmatched-pattern",
+    "format:check": "prettier --check \"src/**/*.js\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"scripts/**/*.mjs\" \"examples/**/*.{js,json,css,html,md}\" \"*.md\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@vscode/codicons": "^0.0.45",
+    "esbuild": "^0.25.0"
+  },
+  "peerDependencies": {
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.12.0",
+    "eslint": "^9.12.0",
+    "prettier": "^3.3.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
