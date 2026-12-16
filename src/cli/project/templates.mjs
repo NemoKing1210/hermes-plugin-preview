@@ -4,7 +4,7 @@ import { SKILLS_DIR } from '../framework/paths.mjs'
 import { ICON_CANDIDATES, formatPluginTitle, pickIconFile, readPluginName } from './manifest.mjs'
 
 export const PREVIEW_TEMPLATE = `import { jsx } from 'react/jsx-runtime'
-import { definePreview } from '@nemoking1210/hermes-plugin-preview'
+import { definePreview } from '@nemoking/hermes-plugin-preview'
 import staticBackend from './static-backend.js'
 
 export default definePreview({
@@ -23,7 +23,7 @@ export default definePreview({
 })
 `
 
-export const STATIC_BACKEND_TEMPLATE = `import { PreviewApiError, defineStaticBackend } from '@nemoking1210/hermes-plugin-preview'
+export const STATIC_BACKEND_TEMPLATE = `import { PreviewApiError, defineStaticBackend } from '@nemoking/hermes-plugin-preview'
 
 export default defineStaticBackend({
   version: 1,
@@ -96,7 +96,7 @@ export function configTemplate(root) {
   const iconFile = pickIconFile(root) || ICON_CANDIDATES[0]
   return `${JSON.stringify(
     {
-      $schema: '../node_modules/@nemoking1210/hermes-plugin-preview/schemas/config.schema.json',
+      $schema: '../node_modules/@nemoking/hermes-plugin-preview/schemas/config.schema.json',
       title: formatPluginTitle(pluginId),
       subtitle: 'Preview sandbox',
       icon: './plugin-icon.png',

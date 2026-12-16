@@ -4,17 +4,17 @@
 
 Default export. Validates and freezes the definition.
 
-| Field | Required | Description |
-| --- | --- | --- |
-| `navigation` | yes | Non-empty groups `{ id, label, nested?, items: [{ id, label, view, section, icon? }] }`; `view` is usually `page` or `settings` |
-| `scenarios` | yes | Non-empty `{ id, label, description? }` entries with unique ids; first is default |
-| `render` | yes | `render({ view, section, services }) => ReactNode` returns the plugin UI tree |
-| `locales` | no | `[id, label]` pairs; defaults to 14 Hermes locales |
-| `styles` | no | CSS strings injected into head; import plugin CSS as text |
-| `i18n` | no | Catalogs keyed by locale; falls back to `en`, then the key |
-| `setup` | no | `setup(services) => hooks`; runs once on mount |
-| `sdk` | no | `{ host?, icons?, bundles? }` forwarded to `configureSdk` |
-| `staticBackend` | no | Backend from `defineStaticBackend`; required by `hermes-preview build` |
+| Field           | Required | Description                                                                                                                     |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `navigation`    | yes      | Non-empty groups `{ id, label, nested?, items: [{ id, label, view, section, icon? }] }`; `view` is usually `page` or `settings` |
+| `scenarios`     | yes      | Non-empty `{ id, label, description? }` entries with unique ids; first is default                                               |
+| `render`        | yes      | `render({ view, section, services }) => ReactNode` returns the plugin UI tree                                                   |
+| `locales`       | no       | `[id, label]` pairs; defaults to 14 Hermes locales                                                                              |
+| `styles`        | no       | CSS strings injected into head; import plugin CSS as text                                                                       |
+| `i18n`          | no       | Catalogs keyed by locale; falls back to `en`, then the key                                                                      |
+| `setup`         | no       | `setup(services) => hooks`; runs once on mount                                                                                  |
+| `sdk`           | no       | `{ host?, icons?, bundles? }` forwarded to `configureSdk`                                                                       |
+| `staticBackend` | no       | Backend from `defineStaticBackend`; required by `hermes-preview build`                                                          |
 
 Services passed to `setup` and `render`:
 
@@ -33,14 +33,14 @@ Services passed to `setup` and `render`:
 Lifecycle hooks returned from `setup`: `onLocaleChange(locale, services)`,
 `onRouteChange(route, services)`, `onScenarioChange(scenario, services)`; each may be async.
 
-Import helpers from `@nemoking1210/hermes-plugin-preview` (or `/browser`). Plugin components keep
+Import helpers from `@nemoking/hermes-plugin-preview` (or `/browser`). Plugin components keep
 importing `@hermes/plugin-sdk`; the bundler aliases it to the framework's mock SDK.
 
 Minimal example:
 
 ```js
 import { jsx } from 'react/jsx-runtime'
-import { definePreview, icons } from '@nemoking1210/hermes-plugin-preview'
+import { definePreview, icons } from '@nemoking/hermes-plugin-preview'
 import { setRest } from '../desktop/src/api.js'
 import { App } from '../desktop/src/pages/App.js'
 import pluginStyles from '../desktop/src/styles.css'
@@ -51,7 +51,9 @@ export default definePreview({
     {
       id: 'views',
       label: 'Views',
-      items: [{ id: 'items', label: 'Items', view: 'page', section: 'general', icon: icons.Layers3 }],
+      items: [
+        { id: 'items', label: 'Items', view: 'page', section: 'general', icon: icons.Layers3 },
+      ],
     },
   ],
   scenarios: [
@@ -74,12 +76,12 @@ export default definePreview({
 Browser-side backend used by the static build. The engine owns routing, persistence, scenario
 reset, error normalization and downloads.
 
-| Option | Description |
-| --- | --- |
-| `version` | Positive schema version (default `1`) |
-| `reset(scenario, ctx)` | Required; returns initial state. `ctx = { dataset, scenario, reply, error, helpers }` |
-| `handle(ctx)` | Required; `ctx` adds `{ method, path, query, body, state }` |
-| `migrate(state, fromVersion)` | Optional; called when stored version is older |
+| Option                        | Description                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| `version`                     | Positive schema version (default `1`)                                                 |
+| `reset(scenario, ctx)`        | Required; returns initial state. `ctx = { dataset, scenario, reply, error, helpers }` |
+| `handle(ctx)`                 | Required; `ctx` adds `{ method, path, query, body, state }`                           |
+| `migrate(state, fromVersion)` | Optional; called when stored version is older                                         |
 
 `path` is relative to `apiBase` without query. `query` is `URLSearchParams`; `body` is parsed
 JSON. Mutate `ctx.state` (or assign `ctx.state = next`); successful calls commit and persist,
@@ -87,7 +89,7 @@ errors roll back to the snapshot. Return JSON-serializable data, a `reply` const
 `PreviewApiError`.
 
 ```js
-import { PreviewApiError, defineStaticBackend, reply } from '@nemoking1210/hermes-plugin-preview'
+import { PreviewApiError, defineStaticBackend, reply } from '@nemoking/hermes-plugin-preview'
 
 export default defineStaticBackend({
   version: 1,

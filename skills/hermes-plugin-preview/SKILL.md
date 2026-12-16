@@ -12,7 +12,7 @@ engine. The plugin keeps only thin preview adapters.
 ## Do not
 
 - Do not copy the framework shell, theme, mock SDK, Python HTTP server or build scripts into
-  `preview/`. They come from `@nemoking1210/hermes-plugin-preview`.
+  `preview/`. They come from `@nemoking/hermes-plugin-preview`.
 - Do not duplicate scenario seed records in both backend adapters; keep them in
   `preview/scenarios.json`.
 - Do not patch `window.open` for export/download links; return `reply.download` / `reply.bytes`
@@ -26,7 +26,7 @@ engine. The plugin keeps only thin preview adapters.
    icon (`docs/assets/plugin-icon.png` or `desktop/assets/plugin-icon.png`), existing
    `preview/` files, the desktop routes/settings sections, and the plugin API client.
 2. **Wire the package** — if not already configured:
-   - add `@nemoking1210/hermes-plugin-preview` as a dev dependency;
+   - add `@nemoking/hermes-plugin-preview` as a dev dependency;
    - add scripts `preview`: `hermes-preview dev`, `preview:open`: `hermes-preview dev --open`,
      `preview:build`: `hermes-preview build`;
    - ensure `react` and `react-dom` `^19.2.7` are available as peer/dev dependencies.
@@ -51,7 +51,7 @@ engine. The plugin keeps only thin preview adapters.
    - `setup(services)` calling the plugin's `setRest(services.rest)` and wiring lifecycle hooks;
    - `render({ view, section, services })` returning the real page/settings tree;
    - `staticBackend` imported from `./static-backend.js`.
-   Keep plugin components importing `@hermes/plugin-sdk`; the bundler aliases it to the mock SDK.
+     Keep plugin components importing `@hermes/plugin-sdk`; the bundler aliases it to the mock SDK.
 7. **Write `preview/static-backend.js`** — implement the browser-side backend for the static
    build with `defineStaticBackend({ version, reset, handle, migrate? })`. Route domain paths
    relative to `apiBase`, mutate `ctx.state`, throw `PreviewApiError` for structured errors, and
@@ -91,5 +91,5 @@ engine. The plugin keeps only thin preview adapters.
 - [Preview and backend adapters](references/adapters.md)
 - [Troubleshooting](references/troubleshooting.md)
 
-Full framework documentation is in `node_modules/@nemoking1210/hermes-plugin-preview/docs/`
+Full framework documentation is in `node_modules/@nemoking/hermes-plugin-preview/docs/`
 (and in the framework repository `docs/`).

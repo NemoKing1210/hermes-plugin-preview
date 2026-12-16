@@ -1,6 +1,6 @@
 # Architecture
 
-`@nemoking1210/hermes-plugin-preview` is split into three layers that share a single contract:
+`@nemoking/hermes-plugin-preview` is split into three layers that share a single contract:
 the **browser runtime** that runs inside the preview page, the **CLI** that builds and serves it,
 and the **Python dev backend runner** that serves the real plugin API during development.
 

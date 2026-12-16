@@ -1,5 +1,5 @@
 /**
- * Browser entry point for @nemoking1210/hermes-plugin-preview.
+ * Browser entry point for @nemoking/hermes-plugin-preview.
  */
 export { definePreview } from './definition.js'
 export { DEFAULT_LOCALES } from './locales.js'

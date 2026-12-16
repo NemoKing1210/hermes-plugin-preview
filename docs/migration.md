@@ -1,9 +1,9 @@
 # Migration guide from a copied preview
 
 Earlier plugins copied the shell, styles, SDK, server and static API into their `preview/`
-folder. To migrate a plugin to `@nemoking1210/hermes-plugin-preview`:
+folder. To migrate a plugin to `@nemoking/hermes-plugin-preview`:
 
-1. Add `@nemoking1210/hermes-plugin-preview` as a dev dependency and point the plugin scripts at
+1. Add `@nemoking/hermes-plugin-preview` as a dev dependency and point the plugin scripts at
    the CLI: `preview`: `hermes-preview dev`, `preview:open`: `hermes-preview dev --open`,
    `preview:build`: `hermes-preview build`. Remove framework-provided `@vscode/codicons` from the
    plugin's dependencies (keep `esbuild` only if the production bundle still uses it).

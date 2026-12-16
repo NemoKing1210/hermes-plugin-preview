@@ -1,4 +1,4 @@
-import { PreviewApiError, defineStaticBackend, reply } from '@nemoking1210/hermes-plugin-preview'
+import { PreviewApiError, defineStaticBackend, reply } from '@nemoking/hermes-plugin-preview'
 
 function nextItemId(items) {
   let max = 0

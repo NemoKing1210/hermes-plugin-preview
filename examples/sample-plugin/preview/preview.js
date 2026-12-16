@@ -1,5 +1,5 @@
 import { jsx } from 'react/jsx-runtime'
-import { definePreview, icons } from '@nemoking1210/hermes-plugin-preview'
+import { definePreview, icons } from '@nemoking/hermes-plugin-preview'
 import { setRest } from '../desktop/src/api.js'
 import { App } from '../desktop/src/pages/App.js'
 import { SettingsPage } from '../desktop/src/pages/SettingsPage.js'

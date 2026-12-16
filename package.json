@@ -1,5 +1,5 @@
 {
-  "name": "@nemoking1210/hermes-plugin-preview",
+  "name": "@nemoking/hermes-plugin-preview",
   "version": "0.1.0",
   "type": "module",
   "description": "Framework and CLI for previewing Hermes plugin UIs",

@@ -1,6 +1,6 @@
 # Hermes Plugin Preview
 
-[![npm version](https://img.shields.io/npm/v/@nemoking1210/hermes-plugin-preview?logo=npm&label=npm)](https://www.npmjs.com/package/@nemoking1210/hermes-plugin-preview)
+[![npm version](https://img.shields.io/npm/v/@nemoking/hermes-plugin-preview?logo=npm&label=npm)](https://www.npmjs.com/package/@nemoking/hermes-plugin-preview)
 [![CI](https://github.com/NemoKing1210/hermes-plugin-preview/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/hermes-plugin-preview/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](./package.json)
@@ -46,7 +46,7 @@ Install the framework as a dev dependency in your plugin and add the preview scr
 plugin `package.json`:
 
 ```bash
-npm install --save-dev @nemoking1210/hermes-plugin-preview
+npm install --save-dev @nemoking/hermes-plugin-preview
 ```
 
 ```json
@@ -57,7 +57,7 @@ npm install --save-dev @nemoking1210/hermes-plugin-preview
     "preview:build": "hermes-preview build"
   },
   "devDependencies": {
-    "@nemoking1210/hermes-plugin-preview": "^0.1.0"
+    "@nemoking/hermes-plugin-preview": "^0.1.0"
   }
 }
 ```
@@ -108,7 +108,7 @@ See the [CLI reference](./docs/cli.md) for flags, output layout and static GitHu
 
 ## Plugin contract
 
-Import browser helpers from `@nemoking1210/hermes-plugin-preview` (the `/browser` subpath is an
+Import browser helpers from `@nemoking/hermes-plugin-preview` (the `/browser` subpath is an
 alias). During preview bundling, `@hermes/plugin-sdk` is aliased to the framework's mock SDK, so
 plugin components can keep importing `@hermes/plugin-sdk`.
 
@@ -116,7 +116,7 @@ The entry point of `preview/preview.js` is a default export created with `define
 
 ```js
 import { jsx } from 'react/jsx-runtime'
-import { definePreview, icons } from '@nemoking1210/hermes-plugin-preview'
+import { definePreview, icons } from '@nemoking/hermes-plugin-preview'
 import { setRest } from '../desktop/src/api.js'
 import { App } from '../desktop/src/pages/App.js'
 import pluginStyles from '../desktop/src/styles.css'
@@ -156,7 +156,7 @@ export default definePreview({
 The static backend is created with `defineStaticBackend`:
 
 ```js
-import { PreviewApiError, defineStaticBackend } from '@nemoking1210/hermes-plugin-preview'
+import { PreviewApiError, defineStaticBackend } from '@nemoking/hermes-plugin-preview'
 
 export default defineStaticBackend({
   version: 1,

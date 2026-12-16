@@ -1,6 +1,6 @@
 # Browser API reference
 
-Import browser helpers from `@nemoking1210/hermes-plugin-preview` (the `/browser` subpath is an
+Import browser helpers from `@nemoking/hermes-plugin-preview` (the `/browser` subpath is an
 alias). During preview bundling, `@hermes/plugin-sdk` is aliased to the framework's mock SDK, so
 plugin components can keep importing `@hermes/plugin-sdk` while being previewed.
 TypeScript declarations for this API ship in `types/index.d.ts` and are exposed through the
@@ -35,7 +35,7 @@ Minimal example:
 
 ```js
 import { jsx } from 'react/jsx-runtime'
-import { definePreview, icons } from '@nemoking1210/hermes-plugin-preview'
+import { definePreview, icons } from '@nemoking/hermes-plugin-preview'
 import { setRest } from '../desktop/src/api.js'
 import { App } from '../desktop/src/pages/App.js'
 import { SettingsPage } from '../desktop/src/pages/SettingsPage.js'
@@ -132,7 +132,7 @@ Return a JSON-serializable payload, one of the `reply` constructors below, or th
 `PreviewApiError`. Non-`PreviewApiError` exceptions are normalized to code `unknown`, status 500.
 
 ```js
-import { PreviewApiError, defineStaticBackend, reply } from '@nemoking1210/hermes-plugin-preview'
+import { PreviewApiError, defineStaticBackend, reply } from '@nemoking/hermes-plugin-preview'
 
 export default defineStaticBackend({
   version: 1,

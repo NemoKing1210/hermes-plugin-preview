@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest published version of `@nemoking1210/hermes-plugin-preview` receives security
+Only the latest published version of `@nemoking/hermes-plugin-preview` receives security
 fixes.
 
 | Version        | Supported |

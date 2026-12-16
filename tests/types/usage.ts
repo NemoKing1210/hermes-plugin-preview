@@ -9,13 +9,13 @@ import {
   icons,
   reply,
   translate,
-} from '@nemoking1210/hermes-plugin-preview'
+} from '@nemoking/hermes-plugin-preview'
 import type {
   PreviewLifecycleHooks,
   PreviewServices,
   StaticBackendContext,
   StaticBackendHandlerContext,
-} from '@nemoking1210/hermes-plugin-preview'
+} from '@nemoking/hermes-plugin-preview'
 
 interface State {
   items: Array<{ id: number; name: string }>

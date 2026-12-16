@@ -3,7 +3,7 @@
 ## Install
 
 ```bash
-npm install --save-dev @nemoking1210/hermes-plugin-preview
+npm install --save-dev @nemoking/hermes-plugin-preview
 ```
 
 Add the preview scripts to the plugin `package.json`:
@@ -16,7 +16,7 @@ Add the preview scripts to the plugin `package.json`:
     "preview:build": "hermes-preview build"
   },
   "devDependencies": {
-    "@nemoking1210/hermes-plugin-preview": "^0.1.0"
+    "@nemoking/hermes-plugin-preview": "^0.1.0"
   }
 }
 ```
@@ -52,12 +52,12 @@ by git.
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
+| Command                                                              | Purpose                                                                                                                                          |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `hermes-preview dev [--open] [--port N] [--scenario id] [--verbose]` | Bundle in watch mode, run the Python backend and serve with live reload; config/scenarios/backend edits reload automatically (default port 4173) |
-| `hermes-preview build` | Build self-contained static output into `dist/preview/` |
-| `hermes-preview init [--agents]` | Create missing preview files (and optional agent guidance) |
-| `hermes-preview --help` | Show usage |
+| `hermes-preview build`                                               | Build self-contained static output into `dist/preview/`                                                                                          |
+| `hermes-preview init [--agents]`                                     | Create missing preview files (and optional agent guidance)                                                                                       |
+| `hermes-preview --help`                                              | Show usage                                                                                                                                       |
 
 The dev server watches `preview/config.json`, `preview/scenarios.json` and Python adapter files:
 config/scenario edits rebuild and reload the browser, backend edits restart the Python process,

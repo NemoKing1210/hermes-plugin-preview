@@ -37,7 +37,7 @@ function packedFiles() {
 }
 
 test('package.json declares the expected metadata', () => {
-  assert.equal(pkg.name, '@nemoking1210/hermes-plugin-preview')
+  assert.equal(pkg.name, '@nemoking/hermes-plugin-preview')
   assert.equal(pkg.version, '0.1.0')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.license, 'MIT')
@@ -91,7 +91,7 @@ test('package.json defines the expected scripts', () => {
 test('README documents installation, CLI commands and the plugin contract', () => {
   const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
   for (const needle of [
-    '@nemoking1210/hermes-plugin-preview',
+    '@nemoking/hermes-plugin-preview',
     'hermes-preview dev',
     'hermes-preview build',
     'hermes-preview init',

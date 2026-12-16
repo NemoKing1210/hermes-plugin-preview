@@ -62,11 +62,11 @@ test('initPreview scaffolds the four preview files into an empty plugin', () => 
   assert.equal(config.subtitle, 'Preview sandbox')
   assert.equal(
     config.$schema,
-    '../node_modules/@nemoking1210/hermes-plugin-preview/schemas/config.schema.json'
+    '../node_modules/@nemoking/hermes-plugin-preview/schemas/config.schema.json'
   )
 
   const previewCode = readFileSync(join(root, 'preview/preview.js'), 'utf8')
-  assert.match(previewCode, /from '@nemoking1210\/hermes-plugin-preview'/)
+  assert.match(previewCode, /from '@nemoking\/hermes-plugin-preview'/)
   assert.match(previewCode, /\bdefinePreview\b/)
   assert.doesNotThrow(() => transformSync(previewCode, { loader: 'js' }))
 
@@ -74,7 +74,7 @@ test('initPreview scaffolds the four preview files into an empty plugin', () => 
   assert.match(staticCode, /\bdefineStaticBackend\b/)
   assert.match(
     staticCode,
-    /import \{[^}]*defineStaticBackend[^}]*\} from '@nemoking1210\/hermes-plugin-preview'/
+    /import \{[^}]*defineStaticBackend[^}]*\} from '@nemoking\/hermes-plugin-preview'/
   )
   assert.doesNotThrow(() => transformSync(staticCode, { loader: 'js' }))
 

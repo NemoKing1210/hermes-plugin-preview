@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository.
 
 ## Project overview
 
-`@nemoking1210/hermes-plugin-preview` is a framework and CLI for previewing Hermes plugin UIs.
+`@nemoking/hermes-plugin-preview` is a framework and CLI for previewing Hermes plugin UIs.
 It provides:
 
 - a Storybook-style browser preview shell and runtime;

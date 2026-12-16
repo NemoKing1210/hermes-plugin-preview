@@ -6,8 +6,8 @@ import { BROWSER_DIR, ENTRY_PATH, NODE_MODULES_DIR, PACKAGE_ROOT } from './paths
 
 const ALIASES = {
   '@hermes/plugin-sdk': join(BROWSER_DIR, 'sdk', 'index.js'),
-  '@nemoking1210/hermes-plugin-preview': join(BROWSER_DIR, 'index.js'),
-  '@nemoking1210/hermes-plugin-preview/browser': join(BROWSER_DIR, 'index.js'),
+  '@nemoking/hermes-plugin-preview': join(BROWSER_DIR, 'index.js'),
+  '@nemoking/hermes-plugin-preview/browser': join(BROWSER_DIR, 'index.js'),
 }
 
 function ensurePreviewEntry(config) {
@@ -40,7 +40,7 @@ function createPlugin({ getConfig, getDataset, onEnd }) {
         loader: 'js',
       }))
       build.onResolve(
-        { filter: /^(@hermes\/plugin-sdk|@nemoking1210\/hermes-plugin-preview(\/browser)?)$/ },
+        { filter: /^(@hermes\/plugin-sdk|@nemoking\/hermes-plugin-preview(\/browser)?)$/ },
         (args) => ({ path: ALIASES[args.path] })
       )
       if (onEnd) {

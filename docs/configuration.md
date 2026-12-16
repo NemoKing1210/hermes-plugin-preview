@@ -8,7 +8,7 @@ The plugin id is read from `plugin.yaml` (`name`) or `package.json` (`name`).
 For editor validation and autocomplete, reference the package schema:
 
 ```json
-{ "$schema": "../node_modules/@nemoking1210/hermes-plugin-preview/schemas/config.schema.json" }
+{ "$schema": "../node_modules/@nemoking/hermes-plugin-preview/schemas/config.schema.json" }
 ```
 
 `hermes-preview init` writes this `$schema` field by default. `scenarios.json` has a companion
@@ -44,7 +44,7 @@ requires a `defineStaticBackend` adapter.
 
 ```json
 {
-  "$schema": "../node_modules/@nemoking1210/hermes-plugin-preview/schemas/config.schema.json",
+  "$schema": "../node_modules/@nemoking/hermes-plugin-preview/schemas/config.schema.json",
   "title": "Sample Plugin",
   "subtitle": "Preview sandbox",
   "icon": "./plugin-icon.png",

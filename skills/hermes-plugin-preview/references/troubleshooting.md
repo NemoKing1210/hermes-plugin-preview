@@ -2,13 +2,13 @@
 
 ## Preview config errors
 
-| Error | Fix |
-| --- | --- |
-| `Preview config: missing plugin name` | Add top-level `name:` to `plugin.yaml` or `name` to `package.json` |
-| `Preview config: icon file not found` | Add `docs/assets/plugin-icon.png` or `desktop/assets/plugin-icon.png`, or set `iconFile` in `preview/config.json` |
-| `Preview config: invalid preview/config.json` | Fix the JSON; top-level must be an object and string options must be strings |
-| `Preview config: backend.command ...` | `backend.command` must be a non-empty array of non-empty strings |
-| `Preview config: missing preview/preview.js` | Run `hermes-preview init` or create the entry file |
+| Error                                         | Fix                                                                                                               |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `Preview config: missing plugin name`         | Add top-level `name:` to `plugin.yaml` or `name` to `package.json`                                                |
+| `Preview config: icon file not found`         | Add `docs/assets/plugin-icon.png` or `desktop/assets/plugin-icon.png`, or set `iconFile` in `preview/config.json` |
+| `Preview config: invalid preview/config.json` | Fix the JSON; top-level must be an object and string options must be strings                                      |
+| `Preview config: backend.command ...`         | `backend.command` must be a non-empty array of non-empty strings                                                  |
+| `Preview config: missing preview/preview.js`  | Run `hermes-preview init` or create the entry file                                                                |
 
 ## Backend does not start
 

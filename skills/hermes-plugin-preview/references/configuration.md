@@ -4,16 +4,16 @@
 
 Optional; defaults derive from `plugin.yaml` (`name`) or `package.json` (`name`).
 
-| Field | Default | Purpose |
-| --- | --- | --- |
-| `$schema` | none | Optional editor schema reference; ignored at runtime |
-| `title` | plugin id | Shell/page title |
-| `subtitle` | `Preview sandbox` | Browser title suffix (`<title> · <subtitle>`) |
-| `icon` | `./<basename(iconFile)>` | Icon URL/path used in the preview page |
-| `iconFile` | `docs/assets/plugin-icon.png`, then `desktop/assets/plugin-icon.png` | Existing icon file; config fails if missing |
-| `apiBase` | `/api/plugins/<pluginId>` | API prefix proxied in dev and stripped in static mode |
-| `storageKey` | `<pluginId>-preview` | Shell preference key; backend state stores at `<storageKey>-backend` |
-| `backend` | `{ "adapter": "preview.backend", "command": null }` | Dev backend selection/escape hatch |
+| Field        | Default                                                              | Purpose                                                              |
+| ------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `$schema`    | none                                                                 | Optional editor schema reference; ignored at runtime                 |
+| `title`      | plugin id                                                            | Shell/page title                                                     |
+| `subtitle`   | `Preview sandbox`                                                    | Browser title suffix (`<title> · <subtitle>`)                        |
+| `icon`       | `./<basename(iconFile)>`                                             | Icon URL/path used in the preview page                               |
+| `iconFile`   | `docs/assets/plugin-icon.png`, then `desktop/assets/plugin-icon.png` | Existing icon file; config fails if missing                          |
+| `apiBase`    | `/api/plugins/<pluginId>`                                            | API prefix proxied in dev and stripped in static mode                |
+| `storageKey` | `<pluginId>-preview`                                                 | Shell preference key; backend state stores at `<storageKey>-backend` |
+| `backend`    | `{ "adapter": "preview.backend", "command": null }`                  | Dev backend selection/escape hatch                                   |
 
 ### `backend`
 
@@ -25,7 +25,7 @@ Optional; defaults derive from `plugin.yaml` (`name`) or `package.json` (`name`)
   `defineStaticBackend`.
 
 Use the bundled schema for editor validation
-(`../node_modules/@nemoking1210/hermes-plugin-preview/schemas/config.schema.json`);
+(`../node_modules/@nemoking/hermes-plugin-preview/schemas/config.schema.json`);
 `hermes-preview init` adds the `$schema` field automatically. Scenarios use
 `schemas/scenarios.schema.json`.
 
@@ -33,7 +33,7 @@ Example:
 
 ```json
 {
-  "$schema": "../node_modules/@nemoking1210/hermes-plugin-preview/schemas/config.schema.json",
+  "$schema": "../node_modules/@nemoking/hermes-plugin-preview/schemas/config.schema.json",
   "title": "Sample Plugin",
   "subtitle": "Preview sandbox",
   "icon": "./plugin-icon.png",
