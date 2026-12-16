@@ -49,3 +49,16 @@ test('scenarios schema requires a scenarios object', () => {
   assert.ok(SAMPLE_SCENARIOS.scenarios.demo)
   assert.ok(SAMPLE_SCENARIOS.scenarios.empty)
 })
+
+test('scenarios schema allows plugin-specific top-level dataset fields', () => {
+  assert.equal(SCENARIOS_SCHEMA.additionalProperties, true)
+  const dataset = {
+    scenarios: SAMPLE_SCENARIOS.scenarios,
+    account: { currency: 'USD' },
+    rates: { USD: 1 },
+    games: [{ id: 1, title: 'Demo' }],
+  }
+  for (const key of ['account', 'rates', 'games']) {
+    assert.ok(key in dataset)
+  }
+})

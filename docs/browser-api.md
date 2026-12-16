@@ -21,7 +21,7 @@ Default export of `preview/preview.js`. Validates and freezes the preview defini
 
 | Field           | Required | Description                                                                                                                                                                                                                      |
 | --------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `navigation`    | yes      | Non-empty array of navigation groups: `{ id, label, nested?, items: [{ id, label, view, section, icon? }] }`. `view` is normally `page` or `settings`.                                                                           |
+| `navigation`    | yes      | Non-empty array of navigation groups: `{ id, label, nested?, items: [{ id, label, view, section, icon? }] }`. `icon` accepts an icon component or a string icon name. `view` is normally `page` or `settings`.                   |
 | `scenarios`     | yes      | Non-empty array of `{ id, label, description? }` entries with unique non-empty string ids. The first scenario is the default.                                                                                                    |
 | `render`        | yes      | `render({ view, section, services }) => ReactNode`. Returns the plugin's page or settings tree for the active route. `services` is the same service object passed to `setup`.                                                    |
 | `locales`       | no       | Array of `[id, label]` pairs. Defaults to the 14 Hermes locales: `en`, `ru`, `uk`, `es`, `pt`, `de`, `fr`, `it`, `tr`, `zh`, `zh-hant`, `ja`, `ko`, `ar`.                                                                        |
@@ -30,6 +30,11 @@ Default export of `preview/preview.js`. Validates and freezes the preview defini
 | `setup`         | no       | `setup(services) => hooks`. Runs once when the preview mounts. Return lifecycle hooks (see below). Defaults to `() => ({})`.                                                                                                     |
 | `sdk`           | no       | Object forwarded to `configureSdk` after `i18n` bundles: `{ host?, icons?, bundles? }` to override mock host methods (`notify`, `navigate`, `openExternal`), add custom SVG icons (`{ Name: [pathD, ...] }`) or replace bundles. |
 | `staticBackend` | no       | Backend created with `defineStaticBackend` (or `null`). Required by `hermes-preview build`.                                                                                                                                      |
+
+Navigation `icon` values may be icon components (`icons.Layers3`) or string names (`'Layers3'`).
+String names are resolved against the SDK icon registry when the shell renders, so custom icons
+added with `sdk.icons` (for example `{ icon: 'Custom' }`) work even though `definePreview` runs
+before `configureSdk`.
 
 Minimal example:
 
@@ -87,7 +92,7 @@ export default definePreview({
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `rest`        | `rest(path, { method, body }?) => Promise<unknown>`. Dev mode fetches `<apiBase><path>` and sends JSON bodies; non-2xx responses reject with `code`, `params` and `detail`. Static mode delegates to the static backend engine. |
 | `host`        | `{ notify({ kind, message }), navigate(path), openExternal(url) }`. `notify` shows a shell toast, `navigate` switches the preview/plugin settings route, `openExternal` opens a new tab.                                        |
-| `icons`       | Shared SVG icon components (for example `icons.Layers3`, `icons.Settings`, `icons.Calendar`).                                                                                                                                   |
+| `icons`       | Shared SVG icon components (for example `icons.Layers3`, `icons.Settings`, `icons.Calendar`), plus custom icons added through `sdk.icons`. These can be referenced by name in navigation.                                       |
 | `queryClient` | `{ invalidateQueries({ queryKey? }), setQueryData(key, updater) }` used by the mock SDK `useQuery`.                                                                                                                             |
 | `config`      | Resolved preview config (`title`, `subtitle`, `icon`, `apiBase`, `storageKey`, `backend`, ...).                                                                                                                                 |
 | `storage`     | Safe wrapper `{ getItem, setItem, removeItem }` around browser `localStorage`; reads return `null` and writes are best-effort when storage is unavailable.                                                                      |

@@ -28,6 +28,6 @@ from a tag workflow. `publishConfig.access` is `public`.
    ```
 
 4. Verify the release, for example
-   `npm view @nemoking/hermes-plugin-preview@0.1.0 version`.
+   `npm view @nemoking/hermes-plugin-preview@0.1.1 version`.
 
 Do not push tags, shared branches or publish releases unless the maintainer explicitly asks.

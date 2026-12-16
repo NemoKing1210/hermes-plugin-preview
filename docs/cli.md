@@ -78,8 +78,8 @@ Unknown commands, unknown options and invalid option values print an error and e
 - If `localStorage` is unavailable (private mode, quota), storage is best-effort and state falls
   back to memory for the session.
 - Downloads work through `reply.download` / `reply.bytes` and the browser Blob download helper.
-  Same-origin `window.open`/link navigations under `apiBase` are intercepted and routed to the
-  static engine as `GET` requests.
+  Same-origin `window.open` calls under `apiBase` are intercepted and routed to the static engine
+  as `GET` requests; regular link navigations are not intercepted.
 - The shell preferences (theme, width, height, zoom, locale, sidebar/controls) persist in
   `localStorage` under `storageKey` and can be overridden with URL query parameters.
 

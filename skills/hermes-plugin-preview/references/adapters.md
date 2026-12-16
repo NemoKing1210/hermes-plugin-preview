@@ -6,7 +6,7 @@ Default export. Validates and freezes the definition.
 
 | Field           | Required | Description                                                                                                                     |
 | --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `navigation`    | yes      | Non-empty groups `{ id, label, nested?, items: [{ id, label, view, section, icon? }] }`; `view` is usually `page` or `settings` |
+| `navigation`    | yes      | Non-empty groups `{ id, label, nested?, items: [{ id, label, view, section, icon? }] }`; `icon` is a component or string name resolved from `icons`/`sdk.icons`; `view` is usually `page` or `settings` |
 | `scenarios`     | yes      | Non-empty `{ id, label, description? }` entries with unique ids; first is default                                               |
 | `render`        | yes      | `render({ view, section, services }) => ReactNode` returns the plugin UI tree                                                   |
 | `locales`       | no       | `[id, label]` pairs; defaults to 14 Hermes locales                                                                              |
@@ -21,7 +21,8 @@ Services passed to `setup` and `render`:
 - `rest(path, { method, body }?)` — dev proxy fetch or static engine call; rejects with
   `code`/`params`/`detail`.
 - `host` — `{ notify({ kind, message }), navigate(path), openExternal(url) }`.
-- `icons` — shared SVG icon components (`icons.Layers3`, `icons.Settings`, ...).
+- `icons` — shared SVG icon components (`icons.Layers3`, `icons.Settings`, ...) plus custom
+  icons registered through `sdk.icons`; navigation items can reference them by name.
 - `queryClient` — `{ invalidateQueries({ queryKey? }), setQueryData(key, updater) }`.
 - `config` — resolved config object.
 - `storage` — safe `{ getItem, setItem, removeItem }` wrapper.

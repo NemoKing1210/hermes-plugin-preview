@@ -4,7 +4,7 @@
   "title": "Hermes plugin preview scenarios",
   "description": "Schema for preview/scenarios.json seed data shared by the dev Python adapter and the static browser backend.",
   "type": "object",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "required": ["scenarios"],
   "properties": {
     "$schema": {

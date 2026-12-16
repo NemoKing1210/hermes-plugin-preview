@@ -45,6 +45,12 @@ function readStringOption(raw, key, fallback) {
   return value
 }
 
+function normalizeApiBase(value) {
+  if (value === '') return value
+  const stripped = value.replace(/\/+$/, '')
+  return stripped === '' ? '/' : stripped
+}
+
 function resolveIconFile(root, raw) {
   if (raw.iconFile !== undefined) {
     if (typeof raw.iconFile !== 'string' || !raw.iconFile.trim()) {
@@ -113,7 +119,7 @@ export function loadConfig(rootInput) {
     subtitle: readStringOption(raw, 'subtitle', 'Preview sandbox'),
     icon: readStringOption(raw, 'icon', `./${basename(iconFile)}`),
     iconFile,
-    apiBase: readStringOption(raw, 'apiBase', `/api/plugins/${pluginId}`),
+    apiBase: normalizeApiBase(readStringOption(raw, 'apiBase', `/api/plugins/${pluginId}`)),
     storageKey: readStringOption(raw, 'storageKey', `${pluginId}-preview`),
     backend,
     previewDir,

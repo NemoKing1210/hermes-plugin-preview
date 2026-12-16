@@ -49,7 +49,10 @@ const definition = definePreview({
     {
       id: 'main',
       label: 'Main',
-      items: [{ id: 'home', label: 'Home', view: 'page', section: 'general', icon: icons.Layers3 }],
+      items: [
+        { id: 'home', label: 'Home', view: 'page', section: 'general', icon: icons.Layers3 },
+        { id: 'custom', label: 'Custom', view: 'page', icon: 'Custom' },
+      ],
     },
   ],
   scenarios: [{ id: 'demo', label: 'Demo' }],

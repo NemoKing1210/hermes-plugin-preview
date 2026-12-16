@@ -138,6 +138,24 @@ test('loadConfig applies explicit preview/config.json overrides', () => {
   assert.equal(config.previewEntry, join(root, 'preview', 'preview.js'))
 })
 
+test('loadConfig normalizes apiBase trailing slashes', () => {
+  const dir = tempRoot()
+  writeFiles(dir, {
+    'plugin.yaml': 'name: demo-plugin\n',
+    'docs/assets/plugin-icon.png': 'png',
+    'preview/config.json': JSON.stringify({ apiBase: '/api/plugins/demo/' }),
+  })
+  assert.equal(loadConfig(dir).apiBase, '/api/plugins/demo')
+
+  writeFiles(dir, {
+    'preview/config.json': JSON.stringify({ apiBase: '/api/plugins/demo///' }),
+  })
+  assert.equal(loadConfig(dir).apiBase, '/api/plugins/demo')
+
+  writeFiles(dir, { 'preview/config.json': JSON.stringify({ apiBase: '/' }) })
+  assert.equal(loadConfig(dir).apiBase, '/')
+})
+
 test('loadConfig rejects missing plugin name everywhere', () => {
   const dir = tempRoot()
   writeFiles(dir, {
@@ -204,6 +222,23 @@ test('loadDataset returns parsed preview/scenarios.json', () => {
       demo: { label: 'Demo', description: 'Sample data' },
       empty: { label: 'Empty', description: 'No records' },
     },
+  }
+  writeFiles(dir, {
+    'preview/scenarios.json': JSON.stringify(dataset),
+  })
+
+  assert.deepEqual(loadDataset(dir), dataset)
+})
+
+test('loadDataset preserves plugin-specific top-level fields', () => {
+  const dir = tempRoot()
+  const dataset = {
+    scenarios: {
+      demo: { items: [{ id: 1, name: 'Alpha' }] },
+    },
+    account: { currency: 'USD' },
+    rates: { USD: 1 },
+    games: [{ id: 1, title: 'Demo' }],
   }
   writeFiles(dir, {
     'preview/scenarios.json': JSON.stringify(dataset),

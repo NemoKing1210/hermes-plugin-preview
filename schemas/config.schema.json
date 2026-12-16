@@ -29,7 +29,7 @@
     },
     "apiBase": {
       "type": "string",
-      "description": "API prefix proxied in dev and stripped in the static engine. Defaults to /api/plugins/<pluginId>."
+      "description": "API prefix proxied in dev and stripped in the static engine. Trailing slashes are stripped except for the root / path. Defaults to /api/plugins/<pluginId>."
     },
     "storageKey": {
       "type": "string",

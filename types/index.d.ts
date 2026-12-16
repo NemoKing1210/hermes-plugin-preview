@@ -38,7 +38,7 @@ export interface NavigationItem {
   label: string
   view: string
   section?: string
-  icon?: PreviewIcon
+  icon?: PreviewIcon | string
 }
 
 export interface NavigationGroup {

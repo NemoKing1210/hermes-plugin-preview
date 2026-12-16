@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DEFAULT_LOCALES } from '../../src/browser/locales.js'
+import { configureSdk, icons } from '../../src/browser/index.js'
+import { resolveNavigationIcon } from '../../src/browser/shell/shell.js'
 
 const shellCss = () =>
   readFileSync(new URL('../../src/browser/shell/shell.css', import.meta.url), 'utf8')
@@ -15,6 +17,22 @@ test('DEFAULT_LOCALES lists the fourteen supported locales', () => {
 test('PreviewShell is exported by the shell module', () => {
   const shell = shellJs()
   assert.match(shell, /export function PreviewShell/)
+})
+
+test('navigation icons resolve string names against the SDK icon registry at render time', () => {
+  configureSdk({ icons: { Custom: ['M0 0h24v24H0z'] } })
+  try {
+    assert.equal(resolveNavigationIcon('Layers3'), icons.Layers3)
+    assert.equal(resolveNavigationIcon('Custom'), icons.Custom)
+    assert.equal(typeof resolveNavigationIcon('Custom'), 'function')
+    const component = () => null
+    assert.equal(resolveNavigationIcon(component), component)
+    assert.equal(resolveNavigationIcon('Missing'), null)
+    assert.equal(resolveNavigationIcon(undefined), null)
+  } finally {
+    configureSdk()
+  }
+  assert.match(shellJs(), /const ItemIcon = resolveNavigationIcon\(item\.icon\)/)
 })
 
 test('viewport size presets animate width and height without lag during drag', () => {

@@ -21,7 +21,7 @@ schema at `schemas/scenarios.schema.json`.
 | `subtitle`   | `Preview sandbox`                                                    | Second line of the document/browser title (`<title> · <subtitle>`).                                        |
 | `icon`       | `./<basename(iconFile)>`                                             | Icon URL/path used in the preview page.                                                                    |
 | `iconFile`   | `docs/assets/plugin-icon.png`, then `desktop/assets/plugin-icon.png` | Relative path to an existing icon file. If neither default exists, configuration fails with a clear error. |
-| `apiBase`    | `/api/plugins/<pluginId>`                                            | API prefix proxied in dev and stripped in the static engine.                                               |
+| `apiBase`    | `/api/plugins/<pluginId>`                                            | API prefix proxied in dev and stripped in the static engine. Trailing slashes are stripped (except `/`).   |
 | `storageKey` | `<pluginId>-preview`                                                 | Shell preference key; backend state is stored at `<storageKey>-backend`.                                   |
 | `backend`    | `{ adapter: "preview.backend", command: null }`                      | Optional backend selection/escape hatch (see below).                                                       |
 
@@ -63,7 +63,9 @@ requires a `defineStaticBackend` adapter.
 Seed data is shared between the dev Python adapter and the static browser engine. The file is
 optional; when absent the dataset is `{ "scenarios": {} }`. If present it must be a JSON object
 with a `scenarios` object keyed by scenario id (matching ids declared in `definePreview`). An
-optional `$schema` field can point at `schemas/scenarios.schema.json`:
+optional `$schema` field can point at `schemas/scenarios.schema.json`. Additional top-level keys
+(for example plugin-level `account`, `rates` or `games` data) are allowed and passed through to
+adapters unchanged:
 
 ```json
 {

@@ -29,7 +29,8 @@
   best-effort; static state falls back to memory for the session.
 - Scenario switch resets state — expected; scenario reset reseeds from `scenarios.json`.
 - Downloads do nothing in static mode — return `reply.download`/`reply.bytes` from `handle`
-  instead of calling `window.open` directly; same-origin `apiBase` navigations are intercepted.
+  instead of calling `window.open` directly; same-origin `window.open` calls under `apiBase` are
+  intercepted.
 - API requests reject with `{ code, params, detail }` — non-2xx responses and `PreviewApiError`
   surfaces this shape; check the adapter route and scenario seed.
 - Dev server port busy — it tries the next free port up to 20 above the requested one; pass

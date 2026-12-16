@@ -11,7 +11,7 @@ Optional; defaults derive from `plugin.yaml` (`name`) or `package.json` (`name`)
 | `subtitle`   | `Preview sandbox`                                                    | Browser title suffix (`<title> · <subtitle>`)                        |
 | `icon`       | `./<basename(iconFile)>`                                             | Icon URL/path used in the preview page                               |
 | `iconFile`   | `docs/assets/plugin-icon.png`, then `desktop/assets/plugin-icon.png` | Existing icon file; config fails if missing                          |
-| `apiBase`    | `/api/plugins/<pluginId>`                                            | API prefix proxied in dev and stripped in static mode                |
+| `apiBase`    | `/api/plugins/<pluginId>`                                            | API prefix proxied in dev and stripped in static mode; trailing slashes stripped (except `/`) |
 | `storageKey` | `<pluginId>-preview`                                                 | Shell preference key; backend state stores at `<storageKey>-backend` |
 | `backend`    | `{ "adapter": "preview.backend", "command": null }`                  | Dev backend selection/escape hatch                                   |
 
@@ -50,7 +50,9 @@ Example:
 ## `preview/scenarios.json`
 
 Optional shared seed data passed to both adapters as `dataset` / `context.dataset`. Must be an
-object with a `scenarios` object keyed by scenario ids matching `definePreview.scenarios`:
+object with a `scenarios` object keyed by scenario ids matching `definePreview.scenarios`.
+Additional top-level keys (for example `account`, `rates` or `games`) are allowed and passed
+through to adapters unchanged:
 
 ```json
 {

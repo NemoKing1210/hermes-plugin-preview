@@ -56,6 +56,11 @@ function itemMatches(item, view, section) {
   return !item.section || item.section === section
 }
 
+export function resolveNavigationIcon(icon) {
+  if (typeof icon === 'string') return icons[icon] || null
+  return icon || null
+}
+
 function loadInitialPrefs(storageKey, navigation, locales) {
   const stored = migrateStoredPrefs(readStoredPrefs(storageKey))
   const query = prefsFromQuery(typeof window !== 'undefined' ? window.location.search : '')
@@ -513,7 +518,7 @@ export function PreviewShell({
                       className: `pv-group__items${group.nested ? ' pv-group__items--nested' : ''}`,
                       children: (group.items || []).map((item) => {
                         const active = Boolean(activeEntry && activeEntry.item.id === item.id)
-                        const ItemIcon = item.icon
+                        const ItemIcon = resolveNavigationIcon(item.icon)
                         return jsxs(
                           'button',
                           {
