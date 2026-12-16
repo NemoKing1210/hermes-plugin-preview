@@ -6,6 +6,11 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- The preview shell locale selector now renders inline SVG flags next to full language names in
+  a custom accessible listbox instead of a native `<select>`.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

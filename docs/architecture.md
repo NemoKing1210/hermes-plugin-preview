@@ -42,6 +42,7 @@ src/
     shell/                    # Storybook-style preview chrome
       shell.js                # PreviewShell
       controls.js             # controls, options, shortcuts dialog
+      flags.js                # inline SVG locale flags
       preferences.js          # pure preference model (DOM-free)
       shell.css
     static/                   # static build backend

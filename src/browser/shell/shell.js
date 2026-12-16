@@ -785,7 +785,7 @@ export function PreviewShell({
 
   const renderControls = () => {
     const open = !zen && prefs.controls
-    const localeOptions = locales.map(([id, label]) => ({ value: id, label: `${id} — ${label}` }))
+    const localeOptions = locales.map(([id, label]) => ({ value: id, label, flag: id }))
     const scenarioOptions = scenarios.map((entry) => ({ value: entry.id, label: entry.label }))
     return jsxs('aside', {
       'aria-hidden': open ? undefined : true,

@@ -7,10 +7,12 @@ import { DEFAULT_LOCALES } from '../../src/browser/locales.js'
 import { configureSdk, icons } from '../../src/browser/index.js'
 import {
   AccentSwatches,
+  SelectControl,
   Slider,
   TEXT_SIZE_OPTIONS,
   ThemePreviewPicker,
 } from '../../src/browser/shell/controls.js'
+import { LocaleFlag, flagForLocale } from '../../src/browser/shell/flags.js'
 import { resolveNavigationIcon } from '../../src/browser/shell/shell.js'
 
 const shellCss = () =>
@@ -125,6 +127,39 @@ test('appearance pickers match Hermes color modes, accents and text sizes', () =
     [90, 100, 110, 125, 150, 175]
   )
   assert.equal(TEXT_SIZE_OPTIONS[0].label, '90%')
+})
+
+test('locale select shows a flag and the full language name', () => {
+  for (const [id] of DEFAULT_LOCALES) {
+    assert.ok(flagForLocale(id), `missing flag for locale ${id}`)
+  }
+  assert.equal(flagForLocale('zh-hant'), 'zh-hant')
+  assert.equal(flagForLocale('unknown'), null)
+
+  const flagMarkup = renderToStaticMarkup(createElement(LocaleFlag, { locale: 'ru' }))
+  assert.match(flagMarkup, /class="pv-flag"/)
+  assert.match(flagMarkup, /<svg/)
+
+  const markup = renderToStaticMarkup(
+    createElement(SelectControl, {
+      label: 'Locale',
+      onChange: () => {},
+      options: [
+        { flag: 'en', label: 'English', value: 'en' },
+        { flag: 'ru', label: 'Русский', value: 'ru' },
+      ],
+      value: 'ru',
+    })
+  )
+  assert.match(markup, /class="pv-select-shell__trigger"/)
+  assert.match(markup, /aria-label="Locale"/)
+  assert.match(markup, /pv-select-shell__flag/)
+  assert.match(markup, /Русский/)
+  assert.doesNotMatch(markup, /<select/)
+
+  const shell = shellJs()
+  assert.match(shell, /label, flag: id/)
+  assert.doesNotMatch(shell, / — \$\{label\}/)
 })
 
 test('range sliders use the custom Slider control with a styled track and thumb', () => {

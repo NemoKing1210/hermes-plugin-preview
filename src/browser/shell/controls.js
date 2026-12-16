@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { jsx, jsxs } from 'react/jsx-runtime'
+import { LocaleFlag } from './flags.js'
 import { ACCENTS, HEIGHT_PRESETS, TEXT_SIZE_PRESETS, accentColorFor } from './preferences.js'
 import { icons, Tip } from '../sdk/index.js'
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 const THEME_CARDS = [
   { value: 'system', label: 'Auto' },
@@ -184,26 +188,242 @@ export function Segmented({ options, value, onChange, label, compact = false }) 
 }
 
 export function SelectControl({ label, value, options, onChange, disabled = false }) {
+  const [open, setOpen] = useState(false)
+  const [menuPosition, setMenuPosition] = useState(null)
+  const [menuWidth, setMenuWidth] = useState(240)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const rootRef = useRef(null)
+  const triggerRef = useRef(null)
+  const menuRef = useRef(null)
+
+  const list = Array.isArray(options) ? options : []
+  const selectedIndex = Math.max(
+    0,
+    list.findIndex((option) => String(option.value) === String(value))
+  )
+  const selectedOption = list[selectedIndex] || list[0] || null
+  const activeOption = list[activeIndex] || selectedOption
+
+  const close = (focusTrigger = false) => {
+    setOpen(false)
+    setMenuPosition(null)
+    if (focusTrigger && triggerRef.current) triggerRef.current.focus()
+  }
+
+  const openMenu = () => {
+    if (disabled || !list.length) return
+    setActiveIndex(selectedIndex)
+    if (typeof window !== 'undefined' && triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect()
+      setMenuWidth(Math.round(Math.min(Math.max(rect.width, 180), window.innerWidth - 16)))
+    }
+    setMenuPosition(null)
+    setOpen(true)
+  }
+
+  const choose = (option) => {
+    if (!option || option.disabled) return
+    onChange?.(option.value)
+    close(true)
+  }
+
+  useIsomorphicLayoutEffect(() => {
+    if (!open || typeof window === 'undefined') return undefined
+    const update = () => {
+      const trigger = triggerRef.current
+      const menu = menuRef.current
+      if (!trigger || !menu) return
+      const triggerRect = trigger.getBoundingClientRect()
+      if (
+        triggerRect.bottom < 0 ||
+        triggerRect.top > window.innerHeight ||
+        triggerRect.right < 0 ||
+        triggerRect.left > window.innerWidth
+      ) {
+        close()
+        return
+      }
+      const menuRect = menu.getBoundingClientRect()
+      const margin = 8
+      const gap = 4
+      const width = Math.min(
+        Math.max(triggerRect.width, 180),
+        Math.max(180, window.innerWidth - margin * 2)
+      )
+      let top = triggerRect.bottom + gap
+      if (top + menuRect.height > window.innerHeight - margin) {
+        top = triggerRect.top - gap - menuRect.height
+      }
+      top = Math.min(
+        Math.max(top, margin),
+        Math.max(margin, window.innerHeight - menuRect.height - margin)
+      )
+      const left = Math.min(
+        Math.max(triggerRect.left, margin),
+        Math.max(margin, window.innerWidth - width - margin)
+      )
+      setMenuPosition((current) =>
+        current && current.top === top && current.left === left && current.width === width
+          ? current
+          : { top, left, width }
+      )
+    }
+    update()
+    window.addEventListener('resize', update)
+    window.addEventListener('scroll', update, true)
+    return () => {
+      window.removeEventListener('resize', update)
+      window.removeEventListener('scroll', update, true)
+    }
+  }, [open, menuWidth, list.length])
+
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return undefined
+    const onDown = (event) => {
+      const target = event.target
+      if (rootRef.current && rootRef.current.contains(target)) return
+      if (menuRef.current && menuRef.current.contains(target)) return
+      close()
+    }
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        close(true)
+      }
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const onTriggerKeyDown = (event) => {
+    if (disabled) return
+    const key = event.key
+    if (key === 'ArrowDown' || key === 'ArrowUp') {
+      event.preventDefault()
+      if (!open) {
+        openMenu()
+        return
+      }
+      setActiveIndex((current) => {
+        if (!list.length) return 0
+        const direction = key === 'ArrowDown' ? 1 : -1
+        return (current + direction + list.length) % list.length
+      })
+      return
+    }
+    if (key === 'Home' && open) {
+      event.preventDefault()
+      setActiveIndex(0)
+      return
+    }
+    if (key === 'End' && open) {
+      event.preventDefault()
+      setActiveIndex(Math.max(0, list.length - 1))
+      return
+    }
+    if (key === 'Enter' || key === ' ') {
+      event.preventDefault()
+      if (open) choose(activeOption)
+      else openMenu()
+      return
+    }
+    if (key === 'Tab' && open) close()
+  }
+
+  const menu =
+    open && typeof document !== 'undefined'
+      ? createPortal(
+          jsx('div', {
+            'aria-label': label,
+            className: 'pv-select-shell__menu',
+            ref: menuRef,
+            role: 'listbox',
+            style: {
+              left: menuPosition ? `${menuPosition.left}px` : 0,
+              top: menuPosition ? `${menuPosition.top}px` : 0,
+              width: menuPosition ? `${menuPosition.width}px` : `${menuWidth}px`,
+              visibility: menuPosition ? undefined : 'hidden',
+            },
+            children: list.map((option, index) => {
+              const selected = String(option.value) === String(value)
+              const active = index === activeIndex
+              return jsxs(
+                'button',
+                {
+                  'aria-selected': selected,
+                  className: `pv-select-shell__option${selected ? ' is-selected' : ''}${active ? ' is-active' : ''}`,
+                  disabled: option.disabled,
+                  onClick: () => choose(option),
+                  onMouseEnter: () => setActiveIndex(index),
+                  role: 'option',
+                  type: 'button',
+                  children: [
+                    option.flag
+                      ? jsx(LocaleFlag, {
+                          className: 'pv-select-shell__flag',
+                          locale: option.flag,
+                        })
+                      : null,
+                    jsx('span', {
+                      className: 'pv-select-shell__option-label',
+                      children: option.label,
+                    }),
+                    selected
+                      ? jsx(icons.Check, { size: 13, className: 'pv-select-shell__check' })
+                      : null,
+                  ].filter(Boolean),
+                },
+                String(option.value)
+              )
+            }),
+          }),
+          document.body
+        )
+      : null
+
   return jsxs('label', {
     className: 'pv-field',
     children: [
       jsx('span', { className: 'pv-field__label', children: label }),
       jsxs('span', {
         className: 'pv-select-shell',
+        ref: rootRef,
         children: [
-          jsx('select', {
+          jsxs('button', {
+            'aria-expanded': open,
+            'aria-haspopup': 'listbox',
             'aria-label': label,
+            className: 'pv-select-shell__trigger',
             disabled,
-            onChange: (event) => onChange(event.target.value),
-            value,
-            children: options.map((option) =>
-              jsx('option', { value: option.value, children: option.label }, option.value)
-            ),
+            onClick: () => {
+              if (open) close()
+              else openMenu()
+            },
+            onKeyDown: onTriggerKeyDown,
+            ref: triggerRef,
+            type: 'button',
+            children: [
+              selectedOption && selectedOption.flag
+                ? jsx(LocaleFlag, {
+                    className: 'pv-select-shell__flag',
+                    locale: selectedOption.flag,
+                  })
+                : null,
+              jsx('span', {
+                className: 'pv-select-shell__value',
+                children: selectedOption ? selectedOption.label : '',
+              }),
+              jsx('span', {
+                className: 'pv-select-shell__chevron',
+                children: jsx(icons.ChevronDown, { size: 13 }),
+              }),
+            ].filter(Boolean),
           }),
-          jsx('span', {
-            className: 'pv-select-shell__chevron',
-            children: jsx(icons.ChevronDown, { size: 13 }),
-          }),
+          menu,
         ],
       }),
     ],
