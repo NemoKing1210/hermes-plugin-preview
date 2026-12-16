@@ -8,6 +8,9 @@ Semantic Versioning.
 
 ### Added
 
+- GitHub Pages workflow that builds the sample plugin demo preview and deploys it to
+  `https://nemoking1210.github.io/hermes-plugin-preview/` on pushes to `main`, plus a
+  `build:demo` root script to build it locally.
 - The preview shell locale selector now renders inline SVG flags next to full language names in
   a custom accessible listbox instead of a native `<select>`.
 

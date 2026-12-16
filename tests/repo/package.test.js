@@ -120,6 +120,19 @@ test('CI workflow covers Node 20 and Python 3.11 gates', () => {
   assert.match(ci, /typecheck/)
 })
 
+test('Pages workflow builds and deploys the sample plugin static preview', () => {
+  const pages = readFileSync(new URL('../../.github/workflows/pages.yml', import.meta.url), 'utf8')
+  assert.match(pages, /actions\/configure-pages@/)
+  assert.match(pages, /actions\/upload-pages-artifact@/)
+  assert.match(pages, /path:\s*examples\/sample-plugin\/dist\/preview/)
+  assert.match(pages, /actions\/deploy-pages@/)
+  assert.match(pages, /npm run build:demo/)
+  assert.equal(
+    pkg.scripts?.['build:demo'],
+    'cd examples/sample-plugin && node ../../bin/hermes-preview.mjs build'
+  )
+})
+
 test('npm pack ships runtime files and excludes tests, examples and caches', () => {
   const files = packedFiles()
   for (const required of [

@@ -63,6 +63,7 @@
   ],
   "scripts": {
     "test": "node scripts/test-js.mjs",
+    "build:demo": "cd examples/sample-plugin && node ../../bin/hermes-preview.mjs build",
     "test:python": "python -m pytest -q tests/python",
     "lint": "eslint \"src/**/*.js\" \"src/**/*.mjs\" \"bin/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.js\" \"examples/**/*.js\" --no-error-on-unmatched-pattern",
     "format": "prettier --write \"src/**/*.{js,mjs,css}\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"tests/types/**/*.ts\" \"scripts/**/*.mjs\" \"examples/**/*.{js,json,css,html,md}\" \"docs/**/*.md\" \"types/**/*.d.ts\" \"schemas/*.json\" \"tsconfig.json\" \"*.md\" --no-error-on-unmatched-pattern",
