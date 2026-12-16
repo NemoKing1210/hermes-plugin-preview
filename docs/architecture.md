@@ -36,7 +36,8 @@ src/
       query.js                # queryClient, useQuery
       host.js                 # host methods, pluginSettingsHref
       primitives.js           # Button, Input, SearchField, ListRow, ...
-      overlays.js             # Select, Tabs, Dialog, Dropdown, Popover, ...
+      overlays.js             # Select, Tabs, Dialog, Dropdown, Popover, Tip, ...
+      tooltip-position.js     # viewport-aware tooltip placement helper
       constants.js            # contribution area constants
     shell/                    # Storybook-style preview chrome
       shell.js                # PreviewShell

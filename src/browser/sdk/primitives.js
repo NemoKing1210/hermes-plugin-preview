@@ -21,7 +21,7 @@ export function Button({
     className: cx(
       'pv-btn',
       `pv-btn--${variant}`,
-      `pv-btn--${size}`,
+      size !== 'default' && `pv-btn--${size}`,
       loading && 'is-loading',
       className
     ),
@@ -34,15 +34,6 @@ export function Badge({ variant = 'default', size = 'default', className, childr
   return jsx('span', {
     ...rest,
     className: cx('pv-badge', `pv-badge--${variant}`, `pv-badge--${size}`, className),
-    children,
-  })
-}
-
-export function Tip({ label, children, placement = 'top' }) {
-  if (!label) return children
-  return jsx('span', {
-    className: cx('pv-tip', placement !== 'top' && `pv-tip--${placement}`),
-    'data-tip': label,
     children,
   })
 }

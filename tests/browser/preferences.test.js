@@ -1,19 +1,26 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  ACCENTS,
   DEFAULT_PREFS,
   HEIGHT_MAX,
   HEIGHT_MIN,
   PREFS_VERSION,
+  TEXT_SIZE_PRESETS,
   WIDTH_MAX,
   WIDTH_MIN,
   ZOOM_MAX,
   ZOOM_MIN,
+  accentById,
+  accentColorFor,
+  applyDragResize,
   clampHeight,
   clampWidth,
   migrateStoredPrefs,
   nextWidthPreset,
+  normalizeAccent,
   normalizePrefs,
+  normalizeTextSize,
   normalizeZoom,
   prefsFromQuery,
   queryFromPrefs,
@@ -24,6 +31,64 @@ test('theme defaults to automatic system detection', () => {
   assert.equal(DEFAULT_PREFS.theme, 'system')
   assert.equal(normalizePrefs().theme, 'system')
   assert.equal(normalizePrefs({ theme: 'neon' }).theme, 'system')
+})
+
+test('accent and text size defaults and normalization match Hermes', () => {
+  assert.equal(ACCENTS.length, 8)
+  assert.equal(DEFAULT_PREFS.accent, 'blue')
+  assert.equal(DEFAULT_PREFS.textSize, 100)
+  assert.equal(accentById('purple').color, '#6d28d9')
+  assert.equal(accentById('unknown').id, 'blue')
+  assert.equal(normalizeAccent(' PURPLE '), 'purple')
+  assert.equal(normalizeAccent('neon'), 'blue')
+  assert.deepEqual(TEXT_SIZE_PRESETS, [90, 100, 110, 125, 150, 175])
+  assert.equal(normalizeTextSize('125'), 125)
+  assert.equal(normalizeTextSize('150%'), 150)
+  assert.equal(normalizeTextSize(110), 110)
+  assert.equal(normalizeTextSize('133'), 100)
+  assert.equal(normalizePrefs({ accent: 'green', textSize: '175%' }).textSize, 175)
+  assert.equal(normalizePrefs({ accent: 'green', textSize: '175%' }).accent, 'green')
+})
+
+function channelToLinear(value) {
+  const channel = value / 255
+  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+}
+
+function luminance(hex) {
+  const value = Number.parseInt(hex.slice(1), 16)
+  const red = channelToLinear((value >> 16) & 0xff)
+  const green = channelToLinear((value >> 8) & 0xff)
+  const blue = channelToLinear(value & 0xff)
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+function contrast(foreground, background) {
+  const a = luminance(foreground)
+  const b = luminance(background)
+  const lighter = Math.max(a, b)
+  const darker = Math.min(a, b)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+test('accent palettes keep text and surfaces readable in both themes', () => {
+  assert.equal(accentColorFor('blue', 'light'), '#0000f2')
+  assert.equal(accentColorFor('blue', 'dark'), '#6b8cff')
+  assert.equal(accentColorFor('blue'), '#0000f2')
+  for (const accent of ACCENTS) {
+    assert.ok(
+      contrast(accentColorFor(accent.id, 'light'), '#ffffff') >= 4.5,
+      `${accent.id} light accent should contrast with white text and light surfaces`
+    )
+    assert.ok(
+      contrast(accentColorFor(accent.id, 'dark'), '#161616') >= 4.5,
+      `${accent.id} dark accent should contrast with dark primary foreground`
+    )
+    assert.ok(
+      contrast(accentColorFor(accent.id, 'dark'), '#0d1117') >= 4.5,
+      `${accent.id} dark accent text should contrast with dark surfaces`
+    )
+  }
 })
 
 test('stored preferences from before auto-theme drop the pinned light/dark value', () => {
@@ -70,6 +135,36 @@ test('clamp helpers respect the supported bounds', () => {
   assert.equal(normalizeZoom(1.236), 1.24)
 })
 
+test('drag resize computes clamped viewport sizes', () => {
+  const start = { width: 720, height: 600 }
+  const maxWidth = 1000
+
+  assert.deepEqual(applyDragResize('right', start, { dx: 20, dy: 50 }, maxWidth), {
+    width: 760,
+    height: 600,
+  })
+  assert.deepEqual(applyDragResize('left', start, { dx: -20, dy: 0 }, maxWidth), {
+    width: 760,
+    height: 600,
+  })
+  assert.deepEqual(applyDragResize('left', start, { dx: 20, dy: 0 }, maxWidth), {
+    width: 680,
+    height: 600,
+  })
+  assert.deepEqual(applyDragResize('bottom', start, { dx: 99, dy: 50 }, maxWidth), {
+    width: 720,
+    height: 650,
+  })
+  assert.deepEqual(applyDragResize('corner', start, { dx: 10, dy: -10 }, maxWidth), {
+    width: 740,
+    height: 590,
+  })
+
+  assert.equal(applyDragResize('right', start, { dx: 500, dy: 0 }, 800).width, 800)
+  assert.equal(applyDragResize('left', start, { dx: 900, dy: 0 }, maxWidth).width, WIDTH_MIN)
+  assert.equal(applyDragResize('bottom', start, { dx: 0, dy: -9999 }, maxWidth).height, HEIGHT_MIN)
+})
+
 test('width and zoom stepping walk the presets in order', () => {
   assert.equal(nextWidthPreset(340, -1), 340)
   assert.equal(nextWidthPreset(340, 1), 480)
@@ -106,18 +201,28 @@ test('query helpers round-trip shareable preferences', () => {
   assert.equal(partial.section, 'data')
   assert.equal(partial.sidebar, false)
 
-  const invalid = prefsFromQuery('?theme=neon&width=-5&height=auto&zoom=100&background=x&locale=')
+  const invalid = prefsFromQuery(
+    '?theme=neon&width=-5&height=auto&zoom=100&background=x&locale=&accent=neon&textSize=133'
+  )
   assert.equal(invalid.theme, undefined)
   assert.equal(invalid.width, undefined)
   assert.equal(invalid.height, undefined)
   assert.equal(invalid.zoom, ZOOM_MAX)
   assert.equal(invalid.background, undefined)
   assert.equal(invalid.locale, undefined)
+  assert.equal(invalid.accent, undefined)
+  assert.equal(invalid.textSize, undefined)
+
+  const appearance = prefsFromQuery('?accent=purple&textSize=125')
+  assert.equal(appearance.accent, 'purple')
+  assert.equal(appearance.textSize, 125)
 
   assert.equal(queryFromPrefs(DEFAULT_PREFS), '')
   const custom = {
     ...DEFAULT_PREFS,
     theme: 'dark',
+    accent: 'purple',
+    textSize: 125,
     width: 480,
     height: 720,
     zoom: 0.9,
@@ -129,5 +234,7 @@ test('query helpers round-trip shareable preferences', () => {
   }
   const query = queryFromPrefs(custom)
   assert.match(query, /(^|&)theme=dark/)
+  assert.match(query, /(^|&)accent=purple/)
+  assert.match(query, /(^|&)textSize=125/)
   assert.deepEqual(normalizePrefs({ ...DEFAULT_PREFS, ...prefsFromQuery(query) }), custom)
 })

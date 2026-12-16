@@ -1,8 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { DEFAULT_LOCALES } from '../../src/browser/locales.js'
 import { configureSdk, icons } from '../../src/browser/index.js'
+import {
+  AccentSwatches,
+  Slider,
+  TEXT_SIZE_OPTIONS,
+  ThemePreviewPicker,
+} from '../../src/browser/shell/controls.js'
 import { resolveNavigationIcon } from '../../src/browser/shell/shell.js'
 
 const shellCss = () =>
@@ -62,6 +70,102 @@ test('side panels collapse and slide smoothly on desktop and mobile', () => {
   assert.match(shell, /pv-sidebar\$\{[^}]*is-closed/)
   assert.match(shell, /pv-controls\$\{[^}]*is-closed/)
   assert.match(shell, /pv-drawer-backdrop\$\{[^}]*is-open/)
+})
+
+test('resize drag paints through requestAnimationFrame and commits on release', () => {
+  const shell = shellJs()
+  assert.match(shell, /applyDragResize\(kind, startSize, \{ dx, dy \}, maxWidth\)/)
+  assert.match(shell, /requestAnimationFrame\(paint\)/)
+  assert.match(shell, /cancelAnimationFrame\(frame\)/)
+  const moveBlock = shell.slice(shell.indexOf('const onMove'), shell.indexOf('const onUp'))
+  assert.doesNotMatch(moveBlock, /setPrefs|normalizePrefs/)
+  const releaseBlock = shell.slice(shell.indexOf('const onUp'))
+  assert.match(releaseBlock, /setPrefs\(/)
+  assert.match(shell, /windowRef\.current\.style\.width/)
+  assert.match(shell, /slotRef\.current\.style\.height/)
+})
+
+test('keyboard shortcuts subscribe once and read latest state through a ref', () => {
+  const shell = shellJs()
+  assert.match(shell, /const onKeyDownRef = useRef\(null\)/)
+  assert.match(
+    shell,
+    /useEffect\(\(\) => \{\s*const onKeyDown = \(event\) => onKeyDownRef\.current\?\.\(event\)[\s\S]*?\}, \[\]\)/
+  )
+})
+
+test('route story is memoized so shell state changes do not re-render plugin UI', () => {
+  const entrySource = readFileSync(new URL('../../src/browser/entry.js', import.meta.url), 'utf8')
+  assert.match(entrySource, /const RouteStory = memo\(function RouteStory/)
+  assert.match(
+    entrySource,
+    /jsx\(RouteStory, \{\s*view,\s*section,\s*definition,\s*services: runtime\.services,\s*runtime,/
+  )
+})
+
+test('appearance pickers match Hermes color modes, accents and text sizes', () => {
+  const themeMarkup = renderToStaticMarkup(
+    createElement(ThemePreviewPicker, { onChange: () => {}, value: 'system' })
+  )
+  for (const label of ['Auto', 'Light', 'Dark']) {
+    assert.match(themeMarkup, new RegExp(`>${label}<`))
+  }
+  assert.match(themeMarkup, /pv-theme-card is-active/)
+  assert.match(themeMarkup, /pv-theme-card__preview--system/)
+
+  const accentMarkup = renderToStaticMarkup(
+    createElement(AccentSwatches, { onChange: () => {}, value: 'purple' })
+  )
+  assert.equal((accentMarkup.match(/class="pv-accent-swatch(?:\s|")/g) || []).length, 8)
+  assert.equal((accentMarkup.match(/aria-label="Accent:/g) || []).length, 8)
+  assert.match(accentMarkup, /--pv-swatch:#0000f2/)
+
+  assert.deepEqual(
+    TEXT_SIZE_OPTIONS.map((option) => option.value),
+    [90, 100, 110, 125, 150, 175]
+  )
+  assert.equal(TEXT_SIZE_OPTIONS[0].label, '90%')
+})
+
+test('range sliders use the custom Slider control with a styled track and thumb', () => {
+  const markup = renderToStaticMarkup(
+    createElement(Slider, {
+      ariaLabel: 'Zoom level',
+      max: 200,
+      min: 50,
+      onChange: () => {},
+      step: 5,
+      value: 125,
+    })
+  )
+  assert.match(markup, /class="pv-range"/)
+  assert.match(markup, /aria-label="Zoom level"/)
+  assert.match(markup, /--pv-range-progress:50%/)
+
+  const shell = shellJs()
+  assert.match(shell, /jsx\(Slider, \{/)
+  assert.doesNotMatch(shell, /type: 'range'/)
+
+  const css = shellCss()
+  assert.match(css, /--pv-range-progress/)
+  assert.match(css, /::-webkit-slider-runnable-track/)
+  assert.match(css, /::-webkit-slider-thumb/)
+  assert.match(css, /::-moz-range-progress/)
+  assert.match(css, /::-moz-range-thumb/)
+  assert.doesNotMatch(css, /accent-color:\s*var\(--ui-accent\)/)
+})
+
+test('accent and text size preferences apply Hermes theme tokens and root font size', () => {
+  const shell = shellJs()
+  assert.match(shell, /root\.dataset\.accent = accent\.id/)
+  assert.match(shell, /const color = accentColorFor\(accent\.id, resolvedTheme\)/)
+  assert.match(shell, /root\.style\.setProperty\('--theme-midground', color\)/)
+  assert.match(shell, /root\.style\.setProperty\('--theme-primary', color\)/)
+  assert.match(shell, /jsx\(AccentSwatches, \{\s*onChange:.*\n\s*theme: resolvedTheme,/)
+  assert.match(shell, /document\.documentElement\.style\.fontSize = `\$\{prefs\.textSize\}%`/)
+  assert.match(shell, /jsx\(ThemePreviewPicker,/)
+  assert.match(shell, /jsx\(AccentSwatches,/)
+  assert.match(shell, /options: TEXT_SIZE_OPTIONS/)
 })
 
 test('panel headers share the canvas toolbar height token', () => {

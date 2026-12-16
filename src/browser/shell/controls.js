@@ -1,13 +1,85 @@
 import { useEffect, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
-import { HEIGHT_PRESETS } from './preferences.js'
+import { ACCENTS, HEIGHT_PRESETS, TEXT_SIZE_PRESETS, accentColorFor } from './preferences.js'
 import { icons, Tip } from '../sdk/index.js'
 
-export const THEME_OPTIONS = [
-  { value: 'light', label: 'Light', icon: icons.Sun },
-  { value: 'dark', label: 'Dark', icon: icons.Moon },
-  { value: 'system', label: 'Auto', icon: icons.Monitor },
+const THEME_CARDS = [
+  { value: 'system', label: 'Auto' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
 ]
+
+export const TEXT_SIZE_OPTIONS = TEXT_SIZE_PRESETS.map((value) => ({
+  value,
+  label: `${value}%`,
+}))
+
+export function ThemePreviewPicker({ value, onChange }) {
+  return jsx('div', {
+    'aria-label': 'Color mode',
+    className: 'pv-theme-picker',
+    role: 'group',
+    children: THEME_CARDS.map((option) =>
+      jsxs(
+        'button',
+        {
+          'aria-pressed': option.value === value,
+          className: `pv-theme-card${option.value === value ? ' is-active' : ''}`,
+          onClick: () => onChange(option.value),
+          type: 'button',
+          children: [
+            jsxs('span', {
+              'aria-hidden': true,
+              className: `pv-theme-card__preview pv-theme-card__preview--${option.value}`,
+              children: [
+                jsxs('span', {
+                  className: 'pv-theme-card__pane pv-theme-card__pane--side',
+                  children: [
+                    jsx('span', { className: 'pv-theme-card__dot' }),
+                    jsx('span', { className: 'pv-theme-card__line pv-theme-card__line--short' }),
+                  ],
+                }),
+                jsxs('span', {
+                  className: 'pv-theme-card__pane pv-theme-card__pane--main',
+                  children: [
+                    jsx('span', { className: 'pv-theme-card__line' }),
+                    jsx('span', { className: 'pv-theme-card__line pv-theme-card__line--short' }),
+                    jsx('span', { className: 'pv-theme-card__pill' }),
+                  ],
+                }),
+              ],
+            }),
+            jsx('span', { className: 'pv-theme-card__label', children: option.label }),
+          ],
+        },
+        option.value
+      )
+    ),
+  })
+}
+
+export function AccentSwatches({ value, onChange, theme = 'light' }) {
+  return jsx('div', {
+    'aria-label': 'Accent',
+    className: 'pv-accent-swatches',
+    role: 'group',
+    children: ACCENTS.map((accent) =>
+      jsx(
+        'button',
+        {
+          'aria-label': `Accent: ${accent.label}`,
+          'aria-pressed': accent.id === value,
+          className: `pv-accent-swatch${accent.id === value ? ' is-active' : ''}`,
+          onClick: () => onChange(accent.id),
+          style: { '--pv-swatch': accentColorFor(accent.id, theme) },
+          title: accent.label,
+          type: 'button',
+        },
+        accent.id
+      )
+    ),
+  })
+}
 
 export const BACKGROUND_OPTIONS = [
   { value: 'plain', label: 'Plain' },
@@ -190,6 +262,24 @@ export function Toggle({ checked, onChange, label }) {
     role: 'switch',
     type: 'button',
     children: jsx('span', { className: 'pv-toggle__knob' }),
+  })
+}
+
+export function Slider({ value, min, max, step = 1, onChange, ariaLabel, className }) {
+  const safeMin = Number(min)
+  const safeMax = Math.max(safeMin, Number(max))
+  const safeValue = Math.min(Math.max(Number(value), safeMin), safeMax)
+  const progress = safeMax === safeMin ? 0 : ((safeValue - safeMin) / (safeMax - safeMin)) * 100
+  return jsx('input', {
+    'aria-label': ariaLabel,
+    className: `pv-range${className ? ` ${className}` : ''}`,
+    max: safeMax,
+    min: safeMin,
+    onChange: (event) => onChange?.(Number(event.target.value)),
+    step,
+    style: { '--pv-range-progress': `${progress}%` },
+    type: 'range',
+    value: safeValue,
   })
 }
 

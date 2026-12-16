@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { memo, useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { jsx } from 'react/jsx-runtime'
 import frameworkStyles from './styles/preview.css'
@@ -8,12 +8,12 @@ import { createRuntime, injectStyles } from './runtime/runtime.js'
 
 const STATIC_MODE = process.env.PREVIEW_STATIC === 'true'
 
-function RouteStory({ route, definition, services, runtime }) {
+const RouteStory = memo(function RouteStory({ view, section, definition, services, runtime }) {
   useEffect(() => {
-    void runtime.emit('onRouteChange', route)
-  }, [route.view, route.section])
-  return definition.render({ view: route.view, section: route.section, services })
-}
+    void runtime.emit('onRouteChange', { view, section })
+  }, [runtime, view, section])
+  return definition.render({ view, section, services })
+})
 
 function PreviewEntry({ definition, config, runtime }) {
   const [scenario, setScenario] = useState(
@@ -77,7 +77,8 @@ function PreviewEntry({ definition, config, runtime }) {
   const renderStory = useCallback(
     ({ view, section }) =>
       jsx(RouteStory, {
-        route: { view, section },
+        view,
+        section,
         definition,
         services: runtime.services,
         runtime,

@@ -80,8 +80,10 @@ Unknown commands, unknown options and invalid option values print an error and e
 - Downloads work through `reply.download` / `reply.bytes` and the browser Blob download helper.
   Same-origin `window.open` calls under `apiBase` are intercepted and routed to the static engine
   as `GET` requests; regular link navigations are not intercepted.
-- The shell preferences (theme, width, height, zoom, locale, sidebar/controls) persist in
-  `localStorage` under `storageKey` and can be overridden with URL query parameters.
+- The shell preferences (color mode, accent, text size, width, height, zoom, locale,
+  sidebar/controls) persist in `localStorage` under `storageKey` and can be overridden with URL
+  query parameters (`theme`, `accent`, `textSize`, `width`, `height`, `zoom`, `background`,
+  `locale`, `view`, `section`, `sidebar`, `controls`, `frame`).
 
 A typical plugin Pages workflow runs `npm ci`, `npm run preview:build` (mapping to
 `hermes-preview build`), uploads `dist/preview` as the Pages artifact and deploys it. Each plugin

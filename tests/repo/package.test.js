@@ -38,7 +38,7 @@ function packedFiles() {
 
 test('package.json declares the expected metadata', () => {
   assert.equal(pkg.name, '@nemoking/hermes-plugin-preview')
-  assert.equal(pkg.version, '0.1.1')
+  assert.equal(pkg.version, '0.2.0')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.license, 'MIT')
   assert.equal(pkg.author, 'NemoKing1210 (https://github.com/NemoKing1210)')
@@ -104,8 +104,9 @@ test('README documents installation, CLI commands and the plugin contract', () =
   }
 })
 
-test('CHANGELOG records the 0.1.1 and 0.1.0 releases', () => {
+test('CHANGELOG records the 0.2.0, 0.1.1 and 0.1.0 releases', () => {
   const changelog = readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8')
+  assert.ok(changelog.includes('## [0.2.0] - 2026-12-16'))
   assert.ok(changelog.includes('## [0.1.1] - 2026-12-16'))
   assert.ok(changelog.includes('## [0.1.0] - 2026-12-16'))
 })

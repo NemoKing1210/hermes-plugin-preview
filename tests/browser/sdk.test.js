@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as sdk from '../../src/browser/sdk/index.js'
+import { computeTooltipPosition } from '../../src/browser/sdk/tooltip-position.js'
 import { Codicon, configureSdk, icons, translate } from '../../src/browser/index.js'
 
 const { host } = sdk
@@ -105,6 +106,65 @@ const ICON_NAMES = [
   'Moon',
   'Sun',
 ]
+
+test('tooltip positioning flips and clamps inside the viewport', () => {
+  const size = { width: 120, height: 28 }
+  const viewport = { viewportWidth: 1000, viewportHeight: 700 }
+
+  const flipped = computeTooltipPosition(
+    { left: 960, right: 990, width: 30, top: 5, bottom: 29 },
+    size,
+    { placement: 'top', ...viewport }
+  )
+  assert.equal(flipped.side, 'bottom')
+  assert.equal(flipped.top, 35)
+  assert.equal(flipped.left, 872)
+
+  const above = computeTooltipPosition(
+    { left: 100, right: 130, width: 30, top: 200, bottom: 224 },
+    size,
+    { placement: 'top', ...viewport }
+  )
+  assert.equal(above.side, 'top')
+  assert.equal(above.top, 166)
+  assert.equal(above.left, 55)
+
+  const endAligned = computeTooltipPosition(
+    { left: 2, right: 32, width: 30, top: 200, bottom: 224 },
+    size,
+    { placement: 'bottom-end', ...viewport }
+  )
+  assert.equal(endAligned.side, 'bottom')
+  assert.equal(endAligned.top, 230)
+  assert.equal(endAligned.left, 8)
+
+  const oversized = computeTooltipPosition(
+    { left: 500, right: 530, width: 30, top: 350, bottom: 374 },
+    { width: 1200, height: 900 },
+    { placement: 'top', ...viewport }
+  )
+  assert.equal(oversized.left, 8)
+  assert.equal(oversized.top, 8)
+})
+
+test('Tip renders a portal tooltip only when hovered or focused in the browser', () => {
+  const markup = renderToStaticMarkup(
+    createElement(sdk.Tip, { label: 'Help text' }, createElement('button', null, 'Hover me'))
+  )
+  assert.match(markup, /class="pv-tip"/)
+  assert.doesNotMatch(markup, /pv-tooltip/)
+})
+
+test('Button default size does not add the default variant class', () => {
+  const ghost = renderToStaticMarkup(
+    createElement(sdk.Button, { variant: 'ghost' }, 'Ghost button')
+  )
+  assert.match(ghost, /class="pv-btn pv-btn--ghost"/)
+  assert.doesNotMatch(ghost, /pv-btn--default/)
+
+  const sized = renderToStaticMarkup(createElement(sdk.Button, { size: 'sm' }, 'Small button'))
+  assert.match(sized, /class="pv-btn pv-btn--default pv-btn--sm"/)
+})
 
 test('Codicon renders an icon font element with optional size and spin modifier', () => {
   const element = Codicon({ name: 'search', size: 14 })

@@ -16,7 +16,7 @@ Add the preview scripts to the plugin `package.json`:
     "preview:build": "hermes-preview build"
   },
   "devDependencies": {
-    "@nemoking/hermes-plugin-preview": "^0.1.1"
+    "@nemoking/hermes-plugin-preview": "^0.2.0"
   }
 }
 ```

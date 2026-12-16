@@ -58,7 +58,7 @@ npm install --save-dev @nemoking/hermes-plugin-preview
     "preview:build": "hermes-preview build"
   },
   "devDependencies": {
-    "@nemoking/hermes-plugin-preview": "^0.1.1"
+    "@nemoking/hermes-plugin-preview": "^0.2.0"
   }
 }
 ```

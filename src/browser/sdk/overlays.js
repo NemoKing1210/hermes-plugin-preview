@@ -3,8 +3,11 @@ import {
   cloneElement,
   createContext,
   isValidElement,
+  useCallback,
   useContext,
   useEffect,
+  useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,6 +17,9 @@ import { jsx, jsxs } from 'react/jsx-runtime'
 import { cx } from '../core/utils.js'
 import { icons } from './icons.js'
 import { Button } from './primitives.js'
+import { computeTooltipPosition } from './tooltip-position.js'
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 function collectSelectItems(node, out = []) {
   Children.forEach(node, (child) => {
@@ -426,4 +432,102 @@ export function PopoverContent({ className, children, align = 'start' }) {
     role: 'dialog',
     children,
   })
+}
+
+// -- tooltips ---------------------------------------------------------------
+
+function TipBubble({ label, placement, children }) {
+  const anchorRef = useRef(null)
+  const bubbleRef = useRef(null)
+  const [open, setOpen] = useState(false)
+  const [position, setPosition] = useState(null)
+  const tooltipId = useId()
+
+  const show = useCallback(() => setOpen(true), [])
+  const hide = useCallback(() => {
+    setOpen(false)
+    setPosition(null)
+  }, [])
+
+  const updatePosition = useCallback(() => {
+    const anchor = anchorRef.current
+    const bubble = bubbleRef.current
+    if (!anchor || !bubble || typeof window === 'undefined') return
+    const triggerRect = anchor.getBoundingClientRect()
+    const offscreen =
+      triggerRect.bottom < 0 ||
+      triggerRect.top > window.innerHeight ||
+      triggerRect.right < 0 ||
+      triggerRect.left > window.innerWidth
+    if (offscreen) {
+      setPosition(null)
+      return
+    }
+    const bubbleRect = bubble.getBoundingClientRect()
+    const next = computeTooltipPosition(
+      triggerRect,
+      { width: bubbleRect.width, height: bubbleRect.height },
+      {
+        placement,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+      }
+    )
+    setPosition((current) =>
+      current &&
+      current.top === next.top &&
+      current.left === next.left &&
+      current.side === next.side
+        ? current
+        : next
+    )
+  }, [placement])
+
+  useIsomorphicLayoutEffect(() => {
+    if (!open || typeof window === 'undefined') return undefined
+    updatePosition()
+    const onReflow = () => updatePosition()
+    window.addEventListener('resize', onReflow)
+    window.addEventListener('scroll', onReflow, true)
+    return () => {
+      window.removeEventListener('resize', onReflow)
+      window.removeEventListener('scroll', onReflow, true)
+    }
+  }, [open, label, updatePosition])
+
+  return jsxs('span', {
+    className: cx('pv-tip', placement !== 'top' && `pv-tip--${placement}`),
+    ref: anchorRef,
+    onBlur: hide,
+    onFocus: show,
+    onKeyDown: (event) => {
+      if (event.key === 'Escape') hide()
+    },
+    onMouseEnter: show,
+    onMouseLeave: hide,
+    children: [
+      children,
+      open && typeof document !== 'undefined'
+        ? createPortal(
+            jsx('span', {
+              'aria-hidden': 'true',
+              className: 'pv-tooltip',
+              id: tooltipId,
+              ref: bubbleRef,
+              role: 'tooltip',
+              style: position
+                ? { left: `${position.left}px`, top: `${position.top}px` }
+                : { left: 0, top: 0, visibility: 'hidden' },
+              children: label,
+            }),
+            document.body
+          )
+        : null,
+    ].filter(Boolean),
+  })
+}
+
+export function Tip({ label, children, placement = 'top' }) {
+  if (!label) return children
+  return jsx(TipBubble, { label, placement, children })
 }

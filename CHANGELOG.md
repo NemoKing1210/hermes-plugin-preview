@@ -6,6 +6,38 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
+### Added
+
+- Hermes-style appearance controls in the preview shell: color mode previews (Auto, Light, Dark),
+  eight accent swatches and text size presets (90%–175%). Accent and text size persist with the
+  shell preferences and support `accent` and `textSize` URL query parameters; accent overrides the
+  Hermes accent tokens and text size scales the previewed plugin UI via the root font size.
+- Expanded the sample fixture plugin into a grouped UI showcase: a tabbed overview page with
+  typography, items, forms, lists, feedback, overlays and icon galleries, plus General, Appearance
+  and Advanced settings sections, with a new nut plugin icon.
+
+### Fixed
+
+- `Button` no longer applies the default variant class as a size class, so `ghost`, `outline`,
+  `link` and other non-default variants keep transparent backgrounds at the default size.
+- Accent palettes now use theme-aware shades (lighter accents in dark mode, deeper yellow, green
+  and cyan in light mode) so accent text, links and filled controls keep readable contrast.
+- Tooltips now render in a fixed `document.body` portal, flip when there is not enough room and
+  clamp inside the viewport, so they no longer get clipped by the preview window, leave the
+  screen or create scrollbars in scrollable panels.
+
+### Changed
+
+- Preview shell range sliders (width and zoom) now use a custom `Slider` control and styled
+  accent-filled track/thumb instead of the browser default range appearance.
+- Preview shell rendering performance: viewport resize drags now update the stage through
+  `requestAnimationFrame` and commit preferences once on pointer release instead of re-rendering
+  the shell and plugin UI on every pointer move; the plugin story is memoized so shell state
+  changes do not re-render it, and the keyboard shortcut listener is attached once instead of on
+  every render.
+
 ## [0.1.1] - 2026-12-16
 
 ### Fixed

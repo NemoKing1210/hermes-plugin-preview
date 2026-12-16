@@ -12,6 +12,9 @@ import {
   WIDTH_MIN,
   WIDTH_PRESETS,
   WIDTH_STEP,
+  accentById,
+  accentColorFor,
+  applyDragResize,
   clampHeight,
   clampWidth,
   migrateStoredPrefs,
@@ -23,6 +26,7 @@ import {
   zoomLabel,
 } from './preferences.js'
 import {
+  AccentSwatches,
   BACKGROUND_OPTIONS,
   HEIGHT_OPTIONS,
   IconButton,
@@ -30,7 +34,9 @@ import {
   Segmented,
   SelectControl,
   ShortcutsDialog,
-  THEME_OPTIONS,
+  Slider,
+  TEXT_SIZE_OPTIONS,
+  ThemePreviewPicker,
   Toggle,
   presetIcon,
   writeClipboard,
@@ -107,6 +113,10 @@ export function PreviewShell({
   const [stageSize, setStageSize] = useState({ width: 1280, height: 820 })
   const stageRef = useRef(null)
   const canvasRef = useRef(null)
+  const slotRef = useRef(null)
+  const windowRef = useRef(null)
+  const dimsRef = useRef(null)
+  const hudSizeRef = useRef(null)
   const dragCleanupRef = useRef(null)
   const onLocaleChangeRef = useRef(onLocaleChange)
   onLocaleChangeRef.current = onLocaleChange
@@ -143,6 +153,23 @@ export function PreviewShell({
     document.documentElement.dataset.theme = resolvedTheme
     document.documentElement.dataset.themePref = prefs.theme
   }, [resolvedTheme, prefs.theme])
+
+  useEffect(() => {
+    const root = document.documentElement
+    const accent = accentById(prefs.accent)
+    const color = accentColorFor(accent.id, resolvedTheme)
+    root.dataset.accent = accent.id
+    root.style.setProperty('--theme-primary', color)
+    root.style.setProperty('--theme-midground', color)
+    root.style.setProperty('--theme-warm', color)
+    root.style.setProperty('--theme-secondary', `color-mix(in srgb, ${color} 16%, transparent)`)
+    root.style.setProperty('--theme-accent-soft', `color-mix(in srgb, ${color} 12%, transparent)`)
+    root.style.setProperty('--theme-bubble-seed', `color-mix(in srgb, ${color} 14%, transparent)`)
+  }, [prefs.accent, resolvedTheme])
+
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${prefs.textSize}%`
+  }, [prefs.textSize])
 
   useEffect(() => {
     $locale.set(prefs.locale)
@@ -264,8 +291,7 @@ export function PreviewShell({
     if (dragCleanupRef.current) dragCleanupRef.current()
     const startX = event.clientX
     const startY = event.clientY
-    const startWidth = logicalWidth
-    const startHeight = logicalHeight
+    const startSize = { width: logicalWidth, height: logicalHeight }
     const zoom = prefs.zoom
     const maxWidth = Math.max(WIDTH_MIN, Math.round(stageSize.width / zoom))
     const target = event.currentTarget
@@ -282,7 +308,32 @@ export function PreviewShell({
     body.style.userSelect = 'none'
     body.classList.add('pv-is-resizing')
     setResizing(true)
+
+    let frame = null
+    let pendingSize = null
+    let movedSize = null
+
+    const paint = () => {
+      frame = null
+      if (!pendingSize) return
+      const { width, height } = pendingSize
+      if (slotRef.current) {
+        slotRef.current.style.width = `${Math.max(1, Math.round(width * zoom))}px`
+        slotRef.current.style.height = `${Math.max(1, Math.round(height * zoom))}px`
+      }
+      if (windowRef.current) {
+        windowRef.current.style.width = `${width}px`
+        windowRef.current.style.height = `${height}px`
+      }
+      if (dimsRef.current) dimsRef.current.textContent = `${width} × ${height}`
+      if (hudSizeRef.current) hudSizeRef.current.textContent = `${width} × ${height}`
+    }
+
     const cleanup = () => {
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame)
+        frame = null
+      }
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
@@ -299,25 +350,25 @@ export function PreviewShell({
     const onMove = (moveEvent) => {
       const dx = (moveEvent.clientX - startX) / zoom
       const dy = (moveEvent.clientY - startY) / zoom
-      if (kind === 'left' || kind === 'right') {
-        const delta = (kind === 'right' ? dx : -dx) * 2
-        setPrefs((current) =>
-          normalizePrefs({ ...current, width: clampWidth(startWidth + delta, maxWidth) })
-        )
-      } else if (kind === 'bottom') {
-        setPrefs((current) => normalizePrefs({ ...current, height: clampHeight(startHeight + dy) }))
-      } else {
-        const delta = dx * 2
-        setPrefs((current) =>
-          normalizePrefs({
-            ...current,
-            width: clampWidth(startWidth + delta, maxWidth),
-            height: clampHeight(startHeight + dy),
-          })
-        )
-      }
+      const next = applyDragResize(kind, startSize, { dx, dy }, maxWidth)
+      movedSize = next
+      pendingSize = next
+      if (frame === null) frame = window.requestAnimationFrame(paint)
     }
     const onUp = () => {
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame)
+        frame = null
+      }
+      if (movedSize) {
+        const patch =
+          kind === 'bottom'
+            ? { height: movedSize.height }
+            : kind === 'left' || kind === 'right'
+              ? { width: movedSize.width }
+              : { height: movedSize.height, width: movedSize.width }
+        setPrefs((current) => normalizePrefs({ ...current, ...patch }))
+      }
       cleanup()
       setResizing(false)
     }
@@ -357,71 +408,74 @@ export function PreviewShell({
       tabIndex: 0,
     })
 
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
-      const target = event.target
-      const tag = target && target.tagName ? target.tagName.toUpperCase() : ''
-      if (
-        target &&
-        (target.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')
-      ) {
-        return
-      }
-      const key = event.key
-      if (key === 'Escape') {
-        if (helpOpen) {
-          setHelpOpen(false)
-          event.preventDefault()
-        } else if (zen) {
-          setZen(false)
-          event.preventDefault()
-        } else if (mobile && (prefs.sidebar || prefs.controls)) {
-          setPrefs((current) => normalizePrefs({ ...current, sidebar: false, controls: false }))
-          event.preventDefault()
-        }
-        return
-      }
-      if (helpOpen) {
-        if (key === '?') {
-          setHelpOpen(false)
-          event.preventDefault()
-        }
-        return
-      }
-      const handle = () => event.preventDefault()
-      if (key === '?') {
-        setHelpOpen(true)
-        handle()
-      } else if (key === 'b' || key === 'B') {
-        toggleSidebar()
-        handle()
-      } else if (key === 'c' || key === 'C') {
-        toggleControls()
-        handle()
-      } else if (key === 'f' || key === 'F') {
-        setZen((current) => !current)
-        handle()
-      } else if (key === 't' || key === 'T') {
-        toggleTheme()
-        handle()
-      } else if (key === '[') {
-        setPref({ width: nextWidthPreset(prefs.width, -1) })
-        handle()
-      } else if (key === ']') {
-        setPref({ width: nextWidthPreset(prefs.width, 1) })
-        handle()
-      } else if (key === '-' || key === '_') {
-        adjustWidth(-WIDTH_STEP)
-        handle()
-      } else if (key === '=' || key === '+') {
-        adjustWidth(WIDTH_STEP)
-        handle()
-      }
+  const onKeyDownRef = useRef(null)
+  onKeyDownRef.current = (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+    const target = event.target
+    const tag = target && target.tagName ? target.tagName.toUpperCase() : ''
+    if (
+      target &&
+      (target.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')
+    ) {
+      return
     }
+    const key = event.key
+    if (key === 'Escape') {
+      if (helpOpen) {
+        setHelpOpen(false)
+        event.preventDefault()
+      } else if (zen) {
+        setZen(false)
+        event.preventDefault()
+      } else if (mobile && (prefs.sidebar || prefs.controls)) {
+        setPrefs((current) => normalizePrefs({ ...current, sidebar: false, controls: false }))
+        event.preventDefault()
+      }
+      return
+    }
+    if (helpOpen) {
+      if (key === '?') {
+        setHelpOpen(false)
+        event.preventDefault()
+      }
+      return
+    }
+    const handle = () => event.preventDefault()
+    if (key === '?') {
+      setHelpOpen(true)
+      handle()
+    } else if (key === 'b' || key === 'B') {
+      toggleSidebar()
+      handle()
+    } else if (key === 'c' || key === 'C') {
+      toggleControls()
+      handle()
+    } else if (key === 'f' || key === 'F') {
+      setZen((current) => !current)
+      handle()
+    } else if (key === 't' || key === 'T') {
+      toggleTheme()
+      handle()
+    } else if (key === '[') {
+      setPref({ width: nextWidthPreset(prefs.width, -1) })
+      handle()
+    } else if (key === ']') {
+      setPref({ width: nextWidthPreset(prefs.width, 1) })
+      handle()
+    } else if (key === '-' || key === '_') {
+      adjustWidth(-WIDTH_STEP)
+      handle()
+    } else if (key === '=' || key === '+') {
+      adjustWidth(WIDTH_STEP)
+      handle()
+    }
+  }
+
+  useEffect(() => {
+    const onKeyDown = (event) => onKeyDownRef.current?.(event)
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  })
+  }, [])
 
   const renderTopbar = () =>
     zen
@@ -668,6 +722,7 @@ export function PreviewShell({
                 jsx('span', {
                   'aria-label': `Viewport ${logicalWidth} by ${logicalHeight}`,
                   className: 'pv-dims',
+                  ref: dimsRef,
                   children: `${logicalWidth} × ${logicalHeight}`,
                 }),
                 jsx(IconButton, {
@@ -789,15 +844,12 @@ export function PreviewShell({
                         }),
                       ],
                     }),
-                    jsx('input', {
-                      'aria-label': 'Width slider',
-                      className: 'pv-range',
+                    jsx(Slider, {
+                      ariaLabel: 'Width slider',
                       max: WIDTH_MAX,
                       min: WIDTH_MIN,
-                      onChange: (event) =>
-                        setPref({ width: clampWidth(Number(event.target.value)) }),
+                      onChange: (value) => setPref({ width: clampWidth(value) }),
                       step: 10,
-                      type: 'range',
                       value: Math.min(Math.max(logicalWidth, WIDTH_MIN), WIDTH_MAX),
                     }),
                     jsx('div', {
@@ -905,14 +957,12 @@ export function PreviewShell({
                         }),
                       ],
                     }),
-                    jsx('input', {
-                      'aria-label': 'Zoom level',
-                      className: 'pv-range',
+                    jsx(Slider, {
+                      ariaLabel: 'Zoom level',
                       max: 200,
                       min: 50,
-                      onChange: (event) => setPref({ zoom: Number(event.target.value) / 100 }),
+                      onChange: (value) => setPref({ zoom: value / 100 }),
                       step: 5,
-                      type: 'range',
                       value: Math.round(prefs.zoom * 100),
                     }),
                   ],
@@ -958,12 +1008,34 @@ export function PreviewShell({
                 jsxs('div', {
                   className: 'pv-field',
                   children: [
-                    jsx('span', { className: 'pv-field__label', children: 'Theme' }),
-                    jsx(Segmented, {
-                      label: 'Theme',
+                    jsx('span', { className: 'pv-field__label', children: 'Color mode' }),
+                    jsx(ThemePreviewPicker, {
                       onChange: (value) => setPref({ theme: value }),
-                      options: THEME_OPTIONS,
                       value: prefs.theme,
+                    }),
+                  ],
+                }),
+                jsxs('div', {
+                  className: 'pv-field',
+                  children: [
+                    jsx('span', { className: 'pv-field__label', children: 'Accent' }),
+                    jsx(AccentSwatches, {
+                      onChange: (value) => setPref({ accent: value }),
+                      theme: resolvedTheme,
+                      value: prefs.accent,
+                    }),
+                  ],
+                }),
+                jsxs('div', {
+                  className: 'pv-field',
+                  children: [
+                    jsx('span', { className: 'pv-field__label', children: 'Text size' }),
+                    jsx(Segmented, {
+                      compact: true,
+                      label: 'Text size',
+                      onChange: (value) => setPref({ textSize: Number(value) }),
+                      options: TEXT_SIZE_OPTIONS,
+                      value: prefs.textSize,
                     }),
                   ],
                 }),
@@ -1049,10 +1121,12 @@ export function PreviewShell({
               ref: canvasRef,
               children: jsxs('div', {
                 className: `pv-window-slot${resizing ? ' is-resizing' : ''}`,
+                ref: slotRef,
                 style: { height: slotHeight, width: slotWidth },
                 children: [
                   jsx('div', {
                     className: `pv-window${prefs.frame ? '' : ' pv-window--frameless'}`,
+                    ref: windowRef,
                     style: {
                       height: logicalHeight,
                       transform: `scale(${prefs.zoom})`,
@@ -1073,7 +1147,10 @@ export function PreviewShell({
               ? jsxs('div', {
                   className: 'pv-resize-hud',
                   children: [
-                    jsx('span', { children: `${logicalWidth} × ${logicalHeight}` }),
+                    jsx('span', {
+                      ref: hudSizeRef,
+                      children: `${logicalWidth} × ${logicalHeight}`,
+                    }),
                     jsx('span', { children: zoomLabel(prefs.zoom) }),
                   ],
                 })

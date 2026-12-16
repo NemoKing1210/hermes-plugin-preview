@@ -13,7 +13,7 @@ const NAVIGATION = [
     items: [
       {
         id: 'items',
-        label: 'Items',
+        label: 'Showcase',
         view: 'page',
         section: 'general',
         icon: icons.Layers3,
@@ -32,13 +32,27 @@ const NAVIGATION = [
         section: 'general',
         icon: icons.Settings,
       },
+      {
+        id: 'settings:appearance',
+        label: 'Appearance',
+        view: 'settings',
+        section: 'appearance',
+        icon: icons.Monitor,
+      },
+      {
+        id: 'settings:advanced',
+        label: 'Advanced',
+        view: 'settings',
+        section: 'advanced',
+        icon: icons.Keyboard,
+      },
     ],
   },
 ]
 
 const SCENARIOS = [
   { id: 'demo', label: 'Demo data', description: 'Alpha and Beta sample items' },
-  { id: 'empty', label: 'Empty', description: 'No items' },
+  { id: 'empty', label: 'Empty', description: 'No items — exercises empty states' },
 ]
 
 const I18N = {
@@ -50,6 +64,20 @@ const I18N = {
     settings: 'Settings',
     section: 'Section',
     ready: 'Ready',
+    showcase: 'UI Showcase',
+    showcase_hint: 'Explore typography, components, overlays and states in one grouped preview.',
+    overview: 'Overview',
+    components: 'Components',
+    overlays: 'Overlays',
+    icons: 'Icons',
+    typography: 'Typography',
+    search_items: 'Search items…',
+    add_item: 'Add item',
+    settings_general: 'General settings',
+    settings_appearance: 'Appearance',
+    settings_advanced: 'Advanced',
+    save: 'Save changes',
+    saved: 'Settings saved',
   },
   ru: {
     items: 'Элементы',
@@ -59,6 +87,20 @@ const I18N = {
     settings: 'Настройки',
     section: 'Раздел',
     ready: 'Готово',
+    showcase: 'Витрина UI',
+    showcase_hint: 'Типографика, компоненты, оверлеи и состояния в одном сгруппированном превью.',
+    overview: 'Обзор',
+    components: 'Компоненты',
+    overlays: 'Оверлеи',
+    icons: 'Иконки',
+    typography: 'Типографика',
+    search_items: 'Поиск элементов…',
+    add_item: 'Добавить',
+    settings_general: 'Основные настройки',
+    settings_appearance: 'Оформление',
+    settings_advanced: 'Дополнительно',
+    save: 'Сохранить',
+    saved: 'Настройки сохранены',
   },
 }
 
@@ -93,10 +135,7 @@ export default definePreview({
   render({ view, section, services }) {
     const ctx = makeCtx(services)
     if (view === 'settings') {
-      return jsx('div', {
-        className: 'pv-settings',
-        children: jsx(SettingsPage, { section: section || 'general', ctx }),
-      })
+      return jsx(SettingsPage, { section: section || 'general', ctx })
     }
     return jsx(App, { ctx })
   },

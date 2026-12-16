@@ -9,8 +9,23 @@
 
 export const PREFS_VERSION = 2
 
+export const ACCENTS = [
+  { id: 'blue', label: 'Blue', color: '#0000f2', light: '#0000f2', dark: '#6b8cff' },
+  { id: 'purple', label: 'Purple', color: '#6d28d9', light: '#6d28d9', dark: '#a78bfa' },
+  { id: 'pink', label: 'Pink', color: '#b0124f', light: '#b0124f', dark: '#f472b6' },
+  { id: 'red', label: 'Red', color: '#c40d0d', light: '#c40d0d', dark: '#ff6b6b' },
+  { id: 'orange', label: 'Orange', color: '#a33f00', light: '#a33f00', dark: '#fb923c' },
+  { id: 'yellow', label: 'Yellow', color: '#f2f200', light: '#847200', dark: '#fde047' },
+  { id: 'green', label: 'Green', color: '#00f279', light: '#007a42', dark: '#4ade80' },
+  { id: 'cyan', label: 'Cyan', color: '#00f2f2', light: '#006d6d', dark: '#22d3ee' },
+]
+
+export const TEXT_SIZE_PRESETS = [90, 100, 110, 125, 150, 175]
+
 export const DEFAULT_PREFS = Object.freeze({
   theme: 'system',
+  accent: 'blue',
+  textSize: 100,
   width: 'full',
   height: 'fit',
   zoom: 1,
@@ -84,6 +99,51 @@ export function clampHeight(value, max = HEIGHT_MAX) {
   return clampNumber(Math.round(Number(value)), HEIGHT_MIN, upper)
 }
 
+/**
+ * Resolve the next logical viewport size while dragging a resize handle.
+ * `delta` is the pointer movement in logical (unzoomed) canvas pixels.
+ */
+export function applyDragResize(kind, start, delta, maxWidth = WIDTH_MAX) {
+  const dx = Number(delta?.dx) || 0
+  const dy = Number(delta?.dy) || 0
+  if (kind === 'left' || kind === 'right') {
+    const widthDelta = (kind === 'right' ? dx : -dx) * 2
+    return { width: clampWidth(start.width + widthDelta, maxWidth), height: start.height }
+  }
+  if (kind === 'bottom') {
+    return { width: start.width, height: clampHeight(start.height + dy) }
+  }
+  return {
+    width: clampWidth(start.width + dx * 2, maxWidth),
+    height: clampHeight(start.height + dy),
+  }
+}
+
+export function normalizeAccent(value, fallback = DEFAULT_PREFS.accent) {
+  if (typeof value !== 'string') return fallback
+  const id = value.trim().toLowerCase()
+  return ACCENTS.some((accent) => accent.id === id) ? id : fallback
+}
+
+export function accentById(id) {
+  const normalized = normalizeAccent(id, ACCENTS[0].id)
+  return ACCENTS.find((accent) => accent.id === normalized) || ACCENTS[0]
+}
+
+export function accentColorFor(id, theme = 'light') {
+  const accent = accentById(id)
+  return theme === 'dark' ? accent.dark : accent.light
+}
+
+export function normalizeTextSize(value, fallback = DEFAULT_PREFS.textSize) {
+  if (value === null || value === undefined || value === '') return fallback
+  const raw = typeof value === 'string' ? value.trim().replace(/%$/, '') : value
+  const number = Number(raw)
+  if (!Number.isFinite(number)) return fallback
+  const rounded = Math.round(number)
+  return TEXT_SIZE_PRESETS.includes(rounded) ? rounded : fallback
+}
+
 export function normalizeWidth(value, fallback = DEFAULT_PREFS.width) {
   if (value === 'full') return 'full'
   if (typeof value === 'string' && value.trim().toLowerCase() === 'full') return 'full'
@@ -123,6 +183,8 @@ export function normalizePrefs(raw = {}, base = DEFAULT_PREFS) {
   const background = source.background ?? source.bg
   return {
     theme: THEMES.includes(source.theme) ? source.theme : base.theme,
+    accent: normalizeAccent(source.accent, base.accent),
+    textSize: normalizeTextSize(source.textSize, base.textSize),
     width: normalizeWidth(source.width, base.width),
     height: normalizeHeight(source.height, base.height),
     zoom: normalizeZoom(source.zoom, base.zoom),
@@ -170,6 +232,14 @@ export function prefsFromQuery(search) {
     const value = params.get('background') ?? params.get('bg')
     if (BACKGROUNDS.includes(value)) out.background = value
   }
+  if (params.has('accent')) {
+    const accent = normalizeAccent(params.get('accent'), null)
+    if (accent !== null) out.accent = accent
+  }
+  if (params.has('textSize')) {
+    const textSize = normalizeTextSize(params.get('textSize'), null)
+    if (textSize !== null) out.textSize = textSize
+  }
   if (params.has('locale')) {
     const value = (params.get('locale') || '').trim()
     if (value) out.locale = value
@@ -198,6 +268,10 @@ export function queryFromPrefs(prefs, base = DEFAULT_PREFS) {
   if (normalized.section !== base.section) params.set('section', normalized.section)
   if (normalized.locale !== base.locale) params.set('locale', normalized.locale)
   if (normalized.theme !== base.theme) params.set('theme', normalized.theme)
+  if (normalized.accent !== base.accent) params.set('accent', normalized.accent)
+  if (normalized.textSize !== base.textSize) {
+    params.set('textSize', String(normalized.textSize))
+  }
   if (normalized.width !== base.width) params.set('width', String(normalized.width))
   if (normalized.height !== base.height) params.set('height', String(normalized.height))
   if (normalized.zoom !== base.zoom) params.set('zoom', String(normalized.zoom))
