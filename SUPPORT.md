@@ -4,7 +4,7 @@ Thanks for using Hermes Plugin Preview! Here is where to look depending on what 
 
 ## Documentation
 
-- [README](../README.md) — overview and quick start
+- [README](./README.md) — overview and quick start
 - [CLI reference](./docs/cli.md) — `dev`, `build`, `init` and static Pages behavior
 - [Browser API reference](./docs/browser-api.md) — `definePreview`, `defineStaticBackend`, services
 - [Configuration](./docs/configuration.md) — `config.json` and `scenarios.json`
@@ -21,7 +21,7 @@ Thanks for using Hermes Plugin Preview! Here is where to look depending on what 
   steps.
 - **Usage questions:** open a GitHub issue with the question label if no existing issue answers
   it.
-- **Security issues:** do **not** open a public issue. Follow [SECURITY.md](../SECURITY.md).
+- **Security issues:** do **not** open a public issue. Follow [SECURITY.md](./SECURITY.md).
 
 The project is maintained on a best-effort basis by
 [NemoKing1210](https://github.com/NemoKing1210).

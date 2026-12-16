@@ -1,6 +1,7 @@
 # Hermes Plugin Preview
 
 [![npm version](https://img.shields.io/npm/v/@nemoking/hermes-plugin-preview?logo=npm&label=npm)](https://www.npmjs.com/package/@nemoking/hermes-plugin-preview)
+[![GitHub](https://img.shields.io/badge/GitHub-NemoKing1210%2Fhermes--plugin--preview-181717?logo=github)](https://github.com/NemoKing1210/hermes-plugin-preview)
 [![CI](https://github.com/NemoKing1210/hermes-plugin-preview/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/hermes-plugin-preview/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](./package.json)
