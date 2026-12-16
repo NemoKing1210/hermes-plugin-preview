@@ -16,6 +16,7 @@ Semantic Versioning.
   `templates.mjs`, `paths.mjs` and a shared asset manifest; Python adapter loading moved to
   `loader.py`.
 - Added `docs/architecture.md` and linked it from the README, CONTRIBUTING and SUPPORT docs.
+- Added `AGENTS.md` and `CLAUDE.md` with repository guidance for AI coding agents.
 - Reorganized files into layer/feature subfolders: browser modules under `core/`, `runtime/`
   (with `services/`), `sdk/`, `shell/`, `static/` and `styles/`; CLI modules under `commands/`,
   `dev/`, `framework/` and `project/`; tests mirror the layout in `tests/browser/`,
