@@ -154,12 +154,75 @@
   );
   --ui-surface-background: var(--ui-bg-editor);
   --ui-sidebar-surface-background: var(--ui-bg-sidebar);
+  --ui-chat-surface-background: var(--ui-bg-chrome);
+  --ui-editor-surface-background: var(--ui-bg-chrome);
+  --ui-terminal-surface-background: var(--ui-chat-surface-background);
+  --ui-widget-surface-background: var(--ui-bg-editor);
+  --ui-chat-bubble-background: color-mix(
+    in srgb,
+    var(--theme-bubble-seed) var(--theme-mix-bubble),
+    var(--theme-neutral-card)
+  );
+  --ui-chat-bubble-opaque-background: var(--ui-bg-editor);
+  --ui-row-open-background: color-mix(in srgb, var(--ui-row-active-background) 28%, transparent);
+  --ui-sash-hover-border: color-mix(in srgb, var(--ui-accent) 18%, var(--ui-stroke-tertiary));
+  --ui-sash-hover-background: color-mix(in srgb, var(--ui-accent) 6%, transparent);
+  --ui-inline-code-background: #1414140d;
+  --ui-inline-code-foreground: #141414e0;
+  --ui-selection-background: #ffd24a8c;
+  --ui-status-warning: #b45309;
+  /* Hermes derives success by hue-shifting #10b981 25% toward the midground accent. */
+  --ui-success: #00b5aa;
+  --ui-diff-add-border: var(--ui-green);
+  --ui-diff-add-background: color-mix(in srgb, var(--ui-green) 12%, transparent);
+  --ui-diff-add-foreground: color-mix(in srgb, var(--ui-green) 70%, #000);
+  --ui-diff-remove-border: var(--ui-red);
+  --ui-diff-remove-background: color-mix(in srgb, var(--ui-red) 12%, transparent);
+  --ui-diff-remove-foreground: color-mix(in srgb, var(--ui-red) 70%, #000);
+  --ui-tab-hover-darken: 2.5%;
   --chrome-action-hover: var(--ui-control-hover-background);
+
+  --dt-background: var(--ui-bg-chrome);
   --dt-foreground: var(--ui-text-primary);
-  --dt-midground: var(--theme-midground);
+  --dt-card: var(--ui-bg-editor);
+  --dt-card-foreground: var(--ui-text-primary);
+  --dt-muted: #f6f6f6;
+  --dt-muted-foreground: #656d76;
+  --dt-popover: color-mix(in srgb, var(--ui-bg-elevated) 96%, transparent);
+  --dt-popover-foreground: var(--ui-text-primary);
+  --dt-primary: var(--theme-primary);
   --dt-primary-foreground: #ffffff;
+  --dt-primary-solid: #0053fd;
+  --dt-primary-solid-foreground: #fcfcfc;
+  --dt-secondary: var(--theme-secondary);
+  --dt-secondary-foreground: var(--theme-foreground);
+  --dt-accent: var(--theme-accent-soft);
+  --dt-accent-foreground: var(--theme-foreground);
+  --dt-border: #d0d7de;
+  --dt-input: #ffffff;
+  --dt-input-border: 7%;
+  --dt-input-bg: 0%;
+  --dt-input-inset: inset 0 1px 1px #0000001a;
+  --dt-ring: var(--theme-primary);
+  --dt-midground: var(--theme-midground);
+  --dt-midground-foreground: #ffffff;
+  --dt-scrollbar-thumb: var(--ui-stroke-primary);
+  --dt-scrollbar-thumb: oklch(from var(--dt-midground) l 0 h);
+  --dt-composer-ring: var(--theme-midground);
   --dt-destructive: #cf222e;
   --dt-destructive-foreground: #ffffff;
+  --dt-sidebar-bg: var(--ui-bg-sidebar);
+  --dt-sidebar-border: #d0d7de;
+  --dt-user-bubble: color-mix(
+    in srgb,
+    var(--ui-chat-bubble-background) var(--user-bubble-keep, 100%),
+    transparent
+  );
+  --dt-user-bubble-border: #d0d7de;
+  --dt-base-size: 1rem;
+  --dt-line-height: 1.5;
+  --dt-letter-spacing: 0;
+  --dt-spacing-mul: 1;
 
   --radius-scalar: 0.2;
   --radius-xs: calc(var(--radius-scalar) * 0.125rem);
@@ -183,12 +246,20 @@
 
   --font-sans:
     'Segoe WPC', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
-    system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-    'Noto Color Emoji', emoji;
+    'Noto Sans Thai', 'Sukhumvit Set', 'Thonburi', 'Leelawadee UI', system-ui, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', emoji;
   --font-mono:
     'JetBrains Mono', 'Cascadia Code', 'Cascadia Mono', 'DejaVu Sans Mono', 'Liberation Mono',
     'Noto Sans Mono', 'Noto Mono', 'SF Mono', ui-monospace, Menlo, Monaco, Consolas, monospace,
     'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', emoji;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --dt-font-sans: var(--font-sans);
+  --dt-font-mono: var(--font-mono);
+  --dt-font-kbd:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
 
   --pv-stage-bg: #eef0f4;
   --pv-tooltip-bg: var(--ui-bg-elevated);
@@ -224,14 +295,338 @@
   --ui-red: #e75e78;
   --ui-green: #55a583;
   --ui-cyan: #6f9ba6;
+  --ui-status-warning: #fbbf24;
+  --ui-success: #00b5ab;
+  --ui-diff-add-foreground: color-mix(in srgb, var(--ui-green) 62%, #fff);
+  --ui-diff-remove-foreground: color-mix(in srgb, var(--ui-red) 62%, #fff);
+  --ui-inline-code-background: #ffffff12;
+  --ui-inline-code-foreground: #ffffffe0;
+  --ui-selection-background: #ffd24a61;
+  --ui-tab-hover-darken: 6%;
+  --ui-widget-surface-background: color-mix(in srgb, var(--ui-bg-editor) 88%, #000);
   --dt-primary-foreground: #161616;
+  --dt-primary-solid: #3b6acb;
   --dt-destructive: #f85149;
   --dt-destructive-foreground: #ffffff;
+  --dt-border: #30363d;
+  --dt-input: #0d1117;
+  --dt-input-border: 4%;
+  --dt-input-inset: inset 0 1px 1px #00000061;
+  --dt-muted: #1a1e24;
+  --dt-muted-foreground: #7d8590;
+  --dt-midground-foreground: #161616;
+  --dt-sidebar-border: #30363d;
+  --dt-user-bubble-border: #30363d;
 
   --pv-stage-bg: #080b10;
   --pv-tooltip-bg: var(--ui-bg-elevated);
   --pv-tooltip-fg: var(--ui-text-primary);
   --pv-backdrop: rgba(0, 0, 0, 0.6);
+}
+
+/* Tailwind v4 preflight mirrored from Hermes Desktop (`apps/desktop/src/styles.css`).
+   Hermes resets browser UA defaults globally through Tailwind's base layer; the preview
+   scopes the same reset to the rendered plugin UI and SDK portals so plugin markup lays
+   out identically without changing the preview shell chrome. Layering keeps the reset
+   below every unlayered plugin and framework rule, matching Hermes's cascade. */
+@layer base {
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) *,
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) *::before,
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) *::after,
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) *::backdrop {
+    box-sizing: border-box;
+    border: 0 solid;
+    margin: 0;
+    padding: 0;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) * {
+    box-sizing: border-box;
+    border-color: var(--dt-border);
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) hr {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) abbr:where([title]) {
+    text-decoration: underline dotted;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :is(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) a {
+    color: inherit;
+    text-decoration: inherit;
+    text-decoration-color: currentColor;
+    text-underline-offset: 0.25rem;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::selection {
+    background: var(--ui-selection-background);
+    color: inherit;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :is(b, strong) {
+    font-weight: bolder;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :is(code, kbd, samp, pre) {
+    font-family: var(--font-mono);
+    font-feature-settings: normal;
+    font-variation-settings: normal;
+    font-size: 1em;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) small {
+    font-size: 80%;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :is(sub, sup) {
+    position: relative;
+    vertical-align: baseline;
+    font-size: 75%;
+    line-height: 0;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) sub {
+    bottom: -0.25em;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) sup {
+    top: -0.5em;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) progress {
+    vertical-align: baseline;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) summary {
+    display: list-item;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :is(ol, ul, menu) {
+    list-style: none;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip)
+    :is(img, svg, video, canvas, audio, iframe, embed, object) {
+    display: block;
+    vertical-align: middle;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :is(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :is(button, input, select, optgroup, textarea) {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    opacity: 1;
+    background-color: transparent;
+    border-radius: 0;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    margin-inline-end: 4px;
+    padding: 0;
+    border: 0 solid;
+    border-radius: 0;
+    appearance: button;
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    opacity: 1;
+    background-color: transparent;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :where(select:is([multiple], [size])) optgroup {
+    font-weight: bolder;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip)
+    :where(select:is([multiple], [size]))
+    optgroup
+    option {
+    padding-inline-start: 20px;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::placeholder {
+    opacity: 1;
+    color: currentColor;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::placeholder {
+      color: color-mix(in oklab, currentColor 50%, transparent);
+    }
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) textarea {
+    resize: vertical;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-datetime-edit {
+    display: inline-flex;
+    padding-block: 0;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-datetime-edit-year-field,
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-datetime-edit-month-field,
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-datetime-edit-day-field,
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-datetime-edit-hour-field,
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-datetime-edit-minute-field,
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-datetime-edit-second-field,
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-datetime-edit-millisecond-field,
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-datetime-edit-meridiem-field {
+    padding-block: 0;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-calendar-picker-indicator {
+    line-height: 1;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip)
+    :is(button, input:where([type='button'], [type='reset'], [type='submit'])) {
+    appearance: button;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-inner-spin-button,
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-outer-spin-button {
+    height: auto;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) [hidden]:where(:not([hidden='until-found'])) {
+    display: none !important;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip)
+    :is(
+      button:not(:disabled):not([aria-disabled='true']),
+      summary,
+      [role='button']:not([aria-disabled='true']),
+      [role='menuitem']:not([aria-disabled='true']),
+      [role='menuitemradio']:not([aria-disabled='true']),
+      [role='menuitemcheckbox']:not([aria-disabled='true']),
+      [role='option']:not([aria-disabled='true']),
+      [role='switch']:not([aria-disabled='true']),
+      [role='tab']:not([aria-disabled='true'])
+    ) {
+    cursor: pointer;
+  }
+}
+
+/* Global Hermes scrollbar styling from `@layer components` (0.5rem transparent track,
+   overlay-style thumb shown on hover). Scoped to previewed plugin UI. */
+@layer components {
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-scrollbar {
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-scrollbar-track,
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-scrollbar-thumb {
+    background: padding-box padding-box;
+    border-radius: 9999rem;
+    transition: none;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :hover::-webkit-scrollbar-thumb {
+    background: var(--dt-scrollbar-thumb);
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :hover::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--dt-scrollbar-thumb) 18%, transparent);
+    }
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :hover::-webkit-scrollbar-thumb:hover {
+    background: var(--dt-scrollbar-thumb);
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :hover::-webkit-scrollbar-thumb:hover {
+      background: color-mix(in srgb, var(--dt-scrollbar-thumb) 40%, transparent);
+    }
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :hover::-webkit-scrollbar-thumb:hover {
+    background-clip: padding-box;
+  }
+
+  :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) ::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) * {
+      scrollbar-width: thin;
+      scrollbar-color: transparent transparent;
+    }
+
+    :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :hover {
+      scrollbar-color: var(--dt-scrollbar-thumb) transparent;
+    }
+
+    @supports (color: color-mix(in lab, red, red)) {
+      :is(.pv-window, .pv-dialog-backdrop, .pv-tooltip) :hover {
+        scrollbar-color: color-mix(in srgb, var(--dt-scrollbar-thumb) 18%, transparent) transparent;
+      }
+    }
+  }
+}
+
+/* Previewed plugin UI inherits the same base typography as Hermes Desktop's root/body. */
+.pv-window,
+.pv-dialog-backdrop,
+.pv-tooltip {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  letter-spacing: 0;
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  tab-size: 4;
 }
 
 * {

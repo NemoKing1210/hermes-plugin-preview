@@ -6,6 +6,8 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
 ### Added
 
 - GitHub Pages workflow that builds the sample plugin demo preview and deploys it to
@@ -16,6 +18,14 @@ Semantic Versioning.
 
 ### Fixed
 
+- Previewed plugin UI now receives Hermes Desktop's Tailwind v4 preflight reset, base typography
+  and global UI defaults (zero heading/paragraph/list margins, unstyled lists, normalized form
+  controls, `line-height: 1.5`, global `--dt-border` border color, selection highlight, overlay
+  scrollbars, pointer cursor on interactive controls, `user-select: none`), scoped to the preview
+  window and SDK portals, so browser default styles no longer alter plugin layouts compared with
+  Hermes. Missing Hermes `--dt-*`/`--ui-*` tokens were added so plugin styles relying on them
+  resolve, and the palette was synced with Hermes's runtime-applied `nous` preset (borders, input,
+  muted surfaces, solid primary, success, selection and font stacks).
 - `package.json` now declares the CLI binary as `bin/hermes-preview.mjs` without a leading `./`,
   matching npm's bin validation so the `hermes-preview` command is preserved when publishing.
 
