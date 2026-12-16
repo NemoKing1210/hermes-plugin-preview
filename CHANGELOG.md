@@ -11,6 +11,11 @@ Semantic Versioning.
 - The preview shell locale selector now renders inline SVG flags next to full language names in
   a custom accessible listbox instead of a native `<select>`.
 
+### Fixed
+
+- `package.json` now declares the CLI binary as `bin/hermes-preview.mjs` without a leading `./`,
+  matching npm's bin validation so the `hermes-preview` command is preserved when publishing.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

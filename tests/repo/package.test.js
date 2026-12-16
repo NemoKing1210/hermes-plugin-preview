@@ -46,7 +46,7 @@ test('package.json declares the expected metadata', () => {
 })
 
 test('package.json wires the bin and exports to the expected files', () => {
-  assert.equal(pkg.bin?.['hermes-preview'], './bin/hermes-preview.mjs')
+  assert.equal(pkg.bin?.['hermes-preview'], 'bin/hermes-preview.mjs')
   assert.equal(pkg.types, './types/index.d.ts')
   assert.equal(pkg.exports?.['.']?.types, './types/index.d.ts')
   assert.equal(pkg.exports?.['.']?.default, './src/browser/index.js')

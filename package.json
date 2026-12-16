@@ -31,7 +31,7 @@
     "access": "public"
   },
   "bin": {
-    "hermes-preview": "./bin/hermes-preview.mjs"
+    "hermes-preview": "bin/hermes-preview.mjs"
   },
   "types": "./types/index.d.ts",
   "exports": {
