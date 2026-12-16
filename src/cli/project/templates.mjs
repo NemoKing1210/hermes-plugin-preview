@@ -1,3 +1,6 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { SKILLS_DIR } from '../framework/paths.mjs'
 import { ICON_CANDIDATES, formatPluginTitle, pickIconFile, readPluginName } from './manifest.mjs'
 
 export const PREVIEW_TEMPLATE = `import { jsx } from 'react/jsx-runtime'
@@ -93,6 +96,7 @@ export function configTemplate(root) {
   const iconFile = pickIconFile(root) || ICON_CANDIDATES[0]
   return `${JSON.stringify(
     {
+      $schema: '../node_modules/@nemoking1210/hermes-plugin-preview/schemas/config.schema.json',
       title: formatPluginTitle(pluginId),
       subtitle: 'Preview sandbox',
       icon: './plugin-icon.png',
@@ -112,4 +116,48 @@ export function buildScaffoldTemplates(root) {
     ['preview/static-backend.js', STATIC_BACKEND_TEMPLATE],
     ['preview/backend.py', BACKEND_TEMPLATE],
   ]
+}
+
+function listFilesRecursive(dir, prefix = '') {
+  const files = []
+  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name.localeCompare(b.name)
+  )) {
+    const relative = prefix ? `${prefix}/${entry.name}` : entry.name
+    if (entry.isDirectory()) {
+      files.push(...listFilesRecursive(join(dir, entry.name), relative))
+    } else if (entry.isFile()) {
+      files.push(relative)
+    }
+  }
+  return files
+}
+
+/**
+ * Agent guidance installed by `hermes-preview init --agents`: the canonical skill and its
+ * references for Claude Code, plus thin Cursor and GitHub Copilot rule pointers.
+ */
+export function buildAgentTemplates() {
+  const skillDir = join(SKILLS_DIR, 'hermes-plugin-preview')
+  const templates = []
+  for (const relative of [
+    'SKILL.md',
+    ...listFilesRecursive(join(skillDir, 'references')).map((file) => `references/${file}`),
+  ]) {
+    templates.push([
+      `.claude/skills/hermes-plugin-preview/${relative}`,
+      readFileSync(join(skillDir, ...relative.split('/')), 'utf8'),
+    ])
+  }
+  templates.push(
+    [
+      '.cursor/rules/hermes-plugin-preview.mdc',
+      readFileSync(join(skillDir, 'rules', 'cursor.mdc'), 'utf8'),
+    ],
+    [
+      '.github/instructions/hermes-plugin-preview.instructions.md',
+      readFileSync(join(skillDir, 'rules', 'copilot.instructions.md'), 'utf8'),
+    ]
+  )
+  return templates
 }

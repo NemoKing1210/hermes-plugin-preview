@@ -13,6 +13,8 @@ Options:
   --open               Open the preview in the default browser (dev)
   --port <n>           Port for the dev server (dev)
   --scenario <id>      Initial scenario (dev)
+  --verbose            Log proxy requests and dev reload details (dev)
+  --agents             Also scaffold agent skill and editor rules (init)
   -h, --help           Show this help message
 `
 
@@ -23,6 +25,7 @@ async function runDev({ root, flags, stdout, stderr, processRef }) {
     port: flags.port ?? 4173,
     scenario: flags.scenario ?? 'demo',
     open: flags.open,
+    verbose: Boolean(flags.verbose),
     stdout,
     stderr,
   })
@@ -45,9 +48,9 @@ async function runBuild({ root, stdout }) {
   stdout.write(`[preview:build] static preview built in ${result.outDir}\n`)
 }
 
-async function runInit({ root, stdout }) {
+async function runInit({ root, flags, stdout }) {
   const { initPreview } = await import('./commands/init.mjs')
-  const result = initPreview({ root })
+  const result = initPreview({ root, agents: Boolean(flags.agents) })
   for (const file of result.created || []) stdout.write(`[preview:init] created ${file}\n`)
   for (const file of result.skipped || []) stdout.write(`[preview:init] skipped ${file}\n`)
 }

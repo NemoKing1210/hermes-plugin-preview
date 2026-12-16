@@ -79,13 +79,24 @@ src/
       loader.py               # adapter import + create_backend factory
       server.py               # HTTP handler and server factory
 
+types/
+  index.d.ts                  # TypeScript declarations for the public browser API
+schemas/
+  config.schema.json          # JSON Schema for preview/config.json
+  scenarios.schema.json       # JSON Schema for preview/scenarios.json
+
 tests/
   browser/                    # browser/runtime unit tests (node:test)
   cli/                        # CLI, bundler, dev server, config tests
-  repo/                       # package metadata, docs and CI checks
+  repo/                       # package metadata, docs, schemas, types and CI checks
+  types/                      # TypeScript usage fixture checked by npm run typecheck
   python/                     # pytest runner suite
 
 docs/                         # reference and architecture docs
+skills/hermes-plugin-preview/ # distributable agent skill + editor rule templates
+  SKILL.md
+  references/
+  rules/
 examples/sample-plugin/       # fixture plugin used by tests and docs
 scripts/test-js.mjs           # recursive JS test runner
 ```
@@ -180,8 +191,12 @@ The runner is stdlib-only and targets Python >= 3.11 so plugins do not need extr
 - **Static backend** — `defineStaticBackend` handlers, versioned `migrate`, `reply` helpers and
   structured `PreviewApiError`.
 - **Scaffolding** — templates in `src/cli/project/templates.mjs`; asset routes in
-  `src/cli/framework/assets.mjs`.
+  `src/cli/framework/assets.mjs`; agent guidance source in `skills/hermes-plugin-preview/`.
 - **Console commands** — command handlers in `src/cli/commands/` registered in `src/cli/run.mjs`.
+- **Agent integration** — `hermes-preview init --agents` copies the skill and rule templates from
+  `skills/` into the plugin (see [ai-agents.md](./ai-agents.md)).
+- **Editor validation and types** — JSON Schemas in `schemas/` validate preview config/scenarios;
+  `types/index.d.ts` declares the browser API and is checked by `npm run typecheck`.
 
 ## Dependency direction
 
@@ -190,7 +205,8 @@ The runner is stdlib-only and targets Python >= 3.11 so plugins do not need extr
 - `entry.js` wires `shell/`, `sdk/`, `runtime/` and `styles/` together.
 - Browser modules never import Node or CLI modules.
 - CLI layers flow inward: `commands/` → `dev/`, `framework/`, `project/`; `framework/bundle.mjs`
-  may import `project/config.mjs`; shared config/paths never import commands.
+  may import `project/config.mjs` and `project/templates.mjs` may import `framework/paths.mjs`;
+  shared config/paths never import commands.
 - CLI resolves browser entry/CSS paths through `src/cli/framework/paths.mjs` and bundles browser
   sources with esbuild.
 - The browser runtime never spawns processes; in dev mode it talks to the CLI proxy over HTTP,

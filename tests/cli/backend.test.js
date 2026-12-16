@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadConfig } from '../../src/cli/project/config.mjs'
 import { spawnBackend, stopBackend } from '../../src/cli/dev/backend.mjs'
+import { createBackendManager } from '../../src/cli/dev/backend-manager.mjs'
 
 const SAMPLE_PLUGIN = fileURLToPath(new URL('../../examples/sample-plugin', import.meta.url))
 const silent = { write() {} }
@@ -98,6 +99,52 @@ test('spawnBackend rejects and kills a command that exits before reporting a por
       /exited|code 3|bad start/
     )
   } finally {
+    rmSync(dataDir, { recursive: true, force: true })
+  }
+})
+
+async function waitFor(check, message, timeoutMs = 5000) {
+  const started = Date.now()
+  while (Date.now() - started < timeoutMs) {
+    const value = await check()
+    if (value) return value
+    await new Promise((resolve) => setTimeout(resolve, 25))
+  }
+  throw new Error(message)
+}
+
+test('createBackendManager restarts a backend that exits unexpectedly', async () => {
+  const dataDir = tempDataDir()
+  const config = customConfig([
+    process.execPath,
+    '-e',
+    "console.log('PORT 4567'); setTimeout(() => process.exit(1), 400)",
+  ])
+  const logs = []
+  const errors = []
+  const manager = createBackendManager({
+    root: SAMPLE_PLUGIN,
+    dataDir,
+    scenario: 'demo',
+    getConfig: () => config,
+    stderr: silent,
+    log: (line) => logs.push(line),
+    errorLog: (line) => errors.push(line),
+    restartDelayMs: 50,
+    maxRestartDelayMs: 100,
+  })
+  try {
+    const started = await manager.start()
+    assert.equal(started.port, 4567)
+    assert.equal(manager.port(), 4567)
+    await waitFor(
+      () => logs.some((line) => line.includes('[preview] backend restarted')),
+      'timed out waiting for backend auto-restart'
+    )
+    assert.ok(errors.some((line) => line.includes('exited with code 1')))
+    assert.equal(manager.port(), 4567)
+  } finally {
+    await manager.close()
     rmSync(dataDir, { recursive: true, force: true })
   }
 })

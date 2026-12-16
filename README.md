@@ -11,9 +11,14 @@ shell, a mock of `@hermes/plugin-sdk`, an in-browser static backend engine and a
 dev backend runner — so a plugin only keeps a thin preview adapter instead of copying shell,
 theme, SDK and server code.
 
-- **Dev mode** runs the real Python backend through a local HTTP server with live reload.
+- **Dev mode** runs the real Python backend through a local HTTP server with live reload,
+  reloads preview config/scenarios on change and restarts the backend after crashes or adapter
+  edits.
 - **Static mode** builds a fully self-contained bundle that runs entirely in the browser with a
   JavaScript static backend, ready for GitHub Pages.
+
+TypeScript declarations (`types/index.d.ts`) and JSON Schemas for `preview/config.json` and
+`preview/scenarios.json` ship with the package.
 
 ## Table of contents
 
@@ -180,6 +185,7 @@ Full API and adapter references are in the docs below.
 | [Python backend adapter](./docs/python-backend.md) | `create_backend(context)`, `PreviewBackend`, `PreviewError`, `FileResponse`, runner CLI                  |
 | [CLI reference](./docs/cli.md)                     | `dev`, `build`, `init`, flags, static build layout and GitHub Pages behavior                             |
 | [Migration guide](./docs/migration.md)             | Moving from a copied preview folder to the framework                                                     |
+| [Using with AI agents](./docs/ai-agents.md)        | Building the agent skill and editor rules into a plugin with `hermes-preview init --agents`              |
 | [Architecture](./docs/architecture.md)             | Module map, layers, dependency direction and extension points                                            |
 | [Releasing and publishing](./docs/releasing.md)    | Maintainer checklist for versioning, gates and npm publishing                                            |
 

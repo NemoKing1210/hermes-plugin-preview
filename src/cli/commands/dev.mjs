@@ -1,55 +1,194 @@
 import { createServer } from 'node:http'
 import { join, resolve } from 'node:path'
-import { spawnBackend, stopBackend } from '../dev/backend.mjs'
-import { watchPreviewBundle } from '../framework/bundle.mjs'
-import { loadConfig } from '../project/config.mjs'
+import { createBackendManager } from '../dev/backend-manager.mjs'
 import { createDevHandler } from '../dev/handler.mjs'
+import { createFileWatcher } from '../dev/file-watcher.mjs'
 import { listenNear, openBrowser } from '../dev/http.mjs'
+import { watchPreviewBundle } from '../framework/bundle.mjs'
+import { loadConfig, loadDataset } from '../project/config.mjs'
+
+function backendTargets(root, config) {
+  const previewDir = config.previewDir || join(root, 'preview')
+  const targets = [
+    { path: join(previewDir, 'config.json'), kind: 'config' },
+    { path: join(previewDir, 'scenarios.json'), kind: 'scenarios' },
+    { path: join(previewDir, 'backend.py'), kind: 'backend' },
+  ]
+  const adapter = config.backend && config.backend.adapter
+  if (typeof adapter === 'string' && adapter.trim()) {
+    const parts = adapter.trim().split('.')
+    let adapterPath = null
+    if (parts.length === 2 && parts[0] === 'preview') {
+      adapterPath = join(previewDir, `${parts[1]}.py`)
+    } else if (parts.length > 0) {
+      adapterPath = join(root, ...parts.slice(0, -1), `${parts[parts.length - 1]}.py`)
+    }
+    if (adapterPath && !targets.some((target) => target.path === adapterPath)) {
+      targets.push({ path: adapterPath, kind: 'backend' })
+    }
+  }
+  return targets
+}
+
+function backendKey(config) {
+  return {
+    apiBase: config.apiBase,
+    adapter: config.backend ? config.backend.adapter : null,
+    command: config.backend ? config.backend.command : null,
+    previewDir: config.previewDir,
+  }
+}
 
 export async function startDevServer({
   root,
   port = 4173,
   scenario = 'demo',
   open = false,
+  verbose = false,
   stdout = process.stdout,
   stderr = process.stderr,
 } = {}) {
   const rootPath = resolve(root)
   const log = (line = '') => stdout.write(`${line}\n`)
-  const config = loadConfig(rootPath)
-  const buildFile = join(config.previewDir, '.build', 'preview.js')
+  const errorLog = (line = '') => stderr.write(`${line}\n`)
+  let activeConfig = loadConfig(rootPath)
+  let activeDataset = loadDataset(rootPath)
   const dataDir = join(rootPath, '.preview-data')
+  const buildFile = join(activeConfig.previewDir, '.build', 'preview.js')
 
-  let watcher
-  let backend
+  let closing = false
+  let backendManager
+  let bundleWatcher
   let devHandler
+  let fileWatcher
+  let reloadQueue = Promise.resolve()
+
+  function startFileWatcher() {
+    if (fileWatcher) fileWatcher.close()
+    fileWatcher = createFileWatcher(
+      backendTargets(rootPath, activeConfig),
+      (kinds) => {
+        void enqueueReload(() => handleFileChanges(kinds))
+      },
+      {
+        onError: (error) => errorLog(`[preview] file watcher error: ${error.message}`),
+      }
+    )
+  }
+
+  function enqueueReload(task) {
+    reloadQueue = reloadQueue.then(task).catch((error) => {
+      errorLog(`[preview] reload failed: ${error.message}`)
+    })
+    return reloadQueue
+  }
+
+  async function handleFileChanges(kinds) {
+    if (closing) return
+    const configChanged = kinds.has('config')
+    const scenariosChanged = kinds.has('scenarios')
+    const backendChanged = kinds.has('backend')
+
+    let nextConfig = activeConfig
+    let nextDataset = activeDataset
+    try {
+      if (configChanged) {
+        if (verbose) log('[preview] config.json changed')
+        nextConfig = loadConfig(rootPath)
+      }
+      if (configChanged || scenariosChanged) {
+        if (verbose && scenariosChanged) log('[preview] scenarios.json changed')
+        nextDataset = loadDataset(rootPath)
+      }
+    } catch (error) {
+      errorLog(`[preview] reload skipped: ${error.message}`)
+      return
+    }
+
+    const previousConfig = activeConfig
+    const backendSettingsChanged =
+      JSON.stringify(backendKey(previousConfig)) !== JSON.stringify(backendKey(nextConfig))
+    activeConfig = nextConfig
+    activeDataset = nextDataset
+
+    if (configChanged) {
+      devHandler.setConfig(nextConfig)
+      const previousTargets = JSON.stringify(backendTargets(rootPath, previousConfig))
+      if (previousTargets !== JSON.stringify(backendTargets(rootPath, nextConfig))) {
+        startFileWatcher()
+      }
+      log('[preview] config changed — reloading preview…')
+    } else if (scenariosChanged) {
+      log('[preview] scenarios.json changed — reloading preview…')
+    }
+    if (backendChanged && !configChanged && !scenariosChanged) {
+      log('[preview] backend changed — restarting backend…')
+    }
+
+    let restarted = false
+    if (backendChanged || scenariosChanged || backendSettingsChanged) {
+      const reason = backendChanged
+        ? 'backend changed'
+        : scenariosChanged
+          ? 'scenarios changed'
+          : 'config changed'
+      restarted = await backendManager.restart(reason)
+    }
+
+    if (configChanged || scenariosChanged) {
+      try {
+        await bundleWatcher.update({ config: activeConfig, dataset: activeDataset })
+      } catch (error) {
+        errorLog(`[preview] rebuild failed: ${error.message}`)
+        return
+      }
+    }
+
+    if (backendChanged && restarted && !configChanged && !scenariosChanged) {
+      log('[preview] backend restarted — reloading browser')
+      devHandler.broadcastReload()
+    }
+  }
+
   try {
     log('[preview] seeding sandbox data…')
-    backend = await spawnBackend({
+    backendManager = createBackendManager({
       root: rootPath,
-      config,
-      scenario,
       dataDir,
+      scenario,
+      getConfig: () => activeConfig,
       stderr,
+      log,
+      errorLog,
     })
+    const started = await backendManager.start()
+    if (verbose) log(`[preview] backend listening on port ${started.port}`)
     devHandler = createDevHandler({
-      config,
+      config: activeConfig,
       buildFile,
-      backendPort: backend.port,
+      getBackendPort: () => backendManager.port(),
+      verbose,
+      log,
     })
     log('[preview] building desktop bundle…')
-    watcher = await watchPreviewBundle({
+    bundleWatcher = await watchPreviewBundle({
       root: rootPath,
       outfile: buildFile,
       staticMode: false,
+      config: activeConfig,
+      dataset: activeDataset,
       onRebuild: () => {
         log('[preview] rebuilt — reloading browser')
         devHandler.broadcastReload()
       },
+      onError: (message) => errorLog(`[preview] bundle error: ${message}`),
     })
+    startFileWatcher()
   } catch (error) {
-    if (watcher) await watcher.dispose().catch(() => {})
-    if (backend) await stopBackend(backend.child).catch(() => {})
+    closing = true
+    if (fileWatcher) fileWatcher.close()
+    if (bundleWatcher) await bundleWatcher.dispose().catch(() => {})
+    if (backendManager) await backendManager.close().catch(() => {})
     throw error
   }
 
@@ -59,16 +198,18 @@ export async function startDevServer({
   try {
     actualPort = await listenNear(server, port)
   } catch (error) {
-    await watcher.dispose().catch(() => {})
-    await stopBackend(backend.child).catch(() => {})
+    closing = true
+    if (fileWatcher) fileWatcher.close()
+    await bundleWatcher.dispose().catch(() => {})
+    await backendManager.close().catch(() => {})
     throw error
   }
 
   const url = `http://127.0.0.1:${actualPort}`
   log('')
-  log(`  ${config.title} preview: ${url}`)
+  log(`  ${activeConfig.title} preview: ${url}`)
   log(`  Sandbox data: ${dataDir}`)
-  const scenarioIds = Object.keys(watcher.dataset?.scenarios || {})
+  const scenarioIds = Object.keys(activeDataset.scenarios || {})
   if (scenarioIds.length > 0) {
     log(`  Scenarios: ${scenarioIds.join(' | ')} (switch in the toolbar)`)
   }
@@ -80,6 +221,12 @@ export async function startDevServer({
   function close() {
     if (closePromise) return closePromise
     closePromise = (async () => {
+      closing = true
+      if (fileWatcher) {
+        fileWatcher.close()
+        fileWatcher = null
+      }
+      await reloadQueue.catch(() => {})
       devHandler.closeClients()
 
       await new Promise((resolvePromise) => {
@@ -98,8 +245,8 @@ export async function startDevServer({
         if (typeof server.closeAllConnections === 'function') server.closeAllConnections()
       })
 
-      await watcher.dispose().catch(() => {})
-      await stopBackend(backend.child).catch(() => {})
+      await bundleWatcher.dispose().catch(() => {})
+      await backendManager.close().catch(() => {})
     })()
     return closePromise
   }

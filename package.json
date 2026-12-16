@@ -33,14 +33,24 @@
   "bin": {
     "hermes-preview": "./bin/hermes-preview.mjs"
   },
+  "types": "./types/index.d.ts",
   "exports": {
-    ".": "./src/browser/index.js",
-    "./browser": "./src/browser/index.js"
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/browser/index.js"
+    },
+    "./browser": {
+      "types": "./types/index.d.ts",
+      "default": "./src/browser/index.js"
+    }
   },
   "files": [
     "bin",
     "src",
     "docs",
+    "skills",
+    "types",
+    "schemas",
     "!src/**/__pycache__",
     "!src/**/*.pyc",
     "README.md",
@@ -55,8 +65,9 @@
     "test": "node scripts/test-js.mjs",
     "test:python": "python -m pytest -q tests/python",
     "lint": "eslint \"src/**/*.js\" \"src/**/*.mjs\" \"bin/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.js\" \"examples/**/*.js\" --no-error-on-unmatched-pattern",
-    "format": "prettier --write \"src/**/*.{js,mjs,css}\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"scripts/**/*.mjs\" \"examples/**/*.{js,json,css,html,md}\" \"docs/**/*.md\" \"*.md\" --no-error-on-unmatched-pattern",
-    "format:check": "prettier --check \"src/**/*.{js,mjs,css}\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"scripts/**/*.mjs\" \"examples/**/*.{js,json,css,html,md}\" \"docs/**/*.md\" \"*.md\" --no-error-on-unmatched-pattern"
+    "format": "prettier --write \"src/**/*.{js,mjs,css}\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"tests/types/**/*.ts\" \"scripts/**/*.mjs\" \"examples/**/*.{js,json,css,html,md}\" \"docs/**/*.md\" \"types/**/*.d.ts\" \"schemas/*.json\" \"tsconfig.json\" \"*.md\" --no-error-on-unmatched-pattern",
+    "format:check": "prettier --check \"src/**/*.{js,mjs,css}\" \"bin/**/*.mjs\" \"tests/**/*.js\" \"tests/types/**/*.ts\" \"scripts/**/*.mjs\" \"examples/**/*.{js,json,css,html,md}\" \"docs/**/*.md\" \"types/**/*.d.ts\" \"schemas/*.json\" \"tsconfig.json\" \"*.md\" --no-error-on-unmatched-pattern",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@vscode/codicons": "^0.0.45",
@@ -68,10 +79,12 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.12.0",
+    "@types/react": "^19.3.4",
     "eslint": "^9.12.0",
     "prettier": "^3.3.0",
     "react": "^19.2.7",
-    "react-dom": "^19.2.7"
+    "react-dom": "^19.2.7",
+    "typescript": "^7.0.2"
   },
   "engines": {
     "node": ">=20"

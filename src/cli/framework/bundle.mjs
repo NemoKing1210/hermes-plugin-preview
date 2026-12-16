@@ -16,12 +16,12 @@ function ensurePreviewEntry(config) {
   }
 }
 
-function createPlugin({ config, dataset, onEnd }) {
+function createPlugin({ getConfig, getDataset, onEnd }) {
   return {
     name: 'hermes-preview-virtual',
     setup(build) {
       build.onResolve({ filter: /^hermes-preview-plugin$/ }, () => ({
-        path: config.previewEntry,
+        path: getConfig().previewEntry,
       }))
       build.onResolve({ filter: /^hermes-preview-config$/ }, () => ({
         path: 'hermes-preview-config',
@@ -32,11 +32,11 @@ function createPlugin({ config, dataset, onEnd }) {
         namespace: 'hermes-preview',
       }))
       build.onLoad({ filter: /^hermes-preview-config$/, namespace: 'hermes-preview' }, () => ({
-        contents: `export default ${JSON.stringify(config)}`,
+        contents: `export default ${JSON.stringify(getConfig())}`,
         loader: 'js',
       }))
       build.onLoad({ filter: /^hermes-preview-dataset$/, namespace: 'hermes-preview' }, () => ({
-        contents: `export default ${JSON.stringify(dataset)}`,
+        contents: `export default ${JSON.stringify(getDataset())}`,
         loader: 'js',
       }))
       build.onResolve(
@@ -52,7 +52,7 @@ function createPlugin({ config, dataset, onEnd }) {
   }
 }
 
-function bundleOptions({ config, dataset, outfile, staticMode, minify, onEnd }) {
+function bundleOptions({ getConfig, getDataset, outfile, staticMode, minify, onEnd }) {
   const entry = [
     `import { mountPreview } from ${JSON.stringify(ENTRY_PATH)}`,
     "import definition from 'hermes-preview-plugin'",
@@ -88,7 +88,7 @@ function bundleOptions({ config, dataset, outfile, staticMode, minify, onEnd }) 
       '.png': 'dataurl',
     },
     nodePaths: [NODE_MODULES_DIR],
-    plugins: [createPlugin({ config, dataset, onEnd })],
+    plugins: [createPlugin({ getConfig, getDataset, onEnd })],
   }
 }
 
@@ -99,21 +99,38 @@ export async function buildPreviewBundle({ root, outfile, staticMode = false, mi
   const target = resolve(outfile)
   mkdirSync(dirname(target), { recursive: true })
 
-  await esbuild.build(bundleOptions({ config, dataset, outfile: target, staticMode, minify }))
+  await esbuild.build(
+    bundleOptions({
+      getConfig: () => config,
+      getDataset: () => dataset,
+      outfile: target,
+      staticMode,
+      minify,
+    })
+  )
 
   return { config, dataset, outfile: target }
 }
 
-export async function watchPreviewBundle({ root, outfile, staticMode = false, onRebuild }) {
-  const config = loadConfig(root)
-  ensurePreviewEntry(config)
-  const dataset = loadDataset(root)
+export async function watchPreviewBundle({
+  root,
+  outfile,
+  staticMode = false,
+  onRebuild,
+  onError,
+  config: initialConfig,
+  dataset: initialDataset,
+}) {
+  let currentConfig = initialConfig ?? loadConfig(root)
+  ensurePreviewEntry(currentConfig)
+  let currentDataset = initialDataset ?? loadDataset(root)
   const target = resolve(outfile)
   mkdirSync(dirname(target), { recursive: true })
 
   let initialSettled = false
   let resolveInitial
   let rejectInitial
+  let suppressErrorCallback = false
   const initial = new Promise((resolvePromise, rejectPromise) => {
     resolveInitial = resolvePromise
     rejectInitial = rejectPromise
@@ -130,13 +147,19 @@ export async function watchPreviewBundle({ root, outfile, staticMode = false, on
       resolveInitial(result)
       return
     }
-    if (result.errors.length === 0 && onRebuild) onRebuild(result)
+    if (result.errors.length > 0) {
+      if (!suppressErrorCallback && onError) {
+        onError(result.errors.map((error) => error.text).join('\n') || 'Preview bundle failed')
+      }
+      return
+    }
+    if (onRebuild) onRebuild(result)
   }
 
   const context = await esbuild.context(
     bundleOptions({
-      config,
-      dataset,
+      getConfig: () => currentConfig,
+      getDataset: () => currentDataset,
       outfile: target,
       staticMode,
       minify: false,
@@ -152,8 +175,37 @@ export async function watchPreviewBundle({ root, outfile, staticMode = false, on
   }
 
   return {
-    config,
-    dataset,
+    get config() {
+      return currentConfig
+    },
+    get dataset() {
+      return currentDataset
+    },
+    async update({ config, dataset } = {}) {
+      const nextConfig = config ?? currentConfig
+      const nextDataset = dataset ?? currentDataset
+      ensurePreviewEntry(nextConfig)
+      const previousConfig = currentConfig
+      const previousDataset = currentDataset
+      currentConfig = nextConfig
+      currentDataset = nextDataset
+      suppressErrorCallback = true
+      try {
+        const result = await context.rebuild()
+        if (result.errors.length > 0) {
+          throw new Error(
+            result.errors.map((error) => error.text).join('\n') || 'Preview bundle failed'
+          )
+        }
+        return { config: nextConfig, dataset: nextDataset }
+      } catch (error) {
+        currentConfig = previousConfig
+        currentDataset = previousDataset
+        throw error
+      } finally {
+        suppressErrorCallback = false
+      }
+    },
     dispose: () => context.dispose(),
   }
 }

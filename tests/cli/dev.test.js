@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { get } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startDevServer } from '../../src/cli/commands/dev.mjs'
 import { renderIndexHtml } from '../../src/cli/framework/page.mjs'
@@ -172,5 +175,130 @@ test('startDevServer broadcasts reload events to SSE clients', async () => {
   } finally {
     if (sse) sse.req.destroy()
     await server.close()
+  }
+})
+
+function copySamplePlugin() {
+  const dir = mkdtempSync(join(tmpdir(), 'hermes-preview-dev-'))
+  cpSync(SAMPLE_PLUGIN, dir, {
+    recursive: true,
+    filter: (source) => {
+      const normalized = source.replace(/\\/g, '/')
+      return (
+        !normalized.includes('/.preview-data') &&
+        !normalized.includes('/preview/.build') &&
+        !normalized.includes('/__pycache__')
+      )
+    },
+  })
+  return dir
+}
+
+async function waitFor(check, message, timeoutMs = 15000) {
+  const started = Date.now()
+  let lastError = null
+  while (Date.now() - started < timeoutMs) {
+    try {
+      const value = await check()
+      if (value) return value
+    } catch (error) {
+      lastError = error
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  throw new Error(`${message}${lastError ? `: ${lastError.message}` : ''}`)
+}
+
+test('startDevServer logs proxy requests in verbose mode', async () => {
+  let output = ''
+  const stdout = { write: (text) => (output += text) }
+  const server = await startDevServer({
+    root: SAMPLE_PLUGIN,
+    port: 0,
+    verbose: true,
+    stdout,
+    stderr: silent,
+  })
+  try {
+    const response = await fetch(`${server.url}/api/plugins/sample-plugin/items`)
+    assert.equal(response.status, 200)
+    await response.json()
+    await waitFor(
+      () =>
+        output.includes('[proxy] GET /api/plugins/sample-plugin/items -> 200') &&
+        output.includes('[preview] backend listening on port'),
+      'timed out waiting for verbose proxy log'
+    )
+  } finally {
+    await server.close()
+  }
+})
+
+test('startDevServer reloads config and scenarios on change', async () => {
+  const root = copySamplePlugin()
+  const server = await startDevServer({ root, port: 0, stdout: silent, stderr: silent })
+  try {
+    const configPath = join(root, 'preview', 'config.json')
+    const config = JSON.parse(readFileSync(configPath, 'utf8'))
+    config.title = 'Reloaded Plugin'
+    writeFileSync(configPath, JSON.stringify(config, null, 2))
+
+    const html = await waitFor(async () => {
+      const response = await fetch(`${server.url}/`)
+      if (!response.ok) return null
+      const text = await response.text()
+      return text.includes('<title>Reloaded Plugin · Preview sandbox</title>') ? text : null
+    }, 'timed out waiting for config reload')
+    assert.match(html, /<title>Reloaded Plugin · Preview sandbox<\/title>/)
+
+    const scenariosPath = join(root, 'preview', 'scenarios.json')
+    const dataset = JSON.parse(readFileSync(scenariosPath, 'utf8'))
+    dataset.scenarios.demo.items[0].name = 'Omega'
+    writeFileSync(scenariosPath, JSON.stringify(dataset, null, 2))
+
+    const items = await waitFor(async () => {
+      const response = await fetch(`${server.url}/api/plugins/sample-plugin/items`)
+      if (!response.ok) return null
+      const payload = await response.json()
+      return payload.items && payload.items[0] && payload.items[0].name === 'Omega' ? payload : null
+    }, 'timed out waiting for scenarios reload')
+    assert.equal(items.items[0].name, 'Omega')
+  } finally {
+    await server.close()
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('startDevServer restarts the backend when backend.py changes', async () => {
+  const root = copySamplePlugin()
+  const server = await startDevServer({ root, port: 0, stdout: silent, stderr: silent })
+  try {
+    const health = await waitFor(async () => {
+      const response = await fetch(`${server.url}/api/plugins/sample-plugin/health`)
+      if (!response.ok) return null
+      const payload = await response.json()
+      return payload.ok ? payload : null
+    }, 'timed out waiting for backend health')
+    assert.equal(health.reloaded, undefined)
+
+    const backendPath = join(root, 'preview', 'backend.py')
+    const source = readFileSync(backendPath, 'utf8')
+    const updated = source.replace(
+      'return {"ok": True, "scenario": self.scenario}',
+      'return {"ok": True, "scenario": self.scenario, "reloaded": True}'
+    )
+    assert.notEqual(updated, source, 'expected backend source marker to exist')
+    writeFileSync(backendPath, updated)
+
+    const reloaded = await waitFor(async () => {
+      const response = await fetch(`${server.url}/api/plugins/sample-plugin/health`)
+      if (!response.ok) return null
+      const payload = await response.json()
+      return payload.reloaded ? payload : null
+    }, 'timed out waiting for backend restart')
+    assert.equal(reloaded.reloaded, true)
+  } finally {
+    await server.close()
+    rmSync(root, { recursive: true, force: true })
   }
 })

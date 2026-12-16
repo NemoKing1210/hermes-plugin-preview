@@ -16,6 +16,15 @@ const EXPECTED_FILES = [
   'preview/static-backend.js',
   'preview/backend.py',
 ]
+const EXPECTED_AGENT_FILES = [
+  '.claude/skills/hermes-plugin-preview/SKILL.md',
+  '.claude/skills/hermes-plugin-preview/references/setup.md',
+  '.claude/skills/hermes-plugin-preview/references/configuration.md',
+  '.claude/skills/hermes-plugin-preview/references/adapters.md',
+  '.claude/skills/hermes-plugin-preview/references/troubleshooting.md',
+  '.cursor/rules/hermes-plugin-preview.mdc',
+  '.github/instructions/hermes-plugin-preview.instructions.md',
+]
 const roots = []
 
 after(() => {
@@ -51,6 +60,10 @@ test('initPreview scaffolds the four preview files into an empty plugin', () => 
   assert.equal(typeof config.title, 'string')
   assert.ok(config.title.length > 0)
   assert.equal(config.subtitle, 'Preview sandbox')
+  assert.equal(
+    config.$schema,
+    '../node_modules/@nemoking1210/hermes-plugin-preview/schemas/config.schema.json'
+  )
 
   const previewCode = readFileSync(join(root, 'preview/preview.js'), 'utf8')
   assert.match(previewCode, /from '@nemoking1210\/hermes-plugin-preview'/)
@@ -121,4 +134,74 @@ test('CLI init logs created and skipped files', () => {
   assert.equal(second.status, 0, second.stderr)
   assert.match(second.stdout, /\[preview:init\] skipped preview\/config\.json/)
   assert.doesNotMatch(second.stdout, /created/)
+})
+
+test('initPreview does not scaffold agent guidance by default', () => {
+  const root = tempDir()
+  writePlugin(root)
+
+  const result = initPreview({ root })
+
+  assert.ok(result.created.every((file) => !file.startsWith('.')))
+  assert.equal(existsSync(join(root, '.claude')), false)
+  assert.equal(existsSync(join(root, '.cursor')), false)
+  assert.equal(existsSync(join(root, '.github')), false)
+})
+
+test('initPreview with agents scaffolds the skill and editor rules', () => {
+  const root = tempDir()
+  writePlugin(root)
+
+  const result = initPreview({ root, agents: true })
+
+  assert.deepEqual([...result.created].sort(), [...EXPECTED_FILES, ...EXPECTED_AGENT_FILES].sort())
+  const skill = readFileSync(join(root, EXPECTED_AGENT_FILES[0]), 'utf8')
+  assert.match(skill, /^---\nname: hermes-plugin-preview\n/)
+  assert.match(skill, /references\/setup\.md/)
+  assert.match(skill, /\bdefinePreview\b/)
+  const cursor = readFileSync(join(root, '.cursor/rules/hermes-plugin-preview.mdc'), 'utf8')
+  assert.match(cursor, /^---\n/)
+  assert.match(cursor, /\.claude\/skills\/hermes-plugin-preview\/SKILL\.md/)
+  const copilot = readFileSync(
+    join(root, '.github/instructions/hermes-plugin-preview.instructions.md'),
+    'utf8'
+  )
+  assert.match(copilot, /^---\napplyTo:/)
+  assert.match(copilot, /\.claude\/skills\/hermes-plugin-preview\/SKILL\.md/)
+})
+
+test('initPreview with agents never overwrites existing agent files', () => {
+  const root = tempDir()
+  writePlugin(root)
+  const cursorPath = join(root, '.cursor/rules/hermes-plugin-preview.mdc')
+  mkdirSync(dirname(cursorPath), { recursive: true })
+  writeFileSync(cursorPath, 'CUSTOM RULE\n')
+
+  const first = initPreview({ root, agents: true })
+  assert.ok(first.skipped.includes('.cursor/rules/hermes-plugin-preview.mdc'))
+  assert.equal(readFileSync(cursorPath, 'utf8'), 'CUSTOM RULE\n')
+
+  const second = initPreview({ root, agents: true })
+  assert.deepEqual(second.created, [])
+  assert.ok(second.skipped.includes(EXPECTED_AGENT_FILES[0]))
+  assert.equal(readFileSync(cursorPath, 'utf8'), 'CUSTOM RULE\n')
+})
+
+test('CLI init --agents logs agent guidance files', () => {
+  const root = tempDir()
+  writePlugin(root)
+
+  const result = spawnSync(process.execPath, [BIN, 'init', '--agents'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(
+    result.stdout,
+    /\[preview:init\] created \.claude\/skills\/hermes-plugin-preview\/SKILL\.md/
+  )
+  assert.match(
+    result.stdout,
+    /\[preview:init\] created \.cursor\/rules\/hermes-plugin-preview\.mdc/
+  )
 })

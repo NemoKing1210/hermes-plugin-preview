@@ -36,6 +36,14 @@ export function parseArgs(argv = []) {
       index += 1
       continue
     }
+    if (token === '--agents') {
+      flags.agents = true
+      continue
+    }
+    if (token === '--verbose') {
+      flags.verbose = true
+      continue
+    }
     throw usageError(`unknown option: ${token}`)
   }
 

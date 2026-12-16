@@ -12,13 +12,14 @@ from a tag workflow. `publishConfig.access` is `public`.
    npm run test:python
    npm run lint
    npm run format:check
+   npm run typecheck
    npm pack --dry-run
    ```
 
    Inspect the dry-run file list: `bin/`, `src/` (including `src/python/hermes_preview`),
-   `docs/`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`
-   and `LICENSE` are included; `tests/`, `examples/`, CI files and `__pycache__` bytecode are
-   excluded.
+   `docs/`, `skills/`, `types/`, `schemas/`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,
+   `SECURITY.md`, `CODE_OF_CONDUCT.md` and `LICENSE` are included; `tests/`, `examples/`, CI
+   files and `__pycache__` bytecode are excluded.
 
 3. Authenticate with `npm login` if needed, then publish with the explicit public access flag:
 

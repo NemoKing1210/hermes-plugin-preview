@@ -3,6 +3,8 @@
 Import browser helpers from `@nemoking1210/hermes-plugin-preview` (the `/browser` subpath is an
 alias). During preview bundling, `@hermes/plugin-sdk` is aliased to the framework's mock SDK, so
 plugin components can keep importing `@hermes/plugin-sdk` while being previewed.
+TypeScript declarations for this API ship in `types/index.d.ts` and are exposed through the
+package `types` field and `exports` type conditions.
 
 - [`definePreview`](#definepreviewdefinition)
 - [Services and lifecycle hooks](#services-and-lifecycle-hooks)

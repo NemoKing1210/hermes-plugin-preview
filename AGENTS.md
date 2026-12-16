@@ -27,6 +27,7 @@ npm run test:python    # pytest suite for src/python/hermes_preview
 npm run lint           # ESLint
 npm run format         # write Prettier formatting
 npm run format:check   # verify Prettier formatting
+npm run typecheck      # verify types/index.d.ts and tests/types fixture
 npm pack --dry-run     # inspect published package contents
 ```
 
@@ -38,8 +39,8 @@ node ../../bin/hermes-preview.mjs build
 node ../../bin/hermes-preview.mjs init
 ```
 
-All gates (`npm test`, `npm run test:python`, `npm run lint`, `npm run format:check`) must pass
-before considering a change complete.
+All gates (`npm test`, `npm run test:python`, `npm run lint`, `npm run format:check`,
+`npm run typecheck`) must pass before considering a change complete.
 
 ## Repository layout
 
@@ -57,6 +58,11 @@ See [docs/architecture.md](docs/architecture.md) for the full module map and dep
 - `src/python/hermes_preview/` — stdlib-only Python runner (`adapter.py`, `errors.py`,
   `responses.py`, `loader.py`, `server.py`, `__main__.py`).
 - `tests/browser/`, `tests/cli/`, `tests/repo/`, `tests/python/` — tests mirror the source layers.
+- `types/index.d.ts` — TypeScript declarations for the public browser API; keep in sync with
+  `src/browser/index.js`. `schemas/` contains JSON Schemas for preview config and scenarios.
+- `skills/hermes-plugin-preview/` — the bundled agent skill and editor rule templates installed
+  into plugin repositories by `hermes-preview init --agents`. Keep it in sync with public
+  contracts and `docs/`.
 - `docs/` — user documentation; keep it in sync with public contracts.
 - `examples/sample-plugin/` — fixture plugin used by tests and docs.
 
@@ -91,8 +97,9 @@ See [docs/architecture.md](docs/architecture.md) for the full module map and dep
 - Existing tests read some source files directly (for example `runtime/runtime.js`,
   `shell/shell.js`, `shell/shell.css`, `styles/preview.css`) and assert patterns or docs content.
   Update those tests when moving/renaming files or changing documented strings.
-- Keep `README.md`, `docs/`, `CHANGELOG.md` and relevant tests aligned when changing public APIs,
-  CLI flags, configuration or the plugin contract.
+- Keep `README.md`, `docs/`, `skills/hermes-plugin-preview/`, `types/`, `schemas/`,
+  `CHANGELOG.md` and relevant tests aligned when changing public APIs, CLI flags, configuration or
+  the plugin contract.
 - `CHANGELOG.md` follows Keep a Changelog; add entries under `[Unreleased]`.
 
 ## Public contract reminders

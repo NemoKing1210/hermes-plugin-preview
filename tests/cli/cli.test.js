@@ -25,6 +25,20 @@ test('parseArgs accepts init and build commands', () => {
   assert.equal(parseArgs(['build']).command, 'build')
 })
 
+test('parseArgs parses the dev --verbose flag', () => {
+  assert.deepEqual(parseArgs(['dev', '--verbose']), {
+    command: 'dev',
+    flags: { open: false, port: null, scenario: null, verbose: true },
+  })
+})
+
+test('parseArgs parses the init --agents flag', () => {
+  assert.deepEqual(parseArgs(['init', '--agents']), {
+    command: 'init',
+    flags: { open: false, port: null, scenario: null, agents: true },
+  })
+})
+
 test('parseArgs rejects unknown commands, unknown flags and bad values', () => {
   assert.throws(() => parseArgs([]), /command/i)
   assert.throws(() => parseArgs(['nope']), /unknown command/i)
@@ -41,6 +55,7 @@ test('CLI --help exits 0 and lists commands', () => {
   assert.match(result.stdout, /\bdev\b/)
   assert.match(result.stdout, /\bbuild\b/)
   assert.match(result.stdout, /\binit\b/)
+  assert.match(result.stdout, /--agents/)
 })
 
 test('CLI errors on an unknown subcommand', () => {

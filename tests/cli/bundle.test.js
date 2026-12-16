@@ -114,3 +114,40 @@ test('watchPreviewBundle writes the initial bundle and rebuilds on change', asyn
     await watcher.dispose()
   }
 })
+
+test('watchPreviewBundle applies updated config and dataset', async () => {
+  const root = tempDir()
+  writeFiles(root, {
+    'plugin.yaml': 'name: update-plugin\n',
+    'docs/assets/plugin-icon.png': 'png',
+    'preview/config.json': JSON.stringify({ title: 'First Title' }),
+    'preview/scenarios.json': JSON.stringify({
+      scenarios: { demo: { items: [{ name: 'Alpha' }] } },
+    }),
+    'preview/preview.js': "export default { title: 'first' }\n",
+  })
+  const outfile = join(root, 'out', 'preview.js')
+  const watcher = await watchPreviewBundle({ root, outfile })
+  try {
+    let code = readFileSync(outfile, 'utf8')
+    assert.match(code, /First Title/)
+    assert.match(code, /Alpha/)
+
+    await watcher.update({
+      config: { ...watcher.config, title: 'Second Title' },
+      dataset: { scenarios: { demo: { items: [{ name: 'Omega' }] } } },
+    })
+    assert.equal(watcher.config.title, 'Second Title')
+    code = readFileSync(outfile, 'utf8')
+    assert.match(code, /Second Title/)
+    assert.match(code, /Omega/)
+
+    rmSync(join(root, 'preview', 'preview.js'))
+    await assert.rejects(
+      () => watcher.update({ config: watcher.config }),
+      /Preview config: missing preview\/preview\.js/
+    )
+  } finally {
+    await watcher.dispose()
+  }
+})

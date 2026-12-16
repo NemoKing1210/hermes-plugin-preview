@@ -10,6 +10,7 @@ Thanks for using Hermes Plugin Preview! Here is where to look depending on what 
 - [Configuration](./docs/configuration.md) — `config.json` and `scenarios.json`
 - [Python backend adapter](./docs/python-backend.md) — dev backend runner contract
 - [Migration guide](./docs/migration.md) — moving from a copied preview folder
+- [Using with AI agents](./docs/ai-agents.md) — installing the bundled skill and editor rules
 - [Architecture](./docs/architecture.md) — module map and extension points
 
 ## Questions and bugs

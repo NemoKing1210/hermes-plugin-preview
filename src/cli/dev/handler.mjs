@@ -1,6 +1,6 @@
 import { basename, extname } from 'node:path'
 import { frameworkStyleAssets } from '../framework/assets.mjs'
-import { proxyToBackend, sendNotFound, serveFile, serveHtml } from './http.mjs'
+import { proxyToBackend, sendJson, sendNotFound, serveFile, serveHtml } from './http.mjs'
 import { renderIndexHtml } from '../framework/page.mjs'
 
 const MIME_TYPES = {
@@ -12,16 +12,35 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
 }
 
+function routeState(config) {
+  return {
+    config,
+    apiBase: String(config.apiBase || '').replace(/\/+$/, ''),
+    iconRoute: `/${basename(config.icon)}`,
+    iconType: MIME_TYPES[extname(config.iconFile).toLowerCase()] || 'application/octet-stream',
+  }
+}
+
 /**
  * Build the dev HTTP request handler, including static asset routes,
  * Server-Sent Events reload channel and backend proxy.
  */
-export function createDevHandler({ config, buildFile, backendPort }) {
+export function createDevHandler({
+  config,
+  buildFile,
+  backendPort = null,
+  getBackendPort,
+  verbose = false,
+  log = () => {},
+}) {
   const reloadClients = new Set()
   const styleRoutes = new Map(frameworkStyleAssets().map((asset) => [`/${asset.name}`, asset]))
-  const apiBase = String(config.apiBase || '').replace(/\/+$/, '')
-  const iconRoute = `/${basename(config.icon)}`
-  const iconType = MIME_TYPES[extname(config.iconFile).toLowerCase()] || 'application/octet-stream'
+  const portGetter = typeof getBackendPort === 'function' ? getBackendPort : () => backendPort
+  let state = routeState(config)
+
+  function setConfig(nextConfig) {
+    state = routeState(nextConfig)
+  }
 
   function broadcastReload() {
     for (const client of reloadClients) {
@@ -45,7 +64,9 @@ export function createDevHandler({ config, buildFile, backendPort }) {
   }
 
   function isProxyPath(pathname) {
-    if (apiBase && (pathname === apiBase || pathname.startsWith(`${apiBase}/`))) return true
+    if (state.apiBase && (pathname === state.apiBase || pathname.startsWith(`${state.apiBase}/`))) {
+      return true
+    }
     return pathname.startsWith('/__preview/')
   }
 
@@ -62,8 +83,8 @@ export function createDevHandler({ config, buildFile, backendPort }) {
       serveHtml(
         res,
         renderIndexHtml({
-          title: `${config.title} · ${config.subtitle}`,
-          iconHref: iconRoute,
+          title: `${state.config.title} · ${state.config.subtitle}`,
+          iconHref: state.iconRoute,
           base: '/',
           scriptSrc: '/preview.js',
         })
@@ -79,8 +100,8 @@ export function createDevHandler({ config, buildFile, backendPort }) {
       serveFile(res, styleAsset.file, styleAsset.contentType)
       return
     }
-    if (pathname === iconRoute) {
-      serveFile(res, config.iconFile, iconType)
+    if (pathname === state.iconRoute) {
+      serveFile(res, state.config.iconFile, state.iconType)
       return
     }
     if (pathname === '/__preview/events') {
@@ -97,6 +118,22 @@ export function createDevHandler({ config, buildFile, backendPort }) {
       return
     }
     if (isProxyPath(pathname)) {
+      const startedAt = Date.now()
+      if (verbose && pathname !== '/__preview/events') {
+        res.once('finish', () => {
+          const elapsed = Date.now() - startedAt
+          log(`[proxy] ${req.method} ${req.url} -> ${res.statusCode} (${elapsed}ms)`)
+        })
+      }
+      const backendPort = portGetter()
+      if (!backendPort) {
+        sendJson(res, 503, {
+          code: 'backend_unavailable',
+          params: {},
+          detail: 'Preview backend is restarting',
+        })
+        return
+      }
       proxyToBackend(req, res, backendPort)
       return
     }
@@ -108,5 +145,5 @@ export function createDevHandler({ config, buildFile, backendPort }) {
     sendNotFound(res)
   }
 
-  return { handler, broadcastReload, closeClients }
+  return { handler, broadcastReload, closeClients, setConfig }
 }

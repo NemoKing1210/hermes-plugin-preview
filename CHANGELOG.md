@@ -6,6 +6,19 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Dev server watch support: edits to `preview/config.json` and `preview/scenarios.json` rebuild the
+  bundle and reload the browser; edits to the Python backend adapter restart the backend; an
+  unexpectedly exited backend is restarted automatically with clear console errors and bounded
+  backoff.
+- `hermes-preview dev --verbose` logging for proxied API requests, backend listening/restart
+  details and preview reload events.
+- TypeScript declarations in `types/index.d.ts` (with `types` and conditional `exports` in
+  `package.json`, plus `npm run typecheck` and a CI step).
+- JSON Schemas for `preview/config.json` and `preview/scenarios.json` under `schemas/`; `init`
+  templates now include the config `$schema` reference.
+
 ### Changed
 
 - Refactored the codebase into focused modules without changing public APIs: browser runtime
@@ -17,6 +30,11 @@ Semantic Versioning.
   `loader.py`.
 - Added `docs/architecture.md` and linked it from the README, CONTRIBUTING and SUPPORT docs.
 - Added `AGENTS.md` and `CLAUDE.md` with repository guidance for AI coding agents.
+- Added a bundled `hermes-plugin-preview` agent skill under `skills/` (workflow checklist,
+  references, and Cursor/Copilot rule templates) and `hermes-preview init --agents` to scaffold
+  `.claude/skills/hermes-plugin-preview/`, `.cursor/rules/hermes-plugin-preview.mdc` and
+  `.github/instructions/hermes-plugin-preview.instructions.md` into a plugin non-destructively.
+- Added `docs/ai-agents.md` and included `skills/` in the published package.
 - Reorganized files into layer/feature subfolders: browser modules under `core/`, `runtime/`
   (with `services/`), `sdk/`, `shell/`, `static/` and `styles/`; CLI modules under `commands/`,
   `dev/`, `framework/` and `project/`; tests mirror the layout in `tests/browser/`,

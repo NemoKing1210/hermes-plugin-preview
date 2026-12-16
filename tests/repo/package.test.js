@@ -47,12 +47,24 @@ test('package.json declares the expected metadata', () => {
 
 test('package.json wires the bin and exports to the expected files', () => {
   assert.equal(pkg.bin?.['hermes-preview'], './bin/hermes-preview.mjs')
-  assert.equal(pkg.exports?.['.'], './src/browser/index.js')
-  assert.equal(pkg.exports?.['./browser'], './src/browser/index.js')
+  assert.equal(pkg.types, './types/index.d.ts')
+  assert.equal(pkg.exports?.['.']?.types, './types/index.d.ts')
+  assert.equal(pkg.exports?.['.']?.default, './src/browser/index.js')
+  assert.equal(pkg.exports?.['./browser']?.types, './types/index.d.ts')
+  assert.equal(pkg.exports?.['./browser']?.default, './src/browser/index.js')
 })
 
 test('package.json publishes the expected files', () => {
-  for (const entry of ['bin', 'src', 'README.md', 'LICENSE']) {
+  for (const entry of [
+    'bin',
+    'src',
+    'docs',
+    'skills',
+    'types',
+    'schemas',
+    'README.md',
+    'LICENSE',
+  ]) {
     assert.ok(pkg.files?.includes(entry), `files should include ${entry}`)
   }
 })
@@ -68,11 +80,12 @@ test('package.json declares runtime, peer and dev dependencies', () => {
 })
 
 test('package.json defines the expected scripts', () => {
-  for (const name of ['test', 'test:python', 'lint', 'format', 'format:check']) {
+  for (const name of ['test', 'test:python', 'lint', 'format', 'format:check', 'typecheck']) {
     assert.equal(typeof pkg.scripts?.[name], 'string', `missing script ${name}`)
   }
   assert.equal(pkg.scripts.test, 'node scripts/test-js.mjs')
   assert.equal(pkg.scripts['test:python'], 'python -m pytest -q tests/python')
+  assert.equal(pkg.scripts.typecheck, 'tsc --noEmit -p tsconfig.json')
 })
 
 test('README documents installation, CLI commands and the plugin contract', () => {
@@ -102,6 +115,7 @@ test('CI workflow covers Node 20 and Python 3.11 gates', () => {
   assert.match(ci, /python-version:\s*\[[^\]]*["']?3\.11["']?/)
   assert.match(ci, /npm test/)
   assert.match(ci, /test:python/)
+  assert.match(ci, /typecheck/)
 })
 
 test('npm pack ships runtime files and excludes tests, examples and caches', () => {
@@ -110,6 +124,11 @@ test('npm pack ships runtime files and excludes tests, examples and caches', () 
     'src/python/hermes_preview/__main__.py',
     'bin/hermes-preview.mjs',
     'src/browser/shell/shell.js',
+    'skills/hermes-plugin-preview/SKILL.md',
+    'skills/hermes-plugin-preview/references/setup.md',
+    'types/index.d.ts',
+    'schemas/config.schema.json',
+    'schemas/scenarios.schema.json',
   ]) {
     assert.ok(files.includes(required), `packed tarball should include ${required}`)
   }

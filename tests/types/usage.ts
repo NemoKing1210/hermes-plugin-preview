@@ -1,0 +1,85 @@
+import {
+  Codicon,
+  DEFAULT_LOCALES,
+  PreviewApiError,
+  configureSdk,
+  createStaticEngine,
+  definePreview,
+  defineStaticBackend,
+  icons,
+  reply,
+  translate,
+} from '@nemoking1210/hermes-plugin-preview'
+import type {
+  PreviewLifecycleHooks,
+  PreviewServices,
+  StaticBackendContext,
+  StaticBackendHandlerContext,
+} from '@nemoking1210/hermes-plugin-preview'
+
+interface State {
+  items: Array<{ id: number; name: string }>
+}
+
+const backend = defineStaticBackend<State>({
+  version: 1,
+  reset(scenario: string, ctx: StaticBackendContext): State {
+    const datasets = ctx.dataset.scenarios as Record<string, Partial<State>>
+    const seed = datasets[scenario] || datasets.demo || { items: [] }
+    return ctx.helpers.clone({ items: seed.items || [] })
+  },
+  handle(ctx: StaticBackendHandlerContext<State>) {
+    if (ctx.method === 'GET' && ctx.path === '/items') return { items: ctx.state.items }
+    if (ctx.method === 'GET' && ctx.path === '/export') {
+      return reply.download('items.json', 'application/json', JSON.stringify(ctx.state.items))
+    }
+    if (ctx.method === 'GET' && ctx.path === '/bad') {
+      throw new PreviewApiError('bad_request', { status: 400, params: { field: 'name' } })
+    }
+    return reply.status(404, {
+      code: 'not_found',
+      params: {},
+      detail: null,
+    })
+  },
+})
+
+const definition = definePreview({
+  navigation: [
+    {
+      id: 'main',
+      label: 'Main',
+      items: [{ id: 'home', label: 'Home', view: 'page', section: 'general', icon: icons.Layers3 }],
+    },
+  ],
+  scenarios: [{ id: 'demo', label: 'Demo' }],
+  locales: DEFAULT_LOCALES,
+  staticBackend: backend,
+  setup(services: PreviewServices): PreviewLifecycleHooks {
+    services.storage.setItem('key', 'value')
+    void services.rest<{ items: Array<{ id: number; name: string }> }>('/items', { method: 'GET' })
+    services.host.notify({ kind: 'info', message: 'ready' })
+    services.timers.setInterval(() => {}, 1000)
+    return {
+      onRouteChange(route) {
+        void route.view
+      },
+    }
+  },
+  render({ services }) {
+    return `${services.config.title}:${translate('en', 'hello')}`
+  },
+})
+
+configureSdk({
+  bundles: { en: { hello: 'Hello' } },
+  icons: { Custom: ['M0 0h24v24H0z'] },
+  host: { openExternal: () => true },
+})
+
+const engine = createStaticEngine<State>({ backend })
+void engine.state()
+
+const codicon = Codicon({ name: 'search', size: 14 })
+void definition
+void codicon

@@ -5,8 +5,18 @@
 `preview/config.json` is optional; every field has a default derived from the plugin manifest.
 The plugin id is read from `plugin.yaml` (`name`) or `package.json` (`name`).
 
+For editor validation and autocomplete, reference the package schema:
+
+```json
+{ "$schema": "../node_modules/@nemoking1210/hermes-plugin-preview/schemas/config.schema.json" }
+```
+
+`hermes-preview init` writes this `$schema` field by default. `scenarios.json` has a companion
+schema at `schemas/scenarios.schema.json`.
+
 | Field        | Default                                                              | Purpose                                                                                                    |
 | ------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `$schema`    | none                                                                 | Optional editor schema reference; ignored at runtime.                                                      |
 | `title`      | plugin id                                                            | Shell/page title.                                                                                          |
 | `subtitle`   | `Preview sandbox`                                                    | Second line of the document/browser title (`<title> · <subtitle>`).                                        |
 | `icon`       | `./<basename(iconFile)>`                                             | Icon URL/path used in the preview page.                                                                    |
@@ -34,6 +44,7 @@ requires a `defineStaticBackend` adapter.
 
 ```json
 {
+  "$schema": "../node_modules/@nemoking1210/hermes-plugin-preview/schemas/config.schema.json",
   "title": "Sample Plugin",
   "subtitle": "Preview sandbox",
   "icon": "./plugin-icon.png",
@@ -51,7 +62,8 @@ requires a `defineStaticBackend` adapter.
 
 Seed data is shared between the dev Python adapter and the static browser engine. The file is
 optional; when absent the dataset is `{ "scenarios": {} }`. If present it must be a JSON object
-with a `scenarios` object keyed by scenario id (matching ids declared in `definePreview`):
+with a `scenarios` object keyed by scenario id (matching ids declared in `definePreview`). An
+optional `$schema` field can point at `schemas/scenarios.schema.json`:
 
 ```json
 {

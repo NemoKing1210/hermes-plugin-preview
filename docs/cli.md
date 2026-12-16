@@ -8,7 +8,7 @@ Run commands from the plugin root (`process.cwd()` is the plugin root).
 - [Common flags and errors](#common-flags-and-errors)
 - [Static build and GitHub Pages behavior](#static-build-and-github-pages-behavior)
 
-## `hermes-preview dev [--open] [--port N] [--scenario id]`
+## `hermes-preview dev [--open] [--port N] [--scenario id] [--verbose]`
 
 Starts the local development preview:
 
@@ -18,14 +18,22 @@ Starts the local development preview:
 - starts the Python backend module (`preview.backend` by default) or `backend.command` with data
   in `.preview-data/`, and proxies `apiBase` and `/__preview/*` to it;
 - serves the shell page, bundle, framework CSS, Codicon font assets and plugin icon, and reloads
-  the browser over Server-Sent Events (`/__preview/events`) when the bundle rebuilds.
+  the browser over Server-Sent Events (`/__preview/events`) when the bundle rebuilds;
+- watches `preview/config.json`, `preview/scenarios.json` and Python backend adapter files:
+  config/dataset changes trigger a fresh esbuild rebuild and browser reload, and backend-related
+  config/scenario changes or `backend.py` edits restart the backend process;
+- restarts the backend automatically (with bounded backoff) if it exits unexpectedly and reports
+  the exit reason and stderr on the console; proxy requests return `503 backend_unavailable`
+  while a restart is in progress.
 
 Flags:
 
 - `--open` opens the default browser;
 - `--port N` sets the starting port (default `4173`; the server tries the next free port up to 20
   above it, and `--port 0` picks an ephemeral port);
-- `--scenario id` selects the initial scenario (default `demo`).
+- `--scenario id` selects the initial scenario (default `demo`);
+- `--verbose` logs proxied API requests (`[proxy] GET /api/... -> 200 (12ms)`), backend
+  listening/restart details and preview file reload events.
 
 The Python executable is `python` on Windows and `python3` elsewhere unless the `PYTHON`
 environment variable is set.
@@ -39,11 +47,17 @@ Builds the static preview into `dist/preview/` (the directory is recreated). Out
 - `index.html` with relative `./` asset URLs;
 - `.nojekyll`.
 
-## `hermes-preview init`
+## `hermes-preview init [--agents]`
 
 Creates missing files under `preview/`: `config.json`, `preview.js`, `static-backend.js` and
 `backend.py`. Existing files are skipped and never overwritten, and the command prints which
 files were created or skipped. It does not edit `package.json`, workflows or plugin code.
+
+With `--agents`, it also scaffolds agent guidance for editors and coding assistants:
+`.claude/skills/hermes-plugin-preview/` (`SKILL.md` and `references/`),
+`.cursor/rules/hermes-plugin-preview.mdc` and
+`.github/instructions/hermes-plugin-preview.instructions.md`. Existing agent files are skipped
+too. See [Using with AI agents](./ai-agents.md).
 
 ## Common flags and errors
 

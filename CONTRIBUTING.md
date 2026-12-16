@@ -17,6 +17,7 @@ participating, you agree to uphold it.
    npm run test:python
    npm run lint
    npm run format:check
+   npm run typecheck
    ```
 
    Requirements: Node.js >= 20 and Python >= 3.11. Python needs `pytest` for `test:python`
@@ -34,9 +35,12 @@ See [docs/architecture.md](./docs/architecture.md) for the module map and depend
 | `src/python/hermes_preview/` | Stdlib-only Python dev backend runner, adapter loader and base classes                           |
 | `tests/browser/`             | Browser runtime, shell, SDK, preferences and static engine tests                                 |
 | `tests/cli/`                 | CLI commands, config, bundler and dev server tests                                               |
-| `tests/repo/`                | Package metadata, documentation and CI checks                                                    |
+| `tests/repo/`                | Package metadata, docs, schema, type declaration and CI checks                                   |
 | `tests/python/`              | Python runner tests (`pytest`)                                                                   |
 | `examples/sample-plugin/`    | Fixture plugin used by integration tests and documentation                                       |
+| `skills/`                    | Bundled agent skill (`hermes-plugin-preview`) and editor rule templates                          |
+| `types/`                     | TypeScript declarations for the public browser API                                               |
+| `schemas/`                   | JSON Schemas for `preview/config.json` and `preview/scenarios.json`                              |
 | `docs/`                      | User-facing reference and architecture documentation linked from the README                      |
 | `scripts/`                   | Repository helper scripts (JS test runner)                                                       |
 

@@ -1,0 +1,19 @@
+---
+description: Hermes plugin preview integration and troubleshooting guidance
+globs: preview/**,package.json,plugin.yaml
+alwaysApply: false
+---
+
+When working on Hermes plugin preview files, follow the project skill at
+`.claude/skills/hermes-plugin-preview/SKILL.md` (references in its `references/` folder).
+
+Key rules:
+
+- Keep only thin adapters in `preview/`: `config.json`, `preview.js`, `static-backend.js`,
+  `backend.py`, optional `scenarios.json`. Never copy the shared shell, theme, mock SDK, Python
+  server or build scripts into the plugin.
+- Use `definePreview` for navigation/scenarios/styles/setup/render and `defineStaticBackend` for
+  static routes; mirror routes in `preview/backend.py` (`create_backend(context)`).
+- Share scenario seeds in `preview/scenarios.json`; consume them via `dataset`/`context.dataset`.
+- Return `reply.download`/`reply.bytes` for exports; do not patch `window.open`.
+- Verify with `npm run preview` and `npm run preview:build` after changes.
