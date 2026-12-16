@@ -1,0 +1,240 @@
+/**
+ * Pure preference model for the preview shell.
+ *
+ * Everything here is DOM-free so the sandbox can be unit-tested in Node while
+ * the shell stays a thin React layer over these helpers. Copy the preview
+ * folder to another Hermes plugin and adjust `preview/config.json` and
+ * `preview/main.js`; these preferences stay the same.
+ */
+
+export const PREFS_VERSION = 2
+
+export const DEFAULT_PREFS = Object.freeze({
+  theme: 'system',
+  width: 'full',
+  height: 'fit',
+  zoom: 1,
+  background: 'plain',
+  frame: true,
+  locale: 'en',
+  view: 'page',
+  section: 'general',
+  sidebar: true,
+  controls: true,
+})
+
+export const THEMES = ['light', 'dark', 'system']
+export const BACKGROUNDS = ['plain', 'dots', 'grid']
+
+export const WIDTH_MIN = 280
+export const WIDTH_MAX = 2400
+export const HEIGHT_MIN = 320
+export const HEIGHT_MAX = 1600
+export const ZOOM_MIN = 0.5
+export const ZOOM_MAX = 2
+export const WIDTH_STEP = 20
+
+export const WIDTH_PRESETS = [
+  { id: '340', label: 'Narrow', value: 340, hint: 'Side panel' },
+  { id: '480', label: 'Compact', value: 480, hint: 'Small window' },
+  { id: '720', label: 'Tablet', value: 720, hint: 'Half screen' },
+  { id: '1024', label: 'Laptop', value: 1024, hint: 'Desktop pane' },
+  { id: '1280', label: 'Wide', value: 1280, hint: 'Large pane' },
+  { id: 'full', label: 'Fit', value: 'full', hint: 'Fill the canvas' },
+]
+
+export const HEIGHT_PRESETS = [
+  { id: 'fit', label: 'Fit canvas', value: 'fit' },
+  { id: '480', label: '480 px', value: 480 },
+  { id: '600', label: '600 px', value: 600 },
+  { id: '720', label: '720 px', value: 720 },
+  { id: '820', label: '820 px', value: 820 },
+]
+
+export const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2]
+
+function clampNumber(value, min, max) {
+  return Math.min(max, Math.max(min, value))
+}
+
+function normalizeBool(value, fallback) {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'number') return value !== 0
+  if (typeof value === 'string') {
+    const text = value.trim().toLowerCase()
+    if (['1', 'true', 'yes', 'on'].includes(text)) return true
+    if (['0', 'false', 'no', 'off'].includes(text)) return false
+  }
+  return fallback
+}
+
+function normalizeString(value, fallback) {
+  if (typeof value !== 'string') return fallback
+  const trimmed = value.trim()
+  return trimmed || fallback
+}
+
+export function clampWidth(value, max = WIDTH_MAX) {
+  const upper = Math.max(WIDTH_MIN, max)
+  return clampNumber(Math.round(Number(value)), WIDTH_MIN, upper)
+}
+
+export function clampHeight(value, max = HEIGHT_MAX) {
+  const upper = Math.max(HEIGHT_MIN, max)
+  return clampNumber(Math.round(Number(value)), HEIGHT_MIN, upper)
+}
+
+export function normalizeWidth(value, fallback = DEFAULT_PREFS.width) {
+  if (value === 'full') return 'full'
+  if (typeof value === 'string' && value.trim().toLowerCase() === 'full') return 'full'
+  if (value === null || value === undefined || value === '') return fallback
+  const number = Number(value)
+  if (!Number.isFinite(number) || number <= 0) return fallback
+  return clampWidth(number)
+}
+
+export function normalizeHeight(value, fallback = DEFAULT_PREFS.height) {
+  if (value === 'fit') return 'fit'
+  if (typeof value === 'string' && value.trim().toLowerCase() === 'fit') return 'fit'
+  if (value === null || value === undefined || value === '') return fallback
+  const number = Number(value)
+  if (!Number.isFinite(number) || number <= 0) return fallback
+  return clampHeight(number)
+}
+
+export function normalizeZoom(value, fallback = DEFAULT_PREFS.zoom) {
+  if (value === null || value === undefined || value === '') return fallback
+  const number = Number(value)
+  if (!Number.isFinite(number) || number <= 0) return fallback
+  return Math.round(clampNumber(number, ZOOM_MIN, ZOOM_MAX) * 100) / 100
+}
+
+export function migrateStoredPrefs(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const next = { ...raw }
+  // Older sandboxes saved the default 'light' theme as if it were a choice; drop it so
+  // first-run after the upgrade follows the system preference instead.
+  if (next.prefsVersion !== PREFS_VERSION) delete next.theme
+  return next
+}
+
+export function normalizePrefs(raw = {}, base = DEFAULT_PREFS) {
+  const source = raw && typeof raw === 'object' ? raw : {}
+  const background = source.background ?? source.bg
+  return {
+    theme: THEMES.includes(source.theme) ? source.theme : base.theme,
+    width: normalizeWidth(source.width, base.width),
+    height: normalizeHeight(source.height, base.height),
+    zoom: normalizeZoom(source.zoom, base.zoom),
+    background: BACKGROUNDS.includes(background) ? background : base.background,
+    frame: normalizeBool(source.frame, base.frame),
+    locale: normalizeString(source.locale, base.locale),
+    view: normalizeString(source.view, base.view),
+    section: normalizeString(source.section, base.section),
+    sidebar: normalizeBool(source.sidebar, base.sidebar),
+    controls: normalizeBool(source.controls, base.controls),
+  }
+}
+
+const BOOLEAN_KEYS = ['frame', 'sidebar', 'controls']
+
+export function prefsFromQuery(search) {
+  const params = new URLSearchParams(String(search || '').replace(/^\?/, ''))
+  const out = {}
+  if (params.has('theme')) {
+    const value = params.get('theme')
+    if (THEMES.includes(value)) out.theme = value
+  }
+  if (params.has('width')) {
+    const value = params.get('width')
+    if (value === 'full') out.width = 'full'
+    else {
+      const number = Number(value)
+      if (value !== '' && Number.isFinite(number) && number > 0) out.width = clampWidth(number)
+    }
+  }
+  if (params.has('height')) {
+    const value = params.get('height')
+    if (value === 'fit') out.height = 'fit'
+    else {
+      const number = Number(value)
+      if (value !== '' && Number.isFinite(number) && number > 0) out.height = clampHeight(number)
+    }
+  }
+  if (params.has('zoom')) {
+    const value = params.get('zoom')
+    const number = Number(value)
+    if (value !== '' && Number.isFinite(number) && number > 0) out.zoom = normalizeZoom(number)
+  }
+  if (params.has('background') || params.has('bg')) {
+    const value = params.get('background') ?? params.get('bg')
+    if (BACKGROUNDS.includes(value)) out.background = value
+  }
+  if (params.has('locale')) {
+    const value = (params.get('locale') || '').trim()
+    if (value) out.locale = value
+  }
+  if (params.has('view')) {
+    const value = (params.get('view') || '').trim()
+    if (value) out.view = value
+  }
+  if (params.has('section')) {
+    const value = (params.get('section') || '').trim()
+    if (value) out.section = value
+  }
+  for (const key of BOOLEAN_KEYS) {
+    if (!params.has(key)) continue
+    const value = params.get(key)
+    if (value !== null && value !== '') out[key] = normalizeBool(value, undefined)
+    if (out[key] === undefined) delete out[key]
+  }
+  return out
+}
+
+export function queryFromPrefs(prefs, base = DEFAULT_PREFS) {
+  const normalized = normalizePrefs(prefs, base)
+  const params = new URLSearchParams()
+  if (normalized.view !== base.view) params.set('view', normalized.view)
+  if (normalized.section !== base.section) params.set('section', normalized.section)
+  if (normalized.locale !== base.locale) params.set('locale', normalized.locale)
+  if (normalized.theme !== base.theme) params.set('theme', normalized.theme)
+  if (normalized.width !== base.width) params.set('width', String(normalized.width))
+  if (normalized.height !== base.height) params.set('height', String(normalized.height))
+  if (normalized.zoom !== base.zoom) params.set('zoom', String(normalized.zoom))
+  if (normalized.background !== base.background) params.set('background', normalized.background)
+  if (normalized.frame !== base.frame) params.set('frame', normalized.frame ? '1' : '0')
+  if (normalized.sidebar !== base.sidebar) params.set('sidebar', normalized.sidebar ? '1' : '0')
+  if (normalized.controls !== base.controls) params.set('controls', normalized.controls ? '1' : '0')
+  const query = params.toString()
+  return query ? `?${query}` : ''
+}
+
+export function nextWidthPreset(current, direction) {
+  const values = WIDTH_PRESETS.map((preset) => preset.value)
+  const numeric = current === 'full' ? Infinity : Number(current)
+  if (direction > 0) {
+    for (const value of values) {
+      if (value !== 'full' && value > numeric) return value
+    }
+    return 'full'
+  }
+  if (current === 'full') return 1280
+  const numbers = values.filter((value) => typeof value === 'number')
+  for (let index = numbers.length - 1; index >= 0; index -= 1) {
+    if (numbers[index] < numeric) return numbers[index]
+  }
+  return numbers[0]
+}
+
+export function stepZoom(current, direction) {
+  const value = normalizeZoom(current)
+  if (direction > 0) {
+    return ZOOM_STEPS.find((step) => step > value + 0.0001) ?? ZOOM_MAX
+  }
+  const descending = [...ZOOM_STEPS].reverse()
+  return descending.find((step) => step < value - 0.0001) ?? ZOOM_MIN
+}
+
+export function zoomLabel(zoom) {
+  return `${Math.round(normalizeZoom(zoom) * 100)}%`
+}

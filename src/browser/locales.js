@@ -1,0 +1,16 @@
+export const DEFAULT_LOCALES = [
+  ['en', 'English'],
+  ['ru', 'Русский'],
+  ['uk', 'Українська'],
+  ['es', 'Español'],
+  ['pt', 'Português'],
+  ['de', 'Deutsch'],
+  ['fr', 'Français'],
+  ['it', 'Italiano'],
+  ['tr', 'Türkçe'],
+  ['zh', '中文'],
+  ['zh-hant', '繁體中文'],
+  ['ja', '日本語'],
+  ['ko', '한국어'],
+  ['ar', 'العربية'],
+]
