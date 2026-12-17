@@ -790,3 +790,44 @@ test('host.navigate parses section and route params', async () => {
   host.navigate('/?p_a=1')
   assert.deepEqual($route.get(), { view: 'page', section: 'general', params: { a: '1' } })
 })
+
+test('runtime exposes events, files, host log, storage helpers and overrides', () => {
+  let sawClipboard = null
+  const runtime = createRuntime({
+    definition: makeDefinition({
+      setup: (services) => {
+        sawClipboard = services.clipboard
+        services.events.on('ping', () => {})
+        return {}
+      },
+    }),
+    config: { apiBase: '/api', storageKey: 'test-services' },
+    mode: 'dev',
+    fetchImpl: async () => response(200, '{}'),
+    windowLike: makeWindow(),
+    serviceOverrides: { clipboard: { writeText: async () => true } },
+  })
+  const { services } = runtime
+  assert.equal(typeof services.events.on, 'function')
+  assert.equal(typeof services.events.emit, 'function')
+  assert.equal(typeof services.events.once, 'function')
+  assert.equal(typeof services.files.pick, 'function')
+  assert.equal(typeof services.files.download, 'function')
+  assert.equal(typeof services.hostLog.list, 'function')
+  assert.equal(typeof services.storage.keys, 'function')
+  assert.equal(typeof services.storage.getJSON, 'function')
+  assert.equal(typeof services.storage.setJSON, 'function')
+  assert.equal(typeof services.storage.clear, 'function')
+  assert.equal(sawClipboard.writeText, runtime.services.clipboard.writeText)
+  let called = 0
+  services.events.on('x', () => {
+    throw new Error('bad listener')
+  })
+  services.events.on('x', () => {
+    called += 1
+  })
+  assert.doesNotThrow(() => services.events.emit('x', 1))
+  assert.equal(called, 1)
+  services.host.navigate('/settings?ppage=data')
+  assert.ok(services.hostLog.list().some((entry) => entry.kind === 'navigate'))
+})

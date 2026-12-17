@@ -1,5 +1,5 @@
 import { createStaticEngine } from '../static/engine.js'
-import { host, icons, queryClient } from '../sdk/index.js'
+import { host, hostLog, icons, queryClient } from '../sdk/index.js'
 import { installOpenInterception as installOpenInterceptor } from './open-interception.js'
 import { createRestPipeline, createStaticRest, createDevRest } from './rest.js'
 import { createControlStore } from './controls.js'
@@ -10,6 +10,8 @@ import { createClipboard } from './services/clipboard.js'
 import { createMemoryStorage, createSafeStorage } from './services/storage.js'
 import { injectStyles } from './services/styles.js'
 import { createTimers } from './services/timers.js'
+import { createEventBus } from './services/events.js'
+import { createFilesService } from './services/files.js'
 
 export { createClipboard }
 export { createSafeStorage }
@@ -51,6 +53,7 @@ export function createRuntime({
   storage,
   download,
   now,
+  serviceOverrides = {},
 } = {}) {
   if (mode === 'static' && !(definition && definition.staticBackend)) {
     throw new PreviewRuntimeError('preview definition is missing staticBackend')
@@ -107,6 +110,17 @@ export function createRuntime({
     timers,
     network,
     clock,
+    events: createEventBus({
+      onError: (error) => {
+        try {
+          host.notify({ kind: 'error', message: String(error?.message || error) })
+        } catch {
+          // Notifications are best-effort.
+        }
+      },
+    }),
+    files: createFilesService({ windowLike, documentLike }),
+    hostLog,
     os: {
       openExternal(url) {
         return host.openExternal(url)
@@ -120,6 +134,21 @@ export function createRuntime({
         return injectStyles(documentLike, css)
       },
     },
+  }
+  if (serviceOverrides && typeof serviceOverrides === 'object') {
+    for (const [key, value] of Object.entries(serviceOverrides)) {
+      if (value !== undefined) services[key] = value
+    }
+  }
+  if (!serviceOverrides || serviceOverrides.os === undefined) {
+    services.os = {
+      openExternal(url) {
+        return host.openExternal(url)
+      },
+      writeClipboard(text) {
+        return services.clipboard.writeText(text)
+      },
+    }
   }
 
   const controls = createControlStore({
