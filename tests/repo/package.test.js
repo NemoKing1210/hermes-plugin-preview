@@ -38,7 +38,7 @@ function packedFiles() {
 
 test('package.json declares the expected metadata', () => {
   assert.equal(pkg.name, '@nemoking/hermes-plugin-preview')
-  assert.equal(pkg.version, '0.6.0')
+  assert.equal(pkg.version, '0.6.1')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.license, 'MIT')
   assert.equal(pkg.author, 'NemoKing1210 (https://github.com/NemoKing1210)')

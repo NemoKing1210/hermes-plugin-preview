@@ -6,6 +6,12 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-17
+
+### Fixed
+
+- Theme `--radius-scalar` now matches Hermes Desktop's current `0.6` value (was stale `0.2`), so previewed plugin cards use the same corner radii as the real app.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added
