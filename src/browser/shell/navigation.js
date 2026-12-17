@@ -12,6 +12,14 @@ function evaluateVisibility(condition, values, ctx) {
   return true
 }
 
+function evaluateDisabled(condition, values, ctx) {
+  if (condition === undefined || condition === null) return false
+  if (typeof condition === 'function') return Boolean(condition(values, ctx))
+  if (typeof condition === 'boolean') return condition
+  if (isPlainObject(condition)) return evaluateCondition(condition, values, ctx)
+  return false
+}
+
 function resolveValue(value, ctx) {
   return typeof value === 'function' ? value(ctx) : value
 }
@@ -25,7 +33,8 @@ export function evaluateNavigation(navigation, { controls = {}, scenario, route,
       if (!item) continue
       const visible = evaluateVisibility(item.visibleWhen, controls, context)
       if (!visible) continue
-      const disabled = evaluateVisibility(item.disabledWhen, controls, context)
+      const disabled =
+        Boolean(item.disabled) || evaluateDisabled(item.disabledWhen, controls, context)
       const label = resolveValue(item.label, context)
       const description = resolveValue(item.description, context)
       const badge = resolveValue(item.badge, context)

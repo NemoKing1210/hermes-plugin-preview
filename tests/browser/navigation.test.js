@@ -58,6 +58,7 @@ test('evaluateNavigation filters, resolves labels/badges and does not mutate inp
   assert.equal(evaluated[0].items[0].label, 'Page')
   assert.equal(evaluated[0].items[0].badge, '3')
   assert.equal(evaluated[0].items[0].params.tab, 'x')
+  assert.equal(evaluated[0].items[0].disabled, undefined)
   assert.equal(evaluated[0].items[1].disabled, true)
   assert.deepEqual(
     evaluated[0].items.map((item) => item.id),
