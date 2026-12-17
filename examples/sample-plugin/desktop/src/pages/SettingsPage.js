@@ -285,7 +285,7 @@ export function SettingsPage({ section = 'general', ctx }) {
         jsx(Group, {
           description: 'Settings rows reuse ToggleRow and Switch for consistent controls.',
           title: 'Behavior',
-          children: jsx('div', {
+          children: jsxs('div', {
             className: 'sp-rows sp-rows--settings',
             children: [
               jsx(ToggleRow, {
@@ -385,7 +385,7 @@ export function SettingsPage({ section = 'general', ctx }) {
         jsx(Group, {
           description: 'Rows with switches for boolean options.',
           title: 'Display options',
-          children: jsx('div', {
+          children: jsxs('div', {
             className: 'sp-rows sp-rows--settings',
             children: [
               jsx(ToggleRow, {
@@ -517,7 +517,7 @@ export function SettingsPage({ section = 'general', ctx }) {
         jsx(Group, {
           description: 'Routes implemented by both the Python dev backend and the static engine.',
           title: 'Sample endpoints',
-          children: jsx('div', {
+          children: jsxs('div', {
             className: 'sp-rows',
             children: [
               jsx(ListRow, {
@@ -547,7 +547,7 @@ export function SettingsPage({ section = 'general', ctx }) {
           children: jsxs('div', {
             className: 'sp-stack',
             children: [
-              jsx('div', {
+              jsxs('div', {
                 className: 'sp-rows sp-rows--settings',
                 children: [
                   jsx(ToggleRow, {

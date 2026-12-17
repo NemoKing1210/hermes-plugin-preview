@@ -142,7 +142,7 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
               'div',
               {
                 className: `pv-netrow ${row.statusClass}`,
-                children: [
+                children: Children.toArray([
                   jsxs('div', {
                     className: 'pv-netrow__head',
                     children: [
@@ -161,7 +161,7 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
                   row.timeLabel || row.requestSizeLabel || row.responseSizeLabel
                     ? jsxs('div', {
                         className: 'pv-netrow__meta',
-                        children: [
+                        children: Children.toArray([
                           row.timeLabel
                             ? jsx('span', {
                                 title: 'Start time (UTC)',
@@ -174,7 +174,7 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
                           row.responseSizeLabel
                             ? jsx('span', { children: `res ${row.responseSizeLabel}` })
                             : null,
-                        ].filter(Boolean),
+                        ]),
                       })
                     : null,
                   row.bodyLabel
@@ -213,7 +213,7 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
                           jsx('summary', { children: 'Details' }),
                           jsxs('div', {
                             className: 'pv-netrow__details-body',
-                            children: [
+                            children: Children.toArray([
                               row.requestDetails
                                 ? jsxs('div', {
                                     className: 'pv-netrow__detail',
@@ -250,7 +250,7 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
                                     ],
                                   })
                                 : null,
-                            ].filter(Boolean),
+                            ]),
                           }),
                         ],
                       }),
@@ -264,7 +264,7 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
                       }),
                     ],
                   }),
-                ],
+                ]),
               },
               entry.id
             )
@@ -279,11 +279,11 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
     }),
   ].filter(Boolean)
   if (!showHeader) {
-    return jsx('div', { className: 'pv-network', children: Children.toArray(body) })
+    return jsxs('div', { className: 'pv-network', children: Children.toArray(body) })
   }
   return jsxs('section', {
     className: `pv-group pv-network${collapsedGroups[groupId] ? ' is-collapsed' : ''}`,
-    children: [
+    children: Children.toArray([
       jsx(GroupHeader, {
         groupId,
         title: 'Network',
@@ -294,6 +294,6 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
         collapsed: Boolean(collapsedGroups[groupId]),
         children: body,
       }),
-    ],
+    ]),
   })
 }

@@ -661,7 +661,7 @@ export function App({ ctx }) {
           children: jsxs('div', {
             className: 'sp-stack',
             children: [
-              jsx('div', {
+              jsxs('div', {
                 className: 'sp-rows',
                 children: [
                   jsx(ListRow, {
