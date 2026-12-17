@@ -6,6 +6,20 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
+### Added
+
+- `Window border radius` control in the Controls canvas group (`windowRadius`, 0–32 px, default
+  `15` px matching Hermes window rounding), applied via the `--pv-window-radius` custom property,
+  persisted in shell preferences, round-tripped through the `windowRadius` URL query parameter and
+  gated by `features.windowRadius`.
+
+### Fixed
+
+- The right Controls panel content no longer touches the bottom edge: its tab panel no longer shrinks
+  inside the scroll container and now keeps 56 px of space below the last item.
+
 ## [0.5.2] - 2026-12-17
 
 ### Fixed
