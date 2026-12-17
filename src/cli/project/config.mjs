@@ -214,6 +214,8 @@ const DEFAULT_KEYS = [
   'section',
   'sidebar',
   'controls',
+  'sidebarWidth',
+  'controlsWidth',
 ]
 
 function resolveShellConfig(raw) {
@@ -231,7 +233,12 @@ function resolveShellConfig(raw) {
       const allowed =
         key === 'frame' || key === 'sidebar' || key === 'controls'
           ? type === 'boolean'
-          : key === 'textSize' || key === 'zoom' || key === 'width' || key === 'height'
+          : key === 'textSize' ||
+              key === 'zoom' ||
+              key === 'width' ||
+              key === 'height' ||
+              key === 'sidebarWidth' ||
+              key === 'controlsWidth'
             ? type === 'number' || type === 'string'
             : type === 'string'
       if (!allowed) {

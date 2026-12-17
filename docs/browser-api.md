@@ -136,6 +136,11 @@ Navigation items accept `params` (exposed to `render({ params })` and serialized
 
 Shell slots declared with `definePreview({ shell: { toolbar, controlsBefore, controlsAfter, sidebarFooter } })` render plugin React components in the toolbar, top/bottom of the Controls scroll area and sidebar footer. Each component receives `{ services, config, route, scenario, controls, setControl, resetControls, setLocale }`, and entries are sorted by `order`.
 
+Both side panels (Explorer and Controls) are resizable on desktop: drag the inner-edge handle
+or focus it and use ArrowLeft/ArrowRight (10 px steps); double-click resets to the configured
+default. Widths persist in shell preferences (`sidebarWidth`, `controlsWidth`) and URL query keys
+of the same names (`180–420 px` for the sidebar, `220–560 px` for Controls).
+
 Config-driven shell options live in `preview/config.json`: `defaults`, `features`, `theme` (tokens and custom accents), `viewports` and `pseudoLocale` (adds the `en-XA` pseudo-locale).
 
 States (`{ id, label, description?, icon?, controls?, scenario?, route?, onSelect? }`) render as

@@ -269,3 +269,32 @@ test('route params normalize and round-trip through URL prefs', async () => {
   assert.equal(queryFromPrefs({ ...DEFAULT_PREFS, params: { a: 'one' } }), '?p_a=one')
   assert.equal(queryFromPrefs({ ...DEFAULT_PREFS, params: {} }), '')
 })
+
+test('sidebar and controls panel widths normalize, clamp and round-trip through URL', async () => {
+  const {
+    CONTROLS_WIDTH_MAX,
+    CONTROLS_WIDTH_MIN,
+    DEFAULT_PREFS,
+    SIDEBAR_WIDTH_MAX,
+    SIDEBAR_WIDTH_MIN,
+    clampControlsWidth,
+    clampSidebarWidth,
+    normalizePrefs,
+    prefsFromQuery,
+    queryFromPrefs,
+  } = await import('../../src/browser/shell/preferences.js')
+  assert.equal(DEFAULT_PREFS.sidebarWidth, 236)
+  assert.equal(DEFAULT_PREFS.controlsWidth, 292)
+  assert.equal(clampSidebarWidth(10), SIDEBAR_WIDTH_MIN)
+  assert.equal(clampSidebarWidth(9999), SIDEBAR_WIDTH_MAX)
+  assert.equal(clampControlsWidth(10), CONTROLS_WIDTH_MIN)
+  assert.equal(clampControlsWidth(9999), CONTROLS_WIDTH_MAX)
+  assert.equal(normalizePrefs({ sidebarWidth: 320, controlsWidth: 360 }).sidebarWidth, 320)
+  assert.equal(normalizePrefs({ sidebarWidth: 'nan' }).sidebarWidth, DEFAULT_PREFS.sidebarWidth)
+  assert.equal(prefsFromQuery('?sidebarWidth=300&controlsWidth=400').sidebarWidth, 300)
+  assert.equal(prefsFromQuery('?sidebarWidth=300&controlsWidth=400').controlsWidth, 400)
+  assert.equal(
+    queryFromPrefs({ ...DEFAULT_PREFS, sidebarWidth: 300, controlsWidth: 400 }),
+    '?sidebarWidth=300&controlsWidth=400'
+  )
+})

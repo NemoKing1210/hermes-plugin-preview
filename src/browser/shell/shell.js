@@ -17,6 +17,13 @@ import {
   WIDTH_MAX,
   WIDTH_MIN,
   WIDTH_STEP,
+  CONTROLS_WIDTH_MAX,
+  CONTROLS_WIDTH_MIN,
+  PANEL_RESIZE_STEP,
+  SIDEBAR_WIDTH_MAX,
+  SIDEBAR_WIDTH_MIN,
+  clampControlsWidth,
+  clampSidebarWidth,
   accentById,
   accentColorFor,
   applyDragResize,
@@ -150,6 +157,7 @@ export function PreviewShell({
   const [helpOpen, setHelpOpen] = useState(false)
   const [resizing, setResizing] = useState(false)
   const [stageSize, setStageSize] = useState({ width: 1280, height: 820 })
+  const rootRef = useRef(null)
   const stageRef = useRef(null)
   const canvasRef = useRef(null)
   const slotRef = useRef(null)
@@ -495,6 +503,130 @@ export function PreviewShell({
     dragCleanupRef.current = cleanup
   }
 
+  const beginPanelResize = (panel) => (event) => {
+    if (event.button !== undefined && event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (dragCleanupRef.current) dragCleanupRef.current()
+    const startX = event.clientX
+    const isSidebar = panel === 'sidebar'
+    const startWidth = isSidebar ? prefs.sidebarWidth : prefs.controlsWidth
+    const clampWidthFn = isSidebar ? clampSidebarWidth : clampControlsWidth
+    let finalWidth = startWidth
+    let frame = null
+    let pendingWidth = null
+    const target = event.currentTarget
+    try {
+      if (target.setPointerCapture) target.setPointerCapture(event.pointerId)
+    } catch {
+      // pointer capture is best-effort
+    }
+    const body = document.body
+    const previousCursor = body.style.cursor
+    const previousUserSelect = body.style.userSelect
+    body.style.cursor = 'ew-resize'
+    body.style.userSelect = 'none'
+    body.classList.add('pv-is-resizing', 'pv-is-resizing-panel')
+
+    const paint = () => {
+      frame = null
+      if (pendingWidth === null) return
+      const root = rootRef.current
+      if (!root) return
+      root.style.setProperty(
+        isSidebar ? '--pv-sidebar-width' : '--pv-controls-width',
+        `${pendingWidth}px`
+      )
+    }
+    const cleanup = () => {
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame)
+        frame = null
+      }
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      try {
+        if (target.releasePointerCapture) target.releasePointerCapture(event.pointerId)
+      } catch {
+        // pointer capture is best-effort
+      }
+      body.style.cursor = previousCursor
+      body.style.userSelect = previousUserSelect
+      body.classList.remove('pv-is-resizing', 'pv-is-resizing-panel')
+      dragCleanupRef.current = null
+    }
+    const onMove = (moveEvent) => {
+      const dx = moveEvent.clientX - startX
+      const next = clampWidthFn(startWidth + (isSidebar ? dx : -dx))
+      finalWidth = next
+      pendingWidth = next
+      if (frame === null) frame = window.requestAnimationFrame(paint)
+    }
+    const onUp = () => {
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame)
+        frame = null
+      }
+      cleanup()
+      setPrefs((current) =>
+        normalizePrefs(
+          { ...current, [isSidebar ? 'sidebarWidth' : 'controlsWidth']: finalWidth },
+          basePrefs
+        )
+      )
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    dragCleanupRef.current = cleanup
+  }
+
+  const handlePanelResizeKey = (panel) => (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    event.stopPropagation()
+    const isSidebar = panel === 'sidebar'
+    const delta = isSidebar
+      ? event.key === 'ArrowRight'
+        ? PANEL_RESIZE_STEP
+        : -PANEL_RESIZE_STEP
+      : event.key === 'ArrowLeft'
+        ? PANEL_RESIZE_STEP
+        : -PANEL_RESIZE_STEP
+    if (isSidebar) {
+      setPref({ sidebarWidth: clampSidebarWidth(prefs.sidebarWidth + delta) })
+    } else {
+      setPref({ controlsWidth: clampControlsWidth(prefs.controlsWidth + delta) })
+    }
+  }
+
+  const renderPanelHandle = (panel) => {
+    const isSidebar = panel === 'sidebar'
+    const width = isSidebar ? prefs.sidebarWidth : prefs.controlsWidth
+    const min = isSidebar ? SIDEBAR_WIDTH_MIN : CONTROLS_WIDTH_MIN
+    const max = isSidebar ? SIDEBAR_WIDTH_MAX : CONTROLS_WIDTH_MAX
+    return jsx('div', {
+      'aria-label': isSidebar ? 'Resize sidebar' : 'Resize controls',
+      'aria-orientation': 'vertical',
+      'aria-valuemax': max,
+      'aria-valuemin': min,
+      'aria-valuenow': width,
+      className: `pv-panel-resize pv-panel-resize--${panel}`,
+      onDoubleClick: () =>
+        setPref(
+          isSidebar
+            ? { sidebarWidth: basePrefs.sidebarWidth }
+            : { controlsWidth: basePrefs.controlsWidth }
+        ),
+      onKeyDown: handlePanelResizeKey(panel),
+      onPointerDown: beginPanelResize(panel),
+      role: 'separator',
+      tabIndex: 0,
+      title: 'Drag to resize, double-click to reset',
+    })
+  }
+
   const handleResizeKey = (kind) => (event) => {
     const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
     if (!keys.includes(event.key)) return
@@ -792,6 +924,7 @@ export function PreviewShell({
               : null,
           ].filter(Boolean),
         }),
+        open ? renderPanelHandle('sidebar') : null,
         jsxs('div', {
           className: 'pv-sidebar__footer',
           children: [
@@ -946,6 +1079,7 @@ export function PreviewShell({
             }),
           ],
         }),
+        open ? renderPanelHandle('controls') : null,
         jsxs('div', {
           className: 'pv-controls__scroll',
           children: [
@@ -1392,6 +1526,11 @@ export function PreviewShell({
 
   return jsxs('div', {
     className: `pv-shell${zen ? ' pv-shell--zen' : ''}`,
+    ref: rootRef,
+    style: {
+      '--pv-sidebar-width': `${prefs.sidebarWidth}px`,
+      '--pv-controls-width': `${prefs.controlsWidth}px`,
+    },
     children: [
       renderTopbar(),
       mobile && !zen

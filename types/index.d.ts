@@ -276,6 +276,8 @@ export interface PreviewPreferences {
   params: Record<string, string>
   sidebar: boolean
   controls: boolean
+  sidebarWidth: number
+  controlsWidth: number
 }
 
 export interface PreviewFeatureFlags {

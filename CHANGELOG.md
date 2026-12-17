@@ -6,6 +6,13 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Resizable preview side panels: drag handles on the Explorer sidebar and Controls panel inner
+  edges, keyboard ArrowLeft/ArrowRight resizing (10 px steps), double-click reset, clamped widths
+  (`sidebarWidth` 180–420 px, `controlsWidth` 220–560 px), persistence in shell preferences and
+  `sidebarWidth`/`controlsWidth` URL query parameters; handles are hidden on mobile drawers.
+
 ## [0.4.1] - 2026-12-17
 
 ### Fixed

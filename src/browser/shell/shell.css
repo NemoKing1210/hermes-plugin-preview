@@ -205,6 +205,7 @@
 /* ---- sidebar ------------------------------------------------------------ */
 
 .pv-sidebar {
+  position: relative;
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -235,7 +236,7 @@
     visibility 0s linear 220ms;
 }
 
-.pv-sidebar > * {
+.pv-sidebar > :not(.pv-panel-resize) {
   min-width: var(--pv-sidebar-width);
 }
 
@@ -805,6 +806,7 @@ body.pv-is-resizing {
 /* ---- controls panel ----------------------------------------------------- */
 
 .pv-controls {
+  position: relative;
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -835,7 +837,7 @@ body.pv-is-resizing {
     visibility 0s linear 220ms;
 }
 
-.pv-controls > * {
+.pv-controls > :not(.pv-panel-resize) {
   min-width: var(--pv-controls-width);
 }
 
@@ -1757,6 +1759,10 @@ body.pv-is-resizing {
 /* ---- responsive --------------------------------------------------------- */
 
 @media (max-width: 1020px) {
+  .pv-panel-resize {
+    display: none;
+  }
+
   .pv-sidebar,
   .pv-controls {
     position: fixed;
@@ -1773,8 +1779,8 @@ body.pv-is-resizing {
       visibility 0s linear 0s;
   }
 
-  .pv-sidebar > *,
-  .pv-controls > * {
+  .pv-sidebar > :not(.pv-panel-resize),
+  .pv-controls > :not(.pv-panel-resize) {
     min-width: min(300px, 86vw);
   }
 
@@ -2054,4 +2060,55 @@ body.pv-is-resizing {
 .pv-error-overlay__actions {
   display: flex;
   gap: 8px;
+}
+
+/* ---- resizable side panels ---------------------------------------------- */
+
+.pv-panel-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 40;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.pv-panel-resize--sidebar {
+  right: 0;
+}
+
+.pv-panel-resize--controls {
+  left: 0;
+}
+
+.pv-panel-resize::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+  transition: background 120ms ease;
+}
+
+.pv-panel-resize:hover::after,
+.pv-panel-resize:focus-visible::after,
+body.pv-is-resizing-panel .pv-panel-resize::after {
+  background: var(--ui-accent);
+}
+
+.pv-panel-resize:focus-visible {
+  outline: none;
+}
+
+body.pv-is-resizing-panel {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body.pv-is-resizing-panel .pv-sidebar,
+body.pv-is-resizing-panel .pv-controls {
+  transition: none;
 }

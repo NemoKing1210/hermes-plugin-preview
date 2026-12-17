@@ -37,6 +37,8 @@ export const DEFAULT_PREFS = Object.freeze({
   params: {},
   sidebar: true,
   controls: true,
+  sidebarWidth: 236,
+  controlsWidth: 292,
 })
 
 export const THEMES = ['light', 'dark', 'system']
@@ -49,6 +51,11 @@ export const HEIGHT_MAX = 1600
 export const ZOOM_MIN = 0.5
 export const ZOOM_MAX = 2
 export const WIDTH_STEP = 20
+export const SIDEBAR_WIDTH_MIN = 180
+export const SIDEBAR_WIDTH_MAX = 420
+export const CONTROLS_WIDTH_MIN = 220
+export const CONTROLS_WIDTH_MAX = 560
+export const PANEL_RESIZE_STEP = 10
 
 export const WIDTH_PRESETS = [
   { id: '340', label: 'Narrow', value: 340, hint: 'Side panel' },
@@ -98,6 +105,25 @@ export function clampWidth(value, max = WIDTH_MAX) {
 export function clampHeight(value, max = HEIGHT_MAX) {
   const upper = Math.max(HEIGHT_MIN, max)
   return clampNumber(Math.round(Number(value)), HEIGHT_MIN, upper)
+}
+
+export function clampSidebarWidth(value) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return DEFAULT_PREFS.sidebarWidth
+  return clampNumber(Math.round(number), SIDEBAR_WIDTH_MIN, SIDEBAR_WIDTH_MAX)
+}
+
+export function clampControlsWidth(value) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return DEFAULT_PREFS.controlsWidth
+  return clampNumber(Math.round(number), CONTROLS_WIDTH_MIN, CONTROLS_WIDTH_MAX)
+}
+
+function normalizePanelWidth(value, fallback, clampFn) {
+  if (value === null || value === undefined || value === '') return fallback
+  const number = Number(value)
+  if (!Number.isFinite(number) || number <= 0) return fallback
+  return clampFn(number)
 }
 
 /**
@@ -213,6 +239,12 @@ export function normalizePrefs(raw = {}, base = DEFAULT_PREFS) {
     params: normalizeParams(source.params !== undefined ? source.params : base.params),
     sidebar: normalizeBool(source.sidebar, base.sidebar),
     controls: normalizeBool(source.controls, base.controls),
+    sidebarWidth: normalizePanelWidth(source.sidebarWidth, base.sidebarWidth, clampSidebarWidth),
+    controlsWidth: normalizePanelWidth(
+      source.controlsWidth,
+      base.controlsWidth,
+      clampControlsWidth
+    ),
   }
 }
 
@@ -262,6 +294,20 @@ export function prefsFromQuery(search) {
     const value = (params.get('locale') || '').trim()
     if (value) out.locale = value
   }
+  if (params.has('sidebarWidth')) {
+    const raw = params.get('sidebarWidth')
+    const number = Number(raw)
+    if (raw !== '' && Number.isFinite(number) && number > 0) {
+      out.sidebarWidth = clampSidebarWidth(number)
+    }
+  }
+  if (params.has('controlsWidth')) {
+    const raw = params.get('controlsWidth')
+    const number = Number(raw)
+    if (raw !== '' && Number.isFinite(number) && number > 0) {
+      out.controlsWidth = clampControlsWidth(number)
+    }
+  }
   if (params.has('view')) {
     const value = (params.get('view') || '').trim()
     if (value) out.view = value
@@ -310,6 +356,12 @@ export function queryFromPrefs(prefs, base = DEFAULT_PREFS) {
   if (normalized.frame !== base.frame) params.set('frame', normalized.frame ? '1' : '0')
   if (normalized.sidebar !== base.sidebar) params.set('sidebar', normalized.sidebar ? '1' : '0')
   if (normalized.controls !== base.controls) params.set('controls', normalized.controls ? '1' : '0')
+  if (normalized.sidebarWidth !== base.sidebarWidth) {
+    params.set('sidebarWidth', String(normalized.sidebarWidth))
+  }
+  if (normalized.controlsWidth !== base.controlsWidth) {
+    params.set('controlsWidth', String(normalized.controlsWidth))
+  }
   const query = params.toString()
   return query ? `?${query}` : ''
 }

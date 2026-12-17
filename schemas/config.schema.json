@@ -163,6 +163,12 @@
         },
         "zoom": {
           "type": ["number", "string"]
+        },
+        "sidebarWidth": {
+          "type": ["number", "string"]
+        },
+        "controlsWidth": {
+          "type": ["number", "string"]
         }
       }
     },

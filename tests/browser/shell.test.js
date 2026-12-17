@@ -464,3 +464,33 @@ test('dynamic navigation renders disabled, badge and description and falls back 
   assert.match(markup, />new</)
   assert.match(markup, /Main page/)
 })
+
+test('sidebar and controls panels expose resize handles and dynamic widths', () => {
+  const markup = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      config: { title: 'Demo', subtitle: 'Preview', storageKey: 'demo-preview' },
+      navigation: [
+        { id: 'views', label: 'Views', items: [{ id: 'page', label: 'Page', view: 'page' }] },
+      ],
+      locales: [['en', 'English']],
+      scenarios: [{ id: 'demo', label: 'Demo' }],
+      scenario: 'demo',
+      renderStory: () => null,
+    })
+  )
+  assert.match(markup, /aria-label="Resize sidebar"/)
+  assert.match(markup, /aria-label="Resize controls"/)
+  assert.match(markup, /class="pv-panel-resize pv-panel-resize--sidebar"/)
+  assert.match(markup, /class="pv-panel-resize pv-panel-resize--controls"/)
+  assert.match(markup, /--pv-sidebar-width:236px/)
+  assert.match(markup, /--pv-controls-width:292px/)
+  const shell = shellJs()
+  assert.match(shell, /beginPanelResize/)
+  assert.match(shell, /handlePanelResizeKey/)
+  assert.match(shell, /clampSidebarWidth/)
+  assert.match(shell, /clampControlsWidth/)
+  const css = shellCss()
+  assert.match(css, /\.pv-panel-resize\s*\{/)
+  assert.match(css, /body\.pv-is-resizing-panel \.pv-sidebar/)
+  assert.match(css, /@media \(max-width: 1020px\)[\s\S]*?\.pv-panel-resize\s*\{\s*display:\s*none/)
+})
