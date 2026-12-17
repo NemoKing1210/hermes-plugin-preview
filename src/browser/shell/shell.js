@@ -60,6 +60,11 @@ import {
   writeClipboard,
 } from './controls.js'
 
+function toChildren(value) {
+  if (Array.isArray(value)) return value
+  return value === null || value === undefined ? [] : [value]
+}
+
 const MOBILE_BREAKPOINT = 1020
 const MOBILE_QUERY = `(max-width: ${MOBILE_BREAKPOINT}px)`
 
@@ -939,14 +944,14 @@ export function PreviewShell({
             }),
           ],
         }),
-        jsxs('div', {
+        jsx('div', {
           className: 'pv-sidebar__scroll',
-          children: jsx('div', {
+          children: jsxs('div', {
             className: 'pv-panel-tabpanel',
             id: `pv-tabpanel-sidebar-${sidebarActiveId}`,
             role: 'tabpanel',
             'aria-labelledby': `pv-tab-sidebar-${sidebarActiveId}`,
-            children:
+            children: toChildren(
               sidebarActiveId === 'explorer'
                 ? [
                     ...navigationView.map((group) =>
@@ -1065,7 +1070,8 @@ export function PreviewShell({
                           })
                         : null,
                     ].filter(Boolean)
-                  : renderPluginTab(sidebarPluginTabs, sidebarActiveId),
+                  : renderPluginTab(sidebarPluginTabs, sidebarActiveId)
+            ),
           }),
         }),
         open ? renderPanelHandle('sidebar') : null,
@@ -1230,14 +1236,14 @@ export function PreviewShell({
           ],
         }),
         open ? renderPanelHandle('controls') : null,
-        jsxs('div', {
+        jsx('div', {
           className: 'pv-controls__scroll',
-          children: jsx('div', {
+          children: jsxs('div', {
             className: 'pv-panel-tabpanel',
             id: `pv-tabpanel-controls-${controlsActiveId}`,
             role: 'tabpanel',
             'aria-labelledby': `pv-tab-controls-${controlsActiveId}`,
-            children:
+            children: toChildren(
               controlsActiveId === 'controls'
                 ? [
                     ...renderSlots('controlsBefore'),
@@ -1676,7 +1682,8 @@ export function PreviewShell({
                   ? network
                     ? jsx(NetworkPanel, { network, showHeader: false })
                     : null
-                  : renderPluginTab(controlsPluginTabs, controlsActiveId),
+                  : renderPluginTab(controlsPluginTabs, controlsActiveId)
+            ),
           }),
         }),
       ],

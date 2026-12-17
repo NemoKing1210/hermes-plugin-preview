@@ -1,4 +1,5 @@
-import { jsx } from 'react/jsx-runtime'
+import { Children } from 'react'
+import { jsx, jsxs } from 'react/jsx-runtime'
 import { icons } from '../sdk/index.js'
 
 export function normalizeCollapsedGroups(raw) {
@@ -20,19 +21,23 @@ export function toggleCollapsedGroup(current, id) {
 export function GroupHeader({ groupId, title, collapsed = false, onToggle }) {
   return jsx('h3', {
     className: 'pv-group__title',
-    children: jsx('button', {
+    children: jsxs('button', {
       'aria-expanded': !collapsed,
       className: 'pv-group__toggle',
       'data-group': groupId,
       onClick: () => onToggle?.(groupId),
       type: 'button',
       children: [
-        jsx('span', {
-          'aria-hidden': 'true',
-          className: 'pv-group__chevron',
-          children: jsx(icons.ChevronDown, { size: 11 }),
-        }),
-        jsx('span', { className: 'pv-group__label', children: title }),
+        jsx(
+          'span',
+          {
+            'aria-hidden': 'true',
+            className: 'pv-group__chevron',
+            children: jsx(icons.ChevronDown, { size: 11 }),
+          },
+          'chevron'
+        ),
+        jsx('span', { className: 'pv-group__label', children: title }, 'label'),
       ],
     }),
   })
@@ -41,6 +46,9 @@ export function GroupHeader({ groupId, title, collapsed = false, onToggle }) {
 export function GroupBody({ collapsed = false, children }) {
   return jsx('div', {
     className: `pv-group__body${collapsed ? ' is-collapsed' : ''}`,
-    children: jsx('div', { className: 'pv-group__content', children }),
+    children: jsxs('div', {
+      className: 'pv-group__content',
+      children: Children.toArray(children),
+    }),
   })
 }

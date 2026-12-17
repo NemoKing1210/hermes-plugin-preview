@@ -45,13 +45,17 @@ export function PanelTabs({ panel, label, tabs = [], activeId, onSelect }) {
           type: 'button',
           children: [
             Icon
-              ? jsx('span', {
-                  'aria-hidden': 'true',
-                  className: 'pv-panel-tab__icon',
-                  children: jsx(Icon, { size: 12 }),
-                })
+              ? jsx(
+                  'span',
+                  {
+                    'aria-hidden': 'true',
+                    className: 'pv-panel-tab__icon',
+                    children: jsx(Icon, { size: 12 }),
+                  },
+                  'icon'
+                )
               : null,
-            jsx('span', { className: 'pv-panel-tab__label', children: tab.label }),
+            jsx('span', { className: 'pv-panel-tab__label', children: tab.label }, 'label'),
           ],
         },
         tab.id
