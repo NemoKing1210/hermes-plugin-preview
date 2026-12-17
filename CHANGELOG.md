@@ -17,7 +17,8 @@ Semantic Versioning.
 - Collapsible sidebar and controls groups: every `pv-group` heading (navigation groups, Scenarios,
   Canvas, Appearance, Content, States, plugin control groups, Network, Actions) is a disclosure
   button with a rotating chevron and `aria-expanded`, hiding its content when collapsed; collapsed
-  ids persist under `<storageKey>:collapsed-groups`.
+  ids persist under `<storageKey>:collapsed-groups`. Collapsing/expanding animates the body height
+  smoothly with a `grid-template-rows` transition (disabled for reduced motion).
 
 ## [0.4.1] - 2026-12-17
 

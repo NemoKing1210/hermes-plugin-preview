@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 import { isControlDisabled, isControlVisible, STATIC_CONTROL_TYPES } from '../core/controls.js'
-import { GroupHeader } from './group-section.js'
+import { GroupBody, GroupHeader } from './group-section.js'
 
 function cloneClean(value) {
   if (Array.isArray(value)) return value.map(cloneClean)
@@ -363,20 +363,23 @@ export function ControlsPanel({
                 collapsed: Boolean(collapsedGroups[groupId]),
                 onToggle: onToggleGroup,
               }),
-              ...group.controls.map((control) =>
-                jsx(
-                  ControlField,
-                  {
-                    control,
-                    value: values[control.id],
-                    values,
-                    error: errors[control.id],
-                    onChange: (value) => onChange?.(control.id, value),
-                    context,
-                  },
-                  control.id
-                )
-              ),
+              jsx(GroupBody, {
+                collapsed: Boolean(collapsedGroups[groupId]),
+                children: group.controls.map((control) =>
+                  jsx(
+                    ControlField,
+                    {
+                      control,
+                      value: values[control.id],
+                      values,
+                      error: errors[control.id],
+                      onChange: (value) => onChange?.(control.id, value),
+                      context,
+                    },
+                    control.id
+                  )
+                ),
+              }),
             ],
           },
           group.name

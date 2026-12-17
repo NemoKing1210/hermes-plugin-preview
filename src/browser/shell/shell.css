@@ -2152,7 +2152,40 @@ body.pv-is-resizing-panel .pv-controls {
   transform: rotate(-90deg);
 }
 
-.pv-group.is-collapsed > :not(.pv-group__title),
-.pv-sidebar__group.is-collapsed > :not(.pv-group__title) {
-  display: none;
+.pv-group__body {
+  display: grid;
+  grid-template-rows: 1fr;
+  gap: inherit;
+  min-height: 0;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    visibility 0s linear 0s;
+}
+
+.pv-group__body.is-collapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 140ms ease,
+    visibility 0s linear 220ms;
+}
+
+.pv-group__content {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-group__body {
+    transition: none;
+  }
 }

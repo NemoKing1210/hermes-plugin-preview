@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 import { useValue } from '../sdk/index.js'
 import { host } from '../sdk/host.js'
-import { GroupHeader } from './group-section.js'
+import { GroupBody, GroupHeader } from './group-section.js'
 
 function truncate(text, limit = 80) {
   const value = String(text ?? '')
@@ -74,54 +74,59 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup }) {
         collapsed: Boolean(collapsedGroups[groupId]),
         onToggle: onToggleGroup,
       }),
-      list.length === 0
-        ? jsx('p', { className: 'pv-network__empty', children: 'No requests yet' })
-        : jsxs('div', {
-            className: 'pv-network__list',
-            children: list.map((entry) => {
-              const row = formatRequestEntry(entry)
-              return jsxs(
-                'div',
-                {
-                  className: `pv-netrow ${row.statusClass}`,
-                  children: [
-                    jsxs('div', {
-                      className: 'pv-netrow__head',
+      jsx(GroupBody, {
+        collapsed: Boolean(collapsedGroups[groupId]),
+        children: [
+          list.length === 0
+            ? jsx('p', { className: 'pv-network__empty', children: 'No requests yet' })
+            : jsxs('div', {
+                className: 'pv-network__list',
+                children: list.map((entry) => {
+                  const row = formatRequestEntry(entry)
+                  return jsxs(
+                    'div',
+                    {
+                      className: `pv-netrow ${row.statusClass}`,
                       children: [
-                        jsx('span', { className: 'pv-netrow__method', children: row.method }),
-                        jsx('span', { className: 'pv-netrow__path', children: row.path }),
-                        jsx('span', {
-                          className: 'pv-netrow__status',
-                          children: row.statusLabel,
+                        jsxs('div', {
+                          className: 'pv-netrow__head',
+                          children: [
+                            jsx('span', { className: 'pv-netrow__method', children: row.method }),
+                            jsx('span', { className: 'pv-netrow__path', children: row.path }),
+                            jsx('span', {
+                              className: 'pv-netrow__status',
+                              children: row.statusLabel,
+                            }),
+                          ],
+                        }),
+                        row.bodyLabel
+                          ? jsx('span', { className: 'pv-netrow__body', children: row.bodyLabel })
+                          : null,
+                        row.errorLabel
+                          ? jsx('span', { className: 'pv-netrow__error', children: row.errorLabel })
+                          : null,
+                        jsx('button', {
+                          'aria-label': 'Replay request',
+                          className: 'pv-btn-soft pv-netrow__replay',
+                          disabled: replaying.has(entry.id) || entry.status === 'pending',
+                          onClick: () => handleReplay(entry.id),
+                          type: 'button',
+                          children: 'Replay',
                         }),
                       ],
-                    }),
-                    row.bodyLabel
-                      ? jsx('span', { className: 'pv-netrow__body', children: row.bodyLabel })
-                      : null,
-                    row.errorLabel
-                      ? jsx('span', { className: 'pv-netrow__error', children: row.errorLabel })
-                      : null,
-                    jsx('button', {
-                      'aria-label': 'Replay request',
-                      className: 'pv-btn-soft pv-netrow__replay',
-                      disabled: replaying.has(entry.id) || entry.status === 'pending',
-                      onClick: () => handleReplay(entry.id),
-                      type: 'button',
-                      children: 'Replay',
-                    }),
-                  ],
-                },
-                entry.id
-              )
-            }),
+                    },
+                    entry.id
+                  )
+                }),
+              }),
+          jsx('button', {
+            'aria-label': 'Clear network log',
+            className: 'pv-btn-soft pv-network__clear',
+            onClick: () => network.clear(),
+            type: 'button',
+            children: 'Clear',
           }),
-      jsx('button', {
-        'aria-label': 'Clear network log',
-        className: 'pv-btn-soft pv-network__clear',
-        onClick: () => network.clear(),
-        type: 'button',
-        children: 'Clear',
+        ],
       }),
     ],
   })

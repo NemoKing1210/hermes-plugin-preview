@@ -537,6 +537,7 @@ test('side panel groups are collapsible and collapsed state loads from storage',
       })
     )
     assert.match(markup, /pv-group is-collapsed/)
+    assert.match(markup, /pv-group__body is-collapsed/)
     assert.match(markup, /aria-expanded="false"[^>]*>.*?Canvas/s)
   } finally {
     globalThis.localStorage = previousStorage
@@ -547,6 +548,8 @@ test('side panel groups are collapsible and collapsed state loads from storage',
   assert.match(shell, /collapsed-groups/)
   const css = shellCss()
   assert.match(css, /\.pv-group__toggle\s*\{/)
-  assert.match(css, /\.pv-group\.is-collapsed\s*>\s*:not\(\.pv-group__title\)/)
-  assert.match(css, /\.pv-sidebar__group\.is-collapsed/)
+  assert.match(css, /\.pv-group__body\s*\{/)
+  assert.match(css, /\.pv-group__body\.is-collapsed\s*\{[^}]*grid-template-rows:\s*0fr/s)
+  assert.match(css, /grid-template-rows 220ms/)
+  assert.match(css, /\.pv-group__content\s*\{/)
 })

@@ -37,3 +37,10 @@ export function GroupHeader({ groupId, title, collapsed = false, onToggle }) {
     }),
   })
 }
+
+export function GroupBody({ collapsed = false, children }) {
+  return jsx('div', {
+    className: `pv-group__body${collapsed ? ' is-collapsed' : ''}`,
+    children: jsx('div', { className: 'pv-group__content', children }),
+  })
+}
