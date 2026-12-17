@@ -4,6 +4,7 @@ import { jsx } from 'react/jsx-runtime'
 import frameworkStyles from './styles/preview.css'
 import { PreviewShell } from './shell/shell.js'
 import { configureSdk, useValue } from './sdk/index.js'
+import { PSEUDO_LOCALE } from './sdk/i18n.js'
 import { createRuntime, injectStyles } from './runtime/runtime.js'
 import { controlsToQuery, resolveStatePreset } from './core/controls.js'
 
@@ -220,10 +221,13 @@ function PreviewEntry({ definition, config, runtime }) {
     [definition, runtime]
   )
 
+  const locales = config.pseudoLocale
+    ? [...definition.locales, [PSEUDO_LOCALE, 'Pseudo (en-XA)']]
+    : definition.locales
   return jsx(PreviewShell, {
     config,
     navigation: definition.navigation,
-    locales: definition.locales,
+    locales,
     scenarios: definition.scenarios,
     scenario,
     scenarioBusy,
