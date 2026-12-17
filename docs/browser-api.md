@@ -215,8 +215,11 @@ installed as the first middleware (`delayMs`, `rules` with `path`, optional `met
 `hang`, `status`/`code`/`params`/`detail`).
 
 The shell renders a dedicated **Network** tab from `services.network` (toggle with
-`features.network` in `preview/config.json`) with request status,
-duration, body summary, error text, Clear and Replay actions.
+`features.network` in `preview/config.json`). Each request row shows method, full path (with a
+title tooltip), status `pending`/`ok <ms>`/`error`, UTC start time, request/response byte sizes,
+compact request-body and response previews, an error summary (message, HTTP status, code,
+detail), a native expandable **Details** section with pretty-printed request, response and error
+data, plus Replay and Clear actions.
 
 Mock SDK query helpers: `queryClient` exposes `invalidateQueries`, `setQueryData`, `getQueryData`, `removeQueries` and `clear`. `useQuery` accepts `initialData`, `staleTime`, `retry` and `retryDelay` and returns `{ data, error, isPending, isFetching, refetch }`. `useMutation({ mutationFn, onSuccess, onError, onSettled })` returns `{ mutate, mutateAsync, data, error, isPending, isSuccess, reset }`.
 

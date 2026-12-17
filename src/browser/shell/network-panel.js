@@ -10,6 +10,72 @@ function truncate(text, limit = 80) {
   return `${value.slice(0, limit - 3)}...`
 }
 
+function safeJson(value) {
+  try {
+    return JSON.stringify(value)
+  } catch {
+    return String(value)
+  }
+}
+
+function prettyJson(value) {
+  try {
+    const text = JSON.stringify(value, null, 2)
+    return text === undefined ? '' : text
+  } catch {
+    return String(value)
+  }
+}
+
+export function formatBytes(size) {
+  const value = Number(size)
+  if (!Number.isFinite(value) || value <= 0) return '0 B'
+  if (value < 1024) return `${Math.round(value)} B`
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`
+  return `${(value / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function entrySize(value) {
+  if (value === undefined) return 0
+  try {
+    return (JSON.stringify(value) ?? '').length
+  } catch {
+    return String(value).length
+  }
+}
+
+function formatTime(ms) {
+  if (!Number.isFinite(ms)) return ''
+  const date = new Date(ms)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toISOString().slice(11, 23)
+}
+
+function formatErrorLabel(error) {
+  if (!error) return ''
+  if (typeof error !== 'object') return String(error)
+  const parts = []
+  if (error.message) parts.push(String(error.message))
+  if (error.status !== undefined && error.status !== null) parts.push(`HTTP ${error.status}`)
+  if (error.code && error.code !== error.message) parts.push(String(error.code))
+  if (error.detail && error.detail !== error.message && !parts.includes(String(error.detail))) {
+    parts.push(String(error.detail))
+  }
+  if (parts.length === 0) return error.code ? String(error.code) : String(error)
+  return parts.join(' · ')
+}
+
+function formatErrorDetails(error) {
+  if (!error) return ''
+  if (typeof error !== 'object') return prettyJson({ message: String(error) })
+  const out = {}
+  for (const key of ['name', 'message', 'code', 'status', 'detail', 'params', 'stack']) {
+    if (error[key] !== undefined && error[key] !== null) out[key] = error[key]
+  }
+  if (Object.keys(out).length === 0) return prettyJson({ message: String(error) })
+  return prettyJson(out)
+}
+
 export function formatRequestEntry(entry) {
   const status = entry.status || 'pending'
   const duration = Number.isFinite(entry.durationMs) ? Math.round(entry.durationMs) : 0
@@ -22,26 +88,26 @@ export function formatRequestEntry(entry) {
     statusLabel = 'error'
     statusClass = 'is-error'
   }
-  let bodyLabel = ''
-  if (entry.body !== undefined) {
-    try {
-      bodyLabel = truncate(JSON.stringify(entry.body))
-    } catch {
-      bodyLabel = truncate(String(entry.body))
-    }
-  }
-  let errorLabel = ''
-  if (entry.error) {
-    errorLabel =
-      entry.error.message || entry.error.code || entry.error.detail || String(entry.error)
-  }
+  const method = entry.method || 'GET'
+  const path = entry.path || ''
+  const bodyLabel = entry.body === undefined ? '' : truncate(safeJson(entry.body))
+  const responseLabel = entry.result === undefined ? '' : truncate(safeJson(entry.result), 120)
+  const requestPayload = { method, path }
+  if (entry.body !== undefined) requestPayload.body = entry.body
   return {
-    method: entry.method || 'GET',
-    path: entry.path || '',
+    method,
+    path,
     statusLabel,
     statusClass,
+    timeLabel: formatTime(entry.startedAt),
     bodyLabel,
-    errorLabel,
+    responseLabel,
+    errorLabel: formatErrorLabel(entry.error),
+    requestSizeLabel: entry.body === undefined ? '' : formatBytes(entrySize(entry.body)),
+    responseSizeLabel: entry.result === undefined ? '' : formatBytes(entrySize(entry.result)),
+    requestDetails: prettyJson(requestPayload),
+    responseDetails: entry.result === undefined ? '' : prettyJson(entry.result),
+    errorDetails: formatErrorDetails(entry.error),
   }
 }
 
@@ -81,19 +147,110 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
                     className: 'pv-netrow__head',
                     children: [
                       jsx('span', { className: 'pv-netrow__method', children: row.method }),
-                      jsx('span', { className: 'pv-netrow__path', children: row.path }),
+                      jsx('span', {
+                        className: 'pv-netrow__path',
+                        title: row.path,
+                        children: row.path,
+                      }),
                       jsx('span', {
                         className: 'pv-netrow__status',
                         children: row.statusLabel,
                       }),
                     ],
                   }),
+                  row.timeLabel || row.requestSizeLabel || row.responseSizeLabel
+                    ? jsxs('div', {
+                        className: 'pv-netrow__meta',
+                        children: [
+                          row.timeLabel
+                            ? jsx('span', {
+                                title: 'Start time (UTC)',
+                                children: row.timeLabel,
+                              })
+                            : null,
+                          row.requestSizeLabel
+                            ? jsx('span', { children: `req ${row.requestSizeLabel}` })
+                            : null,
+                          row.responseSizeLabel
+                            ? jsx('span', { children: `res ${row.responseSizeLabel}` })
+                            : null,
+                        ].filter(Boolean),
+                      })
+                    : null,
                   row.bodyLabel
-                    ? jsx('span', { className: 'pv-netrow__body', children: row.bodyLabel })
+                    ? jsxs('div', {
+                        className: 'pv-netrow__line pv-netrow__body',
+                        children: [
+                          jsx('span', { className: 'pv-netrow__binding', children: 'body' }),
+                          jsx('code', { children: row.bodyLabel }),
+                        ],
+                      })
+                    : null,
+                  row.responseLabel
+                    ? jsxs('div', {
+                        className: 'pv-netrow__line pv-netrow__response',
+                        children: [
+                          jsx('span', { className: 'pv-netrow__binding', children: 'response' }),
+                          jsx('code', { children: row.responseLabel }),
+                        ],
+                      })
                     : null,
                   row.errorLabel
-                    ? jsx('span', { className: 'pv-netrow__error', children: row.errorLabel })
+                    ? jsxs('div', {
+                        className: 'pv-netrow__line pv-netrow__error',
+                        children: [
+                          jsx('span', { className: 'pv-netrow__binding', children: 'error' }),
+                          jsx('code', { children: row.errorLabel }),
+                        ],
+                      })
                     : null,
+                  jsxs('details', {
+                    className: 'pv-netrow__details',
+                    children: [
+                      jsx('summary', { children: 'Details' }),
+                      jsxs('div', {
+                        className: 'pv-netrow__details-body',
+                        children: [
+                          row.requestDetails
+                            ? jsxs('div', {
+                                className: 'pv-netrow__detail',
+                                children: [
+                                  jsx('span', {
+                                    className: 'pv-netrow__binding',
+                                    children: 'Request',
+                                  }),
+                                  jsx('pre', { children: row.requestDetails }),
+                                ],
+                              })
+                            : null,
+                          row.responseDetails
+                            ? jsxs('div', {
+                                className: 'pv-netrow__detail',
+                                children: [
+                                  jsx('span', {
+                                    className: 'pv-netrow__binding',
+                                    children: 'Response',
+                                  }),
+                                  jsx('pre', { children: row.responseDetails }),
+                                ],
+                              })
+                            : null,
+                          row.errorDetails
+                            ? jsxs('div', {
+                                className: 'pv-netrow__detail',
+                                children: [
+                                  jsx('span', {
+                                    className: 'pv-netrow__binding',
+                                    children: 'Error',
+                                  }),
+                                  jsx('pre', { children: row.errorDetails }),
+                                ],
+                              })
+                            : null,
+                        ].filter(Boolean),
+                      }),
+                    ],
+                  }),
                   jsx('button', {
                     'aria-label': 'Replay request',
                     className: 'pv-btn-soft pv-netrow__replay',

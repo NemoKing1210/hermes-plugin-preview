@@ -24,6 +24,9 @@ Semantic Versioning.
   tabs persist under `<storageKey>:panel-tabs`, and plugins can add their own tabs with
   `definePreview({ shell: { sidebarTabs, controlsTabs } })` (validated ids/order/label/icon/
   component, reserved built-in ids rejected, full slot context plus `tab` metadata).
+- Richer Network request rows: UTC start time, request/response byte sizes, response previews,
+  expanded error summaries (message, HTTP status, code, detail), full path tooltip and an
+  expandable **Details** section with pretty-printed request/response/error payloads.
 
 ## [0.4.1] - 2026-12-17
 
