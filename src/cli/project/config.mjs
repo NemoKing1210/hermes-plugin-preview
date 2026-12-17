@@ -103,6 +103,84 @@ function resolveBackend(raw) {
   return { adapter, command }
 }
 
+function resolveSimulation(raw) {
+  if (raw === undefined || raw === null) return { delayMs: 0, rules: [] }
+  if (!isPlainObject(raw)) {
+    throw configError('invalid preview/config.json: simulation must be an object')
+  }
+  const readDelay = (value, field) => {
+    if (value === undefined) return 0
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+      throw configError(
+        `invalid preview/config.json: simulation.${field} must be a non-negative number`
+      )
+    }
+    return value
+  }
+  const delayMs = readDelay(raw.delayMs, 'delayMs')
+  let rules = []
+  if (raw.rules !== undefined) {
+    if (!Array.isArray(raw.rules)) {
+      throw configError('invalid preview/config.json: simulation.rules must be an array')
+    }
+    const methods = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'])
+    rules = raw.rules.map((rule, index) => {
+      if (!isPlainObject(rule)) {
+        throw configError(`invalid preview/config.json: simulation rule ${index} must be an object`)
+      }
+      if (typeof rule.path !== 'string' || !rule.path.trim()) {
+        throw configError(
+          `invalid preview/config.json: simulation rule ${index} path must be a non-empty string`
+        )
+      }
+      const out = { path: rule.path.trim(), method: null, delayMs: null }
+      if (rule.method !== undefined && rule.method !== null) {
+        if (typeof rule.method !== 'string' || !methods.has(rule.method.toUpperCase())) {
+          throw configError(
+            `invalid preview/config.json: simulation rule ${index} method is invalid`
+          )
+        }
+        out.method = rule.method.toUpperCase()
+      }
+      if (rule.delayMs !== undefined)
+        out.delayMs = readDelay(rule.delayMs, `rules[${index}].delayMs`)
+      if (rule.hang !== undefined) out.hang = Boolean(rule.hang)
+      if (rule.status !== undefined) {
+        if (!Number.isInteger(rule.status) || rule.status < 400 || rule.status > 599) {
+          throw configError(
+            `invalid preview/config.json: simulation rule ${index} status is invalid`
+          )
+        }
+        out.status = rule.status
+      }
+      if (rule.code !== undefined) {
+        if (typeof rule.code !== 'string' || !rule.code) {
+          throw configError(`invalid preview/config.json: simulation rule ${index} code is invalid`)
+        }
+        out.code = rule.code
+      }
+      if (rule.params !== undefined) {
+        if (!isPlainObject(rule.params)) {
+          throw configError(
+            `invalid preview/config.json: simulation rule ${index} params must be an object`
+          )
+        }
+        out.params = { ...rule.params }
+      }
+      if (rule.detail !== undefined && rule.detail !== null) {
+        if (typeof rule.detail !== 'string') {
+          throw configError(
+            `invalid preview/config.json: simulation rule ${index} detail must be a string`
+          )
+        }
+        out.detail = rule.detail
+      }
+      return out
+    })
+  }
+  return { delayMs, rules }
+}
+
 export function loadConfig(rootInput) {
   const root = resolve(rootInput)
   const pluginId = readPluginId(root)
@@ -110,6 +188,7 @@ export function loadConfig(rootInput) {
 
   const iconFile = resolveIconFile(root, raw)
   const backend = resolveBackend(raw)
+  const simulation = resolveSimulation(raw.simulation)
   const previewDir = join(root, 'preview')
 
   return {
@@ -122,6 +201,7 @@ export function loadConfig(rootInput) {
     apiBase: normalizeApiBase(readStringOption(raw, 'apiBase', `/api/plugins/${pluginId}`)),
     storageKey: readStringOption(raw, 'storageKey', `${pluginId}-preview`),
     backend,
+    simulation,
     previewDir,
     previewEntry: join(previewDir, 'preview.js'),
   }

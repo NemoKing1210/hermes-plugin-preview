@@ -62,6 +62,58 @@
           ]
         }
       }
+    },
+    "simulation": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Simulated latency and fault injection for preview API requests.",
+      "properties": {
+        "delayMs": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Delay applied to every request unless a matching rule overrides it."
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path"],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "method": {
+                "type": "string",
+                "enum": ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
+              },
+              "delayMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "hang": {
+                "type": "boolean"
+              },
+              "status": {
+                "type": "integer",
+                "minimum": 400,
+                "maximum": 599
+              },
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "params": {
+                "type": "object"
+              },
+              "detail": {
+                "type": ["string", "null"]
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

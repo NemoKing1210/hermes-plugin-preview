@@ -57,6 +57,7 @@ test('loadConfig derives defaults from plugin.yaml and docs icon', () => {
     apiBase: '/api/plugins/demo-plugin',
     storageKey: 'demo-plugin-preview',
     backend: { adapter: 'preview.backend', command: null },
+    simulation: { delayMs: 0, rules: [] },
     previewDir: join(root, 'preview'),
     previewEntry: join(root, 'preview', 'preview.js'),
   })
@@ -267,4 +268,31 @@ test('loadDataset rejects missing or invalid scenarios object', () => {
     writeFiles(dir, { 'preview/scenarios.json': content })
     expectsConfigError(() => loadDataset(dir), /invalid preview\/scenarios\.json/)
   }
+})
+
+test('loadConfig validates and preserves simulation rules', () => {
+  const root = tempRoot()
+  writeFiles(root, {
+    'plugin.yaml': 'name: demo-plugin\n',
+    'docs/assets/plugin-icon.png': 'png',
+    'preview/config.json': JSON.stringify({
+      simulation: {
+        delayMs: 25,
+        rules: [{ path: '/overview', method: 'GET', delayMs: 100, status: 503, code: 'offline' }],
+      },
+    }),
+  })
+  const config = loadConfig(root)
+  assert.equal(config.simulation.delayMs, 25)
+  assert.equal(config.simulation.rules[0].path, '/overview')
+  assert.equal(config.simulation.rules[0].method, 'GET')
+  assert.equal(config.simulation.rules[0].status, 503)
+
+  const bad = tempRoot()
+  writeFiles(bad, {
+    'plugin.yaml': 'name: demo-plugin\n',
+    'docs/assets/plugin-icon.png': 'png',
+    'preview/config.json': JSON.stringify({ simulation: { delayMs: -5 } }),
+  })
+  expectsConfigError(() => loadConfig(bad), /simulation/i)
 })
