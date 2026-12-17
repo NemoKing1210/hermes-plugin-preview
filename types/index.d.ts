@@ -142,13 +142,101 @@ export interface PreviewHost {
 export interface PreviewQueryClient {
   invalidateQueries(filters?: { queryKey?: unknown }): Promise<unknown>
   setQueryData<T>(key: unknown, updater: T | ((previous: T | undefined) => T)): T
+  getQueryData<T = unknown>(key: unknown): T | undefined
+  removeQueries(filters?: { queryKey?: unknown }): void
+  clear(): void
 }
 
 export interface PreviewStorage {
   getItem(key: string): string | null
-  setItem(key: string, value: string): void
+  setItem(key: string, value: string): void | boolean
   removeItem(key: string): void
+  keys(): string[]
+  getJSON<T = unknown>(key: string, fallback?: T): T
+  setJSON(key: string, value: unknown): boolean
+  clear(prefix?: string): void
 }
+
+export interface PreviewEventBus {
+  on(type: string, listener: (payload: unknown) => void): () => void
+  once(type: string, listener: (payload: unknown) => void): () => void
+  emit(type: string, payload?: unknown): void
+  listenerCount(type: string): number
+  clear(): void
+}
+
+export interface PreviewFileInfo {
+  name: string
+  size: number
+  type: string
+  text(): Promise<string>
+}
+
+export interface PreviewFilesService {
+  pick(options?: { accept?: string; multiple?: boolean }): Promise<PreviewFileInfo[]>
+  download(filename: string, contentType: string, content: string | ArrayBufferView): boolean
+}
+
+export interface PreviewHostLogEntry {
+  id: string
+  kind: 'notify' | 'navigate' | 'openExternal'
+  args: unknown[]
+  at: number
+}
+
+export interface PreviewHostLog {
+  list(): PreviewHostLogEntry[]
+  clear(): void
+  subscribe(listener: () => void): () => void
+  atom: PreviewAtom<PreviewHostLogEntry[]>
+}
+
+export interface PreviewQueryOptions<T = unknown> {
+  queryKey: unknown
+  queryFn: () => Promise<T> | T
+  enabled?: boolean
+  refetchInterval?: number | ((ctx: { state: { data: T | undefined } }) => number | undefined)
+  initialData?: T
+  staleTime?: number
+  retry?: number
+  retryDelay?: number
+}
+
+export interface PreviewMutationOptions<TData = unknown, TVariables = unknown> {
+  mutationFn: (variables: TVariables) => Promise<TData> | TData
+  onSuccess?: (data: TData, variables: TVariables) => void | Promise<void>
+  onError?: (error: unknown, variables: TVariables) => void | Promise<void>
+  onSettled?: (
+    data: TData | undefined,
+    error: unknown,
+    variables: TVariables
+  ) => void | Promise<void>
+}
+
+export interface PreviewMutationResult<TData = unknown, TVariables = unknown> {
+  mutate(variables: TVariables): void
+  mutateAsync(variables: TVariables): Promise<TData>
+  data: TData | undefined
+  error: unknown
+  isPending: boolean
+  isSuccess: boolean
+  reset(): void
+}
+
+export function useQuery<T = unknown>(
+  options: PreviewQueryOptions<T>
+): {
+  data: T | undefined
+  error: unknown
+  isPending: boolean
+  isFetching: boolean
+  refetch(): Promise<T | undefined>
+}
+export function useMutation<TData = unknown, TVariables = unknown>(
+  options: PreviewMutationOptions<TData, TVariables>
+): PreviewMutationResult<TData, TVariables>
+export const hostLog: PreviewHostLog
+export function resetHostLog(): void
 
 export interface PreviewClipboard {
   writeText(text: string): Promise<boolean>
@@ -367,6 +455,9 @@ export interface PreviewServices {
   controls: PreviewControlsService
   network: PreviewNetworkLog
   clock: PreviewClock
+  events: PreviewEventBus
+  files: PreviewFilesService
+  hostLog: PreviewHostLog
 }
 
 export interface PreviewRoute {

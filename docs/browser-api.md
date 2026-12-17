@@ -174,6 +174,8 @@ installed as the first middleware (`delayMs`, `rules` with `path`, optional `met
 The shell renders a collapsible Network section from `services.network` with request status,
 duration, body summary, error text, Clear and Replay actions.
 
+Mock SDK query helpers: `queryClient` exposes `invalidateQueries`, `setQueryData`, `getQueryData`, `removeQueries` and `clear`. `useQuery` accepts `initialData`, `staleTime`, `retry` and `retryDelay` and returns `{ data, error, isPending, isFetching, refetch }`. `useMutation({ mutationFn, onSuccess, onError, onSettled })` returns `{ mutate, mutateAsync, data, error, isPending, isSuccess, reset }`.
+
 `setup` may return lifecycle hooks. Each hook is called with the event payload followed by
 `services`, and may be async:
 

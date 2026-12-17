@@ -16,9 +16,9 @@ function fileInfo(file) {
     text() {
       try {
         if (typeof file.text === 'function') return Promise.resolve(file.text())
-        if (typeof FileReader === 'function') {
+        if (typeof globalThis.FileReader === 'function') {
           return new Promise((resolve, reject) => {
-            const reader = new FileReader()
+            const reader = new globalThis.FileReader()
             reader.onload = () => resolve(String(reader.result || ''))
             reader.onerror = () => reject(reader.error || new Error('Could not read file'))
             reader.readAsText(file)
@@ -92,7 +92,7 @@ export function createFilesService({ windowLike, documentLike } = {}) {
     try {
       const body =
         content instanceof Uint8Array ? content : [content == null ? '' : String(content)]
-      const blob = new Blob(body, { type: contentType || 'application/octet-stream' })
+      const blob = new globalThis.Blob(body, { type: contentType || 'application/octet-stream' })
       const url = urlApi.createObjectURL(blob)
       const anchor = doc.createElement('a')
       anchor.href = url

@@ -67,7 +67,9 @@ test('files download creates and revokes a blob link', () => {
       return node
     },
   }
-  const windowLike = { URL: { createObjectURL: () => 'blob:x', revokeObjectURL: (url) => (revoked = url) } }
+  const windowLike = {
+    URL: { createObjectURL: () => 'blob:x', revokeObjectURL: (url) => (revoked = url) },
+  }
   const files = createFilesService({ documentLike, windowLike })
   assert.equal(files.download('a.txt', 'text/plain', 'hello'), true)
   assert.equal(created[0].download, 'a.txt')

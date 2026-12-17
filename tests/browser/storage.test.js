@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createMemoryStorage, createSafeStorage } from '../../src/browser/runtime/services/storage.js'
+import {
+  createMemoryStorage,
+  createSafeStorage,
+} from '../../src/browser/runtime/services/storage.js'
 
 test('safe storage keys, JSON helpers and prefixed clear', () => {
   const memory = createMemoryStorage()

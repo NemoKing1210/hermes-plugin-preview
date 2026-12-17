@@ -126,6 +126,8 @@ export default defineStaticBackend({
 
 ## Preview services worth knowing
 
+Runtime services include `events`, `files`, `hostLog` and extended `storage` (`keys`, `getJSON`, `setJSON`, `clear`) plus `useMutation` and additional `useQuery` options in the mock SDK. `createRuntime` accepts `serviceOverrides` for tests.
+
 `services.rest` supports `.use((request, next) => ...)` onion middleware (delay, short-circuit,
 throw or hang requests for loading skeletons); `services.network` records requests for the shell's
 Network inspector and exposes `replay(id)`; `services.clock` simulates time and sends

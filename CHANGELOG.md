@@ -27,6 +27,10 @@ Semantic Versioning.
 - Route params (`p_<key>` URLs, `host.navigate`, `render({ params })`), conditional navigation items
   (`visibleWhen`/`disabledWhen`, dynamic `label`/`badge`/`description`), and `definePreview.shell`
   slots (`toolbar`, `controlsBefore`, `controlsAfter`, `sidebarFooter`).
+- Mock SDK `useMutation`, query cache `getQueryData`/`removeQueries`/`clear`, `useQuery`
+  `initialData`/`staleTime`/`retry`/`isFetching`, host action journal (`hostLog`), runtime event bus
+  (`services.events`), file picker/download service (`services.files`), extended storage helpers
+  and `createRuntime({ serviceOverrides })`.
 
 ## [0.3.0] - 2026-12-17
 

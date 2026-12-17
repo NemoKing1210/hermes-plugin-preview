@@ -4,11 +4,14 @@ import {
   PreviewApiError,
   configureSdk,
   createStaticEngine,
+  hostLog,
   definePreview,
   defineStaticBackend,
   icons,
   reply,
   translate,
+  useMutation,
+  useQuery,
 } from '@nemoking/hermes-plugin-preview'
 import type {
   PreviewControl,
@@ -121,6 +124,12 @@ const definition = definePreview({
     services.network.replay('request-1')
     services.clock.setOffset(60000)
     void services.clock.now()
+    services.events.on('ready', () => {})
+    services.events.emit('ready', { ok: true })
+    void services.files.pick({ multiple: true })
+    void services.hostLog.list()
+    services.storage.setJSON('key', { ok: true })
+    void services.storage.getJSON('key', {})
     return {
       onRouteChange(route) {
         void route.view
@@ -151,5 +160,12 @@ const engine = createStaticEngine<State>({ backend })
 void engine.state()
 
 const codicon = Codicon({ name: 'search', size: 14 })
+void hostLog.list()
 void definition
 void codicon
+function HookProbe() {
+  const query = useQuery({ queryKey: ['items'], queryFn: async () => [1] })
+  const mutation = useMutation({ mutationFn: async (value: number) => value * 2 })
+  void query.isFetching
+  void mutation.isPending
+}
