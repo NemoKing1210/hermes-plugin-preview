@@ -6,6 +6,15 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-17
+
+### Fixed
+
+- Query listener notifications (`publishQuery`, `removeQueries`, `clear`) now call each active
+  subscription's `listener` instead of invoking the subscription entry as a function, fixing
+  `TypeError: listener is not a function` when previewed plugin queries resolve or cache entries
+  are removed.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added
