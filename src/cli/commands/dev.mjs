@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { join, resolve } from 'node:path'
 import { createBackendManager } from '../dev/backend-manager.mjs'
+import { createStaticBackendManager } from '../dev/static-backend-manager.mjs'
 import { createDevHandler } from '../dev/handler.mjs'
 import { createFileWatcher } from '../dev/file-watcher.mjs'
 import { listenNear, openBrowser } from '../dev/http.mjs'
@@ -13,6 +14,7 @@ function backendTargets(root, config) {
     { path: join(previewDir, 'config.json'), kind: 'config' },
     { path: join(previewDir, 'scenarios.json'), kind: 'scenarios' },
     { path: join(previewDir, 'backend.py'), kind: 'backend' },
+    { path: join(previewDir, 'static-backend.js'), kind: 'backend' },
   ]
   const adapter = config.backend && config.backend.adapter
   if (typeof adapter === 'string' && adapter.trim()) {
@@ -35,6 +37,7 @@ function backendKey(config) {
     apiBase: config.apiBase,
     adapter: config.backend ? config.backend.adapter : null,
     command: config.backend ? config.backend.command : null,
+    runtime: config.backend ? config.backend.runtime || 'python' : 'python',
     previewDir: config.previewDir,
   }
 }
@@ -126,7 +129,14 @@ export async function startDevServer({
     }
 
     let restarted = false
-    if (backendChanged || scenariosChanged || backendSettingsChanged) {
+    if (
+      backendSettingsChanged &&
+      (previousConfig.backend?.runtime || 'python') !== (nextConfig.backend?.runtime || 'python')
+    ) {
+      await backendManager.close().catch(() => {})
+      backendManager = makeManager()
+      restarted = await backendManager.restart('config changed')
+    } else if (backendChanged || scenariosChanged || backendSettingsChanged) {
       const reason = backendChanged
         ? 'backend changed'
         : scenariosChanged
@@ -152,15 +162,22 @@ export async function startDevServer({
 
   try {
     log('[preview] seeding sandbox data…')
-    backendManager = createBackendManager({
-      root: rootPath,
-      dataDir,
-      scenario,
-      getConfig: () => activeConfig,
-      stderr,
-      log,
-      errorLog,
-    })
+    const makeManager = () => {
+      const settings = {
+        root: rootPath,
+        dataDir,
+        scenario,
+        getConfig: () => activeConfig,
+        stderr,
+        log,
+        errorLog,
+      }
+      if (activeConfig.backend && activeConfig.backend.runtime === 'static') {
+        return createStaticBackendManager({ ...settings, getDataset: () => activeDataset })
+      }
+      return createBackendManager(settings)
+    }
+    backendManager = makeManager()
     const started = await backendManager.start()
     if (verbose) log(`[preview] backend listening on port ${started.port}`)
     devHandler = createDevHandler({

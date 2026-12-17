@@ -56,7 +56,7 @@ test('loadConfig derives defaults from plugin.yaml and docs icon', () => {
     iconFile: join(root, 'docs', 'assets', 'plugin-icon.png'),
     apiBase: '/api/plugins/demo-plugin',
     storageKey: 'demo-plugin-preview',
-    backend: { adapter: 'preview.backend', command: null },
+    backend: { adapter: 'preview.backend', command: null, runtime: 'python' },
     simulation: { delayMs: 0, rules: [] },
     defaults: {},
     features: {},
@@ -139,6 +139,7 @@ test('loadConfig applies explicit preview/config.json overrides', () => {
   assert.deepEqual(config.backend, {
     adapter: 'custom.backend',
     command: ['node', 'server.mjs', '--flag'],
+    runtime: 'python',
   })
   assert.equal(config.previewDir, join(root, 'preview'))
   assert.equal(config.previewEntry, join(root, 'preview', 'preview.js'))
@@ -351,4 +352,22 @@ test('loadConfig validates shell configuration fields', () => {
     })
     expectsConfigError(() => loadConfig(root), /Preview config:/)
   }
+})
+
+test('loadConfig validates backend runtime', () => {
+  const valid = tempRoot()
+  writeFiles(valid, {
+    'plugin.yaml': 'name: demo-plugin\n',
+    'docs/assets/plugin-icon.png': 'png',
+    'preview/config.json': JSON.stringify({ backend: { runtime: 'static' } }),
+  })
+  assert.equal(loadConfig(valid).backend.runtime, 'static')
+
+  const invalid = tempRoot()
+  writeFiles(invalid, {
+    'plugin.yaml': 'name: demo-plugin\n',
+    'docs/assets/plugin-icon.png': 'png',
+    'preview/config.json': JSON.stringify({ backend: { runtime: 'nope' } }),
+  })
+  expectsConfigError(() => loadConfig(invalid), /runtime/i)
 })

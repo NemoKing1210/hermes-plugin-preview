@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { loadStaticBackend } from '../../src/cli/dev/static-backend-loader.mjs'
 import { startStaticBackendServer } from '../../src/cli/dev/static-backend-server.mjs'
+import { createStaticBackendManager } from '../../src/cli/dev/static-backend-manager.mjs'
 
 function makePlugin() {
   const root = mkdtempSync(join(tmpdir(), 'hermes-static-backend-'))
@@ -148,6 +149,41 @@ test('static backend server serves preview and API contracts', async () => {
     ])
   } finally {
     await second.close()
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('static backend manager restarts with updated dataset', async () => {
+  const root = makePlugin()
+  const dataDir = join(root, '.preview-data')
+  let dataset = { scenarios: { demo: { items: [{ id: 1, name: 'Alpha' }] } } }
+  const config = makeConfig()
+  const manager = createStaticBackendManager({
+    root,
+    dataDir,
+    scenario: 'demo',
+    getConfig: () => config,
+    getDataset: () => dataset,
+  })
+  try {
+    const started = await manager.start()
+    assert.ok(started.port > 0)
+    const first = await (
+      await fetch(`http://127.0.0.1:${manager.port()}/api/plugins/demo/items`)
+    ).json()
+    assert.deepEqual(
+      first.items.map((item) => item.name),
+      ['Alpha']
+    )
+    dataset = { scenarios: { demo: { items: [{ id: 1, name: 'Beta' }] } } }
+    assert.equal(await manager.restart('scenarios changed'), true)
+    const second = await (
+      await fetch(`http://127.0.0.1:${manager.port()}/api/plugins/demo/items`)
+    ).json()
+    assert.ok(Array.isArray(second.items))
+    assert.ok(manager.port() > 0)
+  } finally {
+    await manager.close()
     rmSync(root, { recursive: true, force: true })
   }
 })

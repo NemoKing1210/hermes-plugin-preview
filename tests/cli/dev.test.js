@@ -302,3 +302,51 @@ test('startDevServer restarts the backend when backend.py changes', async () => 
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('dev server runs static backend runtime through the dev proxy', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { startDevServer } = await import('../../src/cli/commands/dev.mjs')
+  const root = mkdtempSync(join(tmpdir(), 'hermes-dev-static-'))
+  try {
+    mkdirSync(join(root, 'preview'), { recursive: true })
+    mkdirSync(join(root, 'docs', 'assets'), { recursive: true })
+    writeFileSync(join(root, 'plugin.yaml'), 'name: demo-plugin\n')
+    writeFileSync(join(root, 'docs', 'assets', 'plugin-icon.png'), 'png')
+    writeFileSync(
+      join(root, 'preview', 'config.json'),
+      JSON.stringify({ backend: { runtime: 'static' } })
+    )
+    writeFileSync(
+      join(root, 'preview', 'preview.js'),
+      `import { jsx } from 'react/jsx-runtime'\nimport { definePreview } from '@nemoking/hermes-plugin-preview'\nexport default definePreview({ navigation: [{ id: 'v', label: 'V', items: [{ id: 'p', label: 'P', view: 'page' }] }], scenarios: [{ id: 'demo', label: 'Demo' }], render: () => null })\n`
+    )
+    writeFileSync(
+      join(root, 'preview', 'static-backend.js'),
+      `import { defineStaticBackend } from '@nemoking/hermes-plugin-preview'\nexport default defineStaticBackend({ reset: () => ({}), handle: (ctx) => ({ ok: ctx.path === '/health' }) })\n`
+    )
+    writeFileSync(
+      join(root, 'preview', 'scenarios.json'),
+      JSON.stringify({ scenarios: { demo: {} } })
+    )
+    const server = await startDevServer({
+      root,
+      port: 0,
+      scenario: 'demo',
+      watch: false,
+      stdout: { write() {} },
+      stderr: { write() {} },
+    })
+    try {
+      const ping = await fetch(`${server.url}/__preview/ping`).then((res) => res.json())
+      assert.deepEqual(ping, { ok: true })
+      const state = await fetch(`${server.url}/__preview/state`).then((res) => res.json())
+      assert.deepEqual(state, { scenario: 'demo' })
+    } finally {
+      await server.close()
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

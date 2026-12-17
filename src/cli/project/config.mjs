@@ -73,7 +73,7 @@ function resolveIconFile(root, raw) {
 function resolveBackend(raw) {
   const backend = raw.backend
   if (backend === undefined || backend === null) {
-    return { adapter: 'preview.backend', command: null }
+    return { adapter: 'preview.backend', command: null, runtime: 'python' }
   }
   if (!isPlainObject(backend)) {
     throw configError('invalid preview/config.json: backend must be an object')
@@ -100,7 +100,15 @@ function resolveBackend(raw) {
     command = [...value]
   }
 
-  return { adapter, command }
+  let runtime = 'python'
+  if (backend.runtime !== undefined) {
+    if (backend.runtime !== 'python' && backend.runtime !== 'static') {
+      throw configError('invalid preview/config.json: backend.runtime must be "python" or "static"')
+    }
+    runtime = backend.runtime
+  }
+
+  return { adapter, command, runtime }
 }
 
 function resolveSimulation(raw) {

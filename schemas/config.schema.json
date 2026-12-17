@@ -60,6 +60,11 @@
               }
             }
           ]
+        },
+        "runtime": {
+          "type": "string",
+          "enum": ["python", "static"],
+          "description": "Dev backend runtime: python adapter (default) or plugin static-backend.js served by Node."
         }
       }
     },
