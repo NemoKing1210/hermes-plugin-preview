@@ -1,0 +1,10 @@
+{
+  "scenarios": {
+    "demo": {
+      "items": [{ "id": "a", "name": "Alpha" }]
+    },
+    "empty": {
+      "items": []
+    }
+  }
+}
