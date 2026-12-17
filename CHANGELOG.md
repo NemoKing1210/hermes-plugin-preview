@@ -22,6 +22,11 @@ Semantic Versioning.
   Network inspector, config-driven latency/fault simulation (`preview/config.json` `simulation`)
   and a simulated clock (`services.clock`, `X-Preview-Now` header, Python `BackendContext.clock`
   and `POST /__preview/clock`).
+- Configurable shell via `preview/config.json`: preference `defaults`, feature toggles, theme tokens
+  and custom accents, custom viewport presets and an optional `en-XA` pseudo-locale.
+- Route params (`p_<key>` URLs, `host.navigate`, `render({ params })`), conditional navigation items
+  (`visibleWhen`/`disabledWhen`, dynamic `label`/`badge`/`description`), and `definePreview.shell`
+  slots (`toolbar`, `controlsBefore`, `controlsAfter`, `sidebarFooter`).
 
 ## [0.3.0] - 2026-12-17
 

@@ -33,11 +33,23 @@ export interface SdkConfigOptions {
 
 export function configureSdk(options?: SdkConfigOptions): void
 
+export interface PreviewNavigationContext {
+  controls: Record<string, unknown>
+  scenario: string
+  route: PreviewRoute
+  [key: string]: unknown
+}
+
 export interface NavigationItem {
   id: string
-  label: string
+  label: string | ((ctx: PreviewNavigationContext) => string)
   view: string
   section?: string
+  params?: Record<string, string | number | boolean>
+  visibleWhen?: PreviewConditionInput
+  disabledWhen?: PreviewConditionInput
+  badge?: string | number | ((ctx: PreviewNavigationContext) => string | number | null | undefined)
+  description?: string | ((ctx: PreviewNavigationContext) => string)
   icon?: PreviewIcon | string
 }
 
@@ -160,6 +172,56 @@ export interface PreviewBackendConfig {
   command: string[] | null
 }
 
+export interface PreviewPreferences {
+  theme: 'light' | 'dark' | 'system'
+  accent: string
+  textSize: number
+  width: number | 'full'
+  height: number | 'fit'
+  zoom: number
+  background: 'plain' | 'dots' | 'grid'
+  frame: boolean
+  locale: string
+  view: string
+  section: string
+  params: Record<string, string>
+  sidebar: boolean
+  controls: boolean
+}
+
+export interface PreviewFeatureFlags {
+  canvasWidth: boolean
+  canvasHeight: boolean
+  zoom: boolean
+  background: boolean
+  frame: boolean
+  appearance: boolean
+  locale: boolean
+  scenario: boolean
+  scenarioReset: boolean
+}
+
+export interface PreviewThemeAccent {
+  id: string
+  label: string
+  color: string
+  light: string
+  dark: string
+}
+
+export interface PreviewThemeConfig {
+  light: Record<string, string>
+  dark: Record<string, string>
+  accents: PreviewThemeAccent[]
+}
+
+export interface PreviewViewportPreset {
+  id: string
+  label: string
+  value: number | 'full' | 'fit'
+  hint?: string
+}
+
 export interface PreviewResolvedConfig {
   root: string
   pluginId: string
@@ -171,6 +233,11 @@ export interface PreviewResolvedConfig {
   storageKey: string
   backend: PreviewBackendConfig
   simulation: PreviewSimulationConfig
+  defaults: Partial<PreviewPreferences>
+  features: Partial<PreviewFeatureFlags>
+  theme: Partial<PreviewThemeConfig>
+  viewports: { widths?: PreviewViewportPreset[]; heights?: PreviewViewportPreset[] }
+  pseudoLocale: boolean
   previewDir: string
   previewEntry: string
 }
@@ -305,6 +372,7 @@ export interface PreviewServices {
 export interface PreviewRoute {
   view: string
   section?: string
+  params?: Record<string, string>
 }
 
 export interface PreviewRenderContext extends PreviewRoute {
@@ -333,6 +401,28 @@ export interface PreviewLifecycleHooks {
   ): void | Promise<void>
 }
 
+export interface PreviewSlotEntry {
+  id: string
+  component: ComponentType<PreviewSlotContext>
+  order?: number
+}
+
+export interface PreviewSlotContext extends PreviewNavigationContext {
+  services: PreviewServices
+  config: PreviewResolvedConfig
+  controls: Record<string, unknown>
+  setControl(id: string, value: unknown): PreviewControlResult
+  resetControls(id?: string): { ok: boolean; values: Record<string, unknown> }
+  setLocale(locale: string): void
+}
+
+export interface PreviewShellSlots {
+  toolbar: readonly PreviewSlotEntry[]
+  controlsBefore: readonly PreviewSlotEntry[]
+  controlsAfter: readonly PreviewSlotEntry[]
+  sidebarFooter: readonly PreviewSlotEntry[]
+}
+
 export interface PreviewDefinitionInput {
   navigation: readonly NavigationGroup[]
   scenarios: readonly PreviewScenario[]
@@ -345,6 +435,7 @@ export interface PreviewDefinitionInput {
   staticBackend?: StaticBackendDefinition<unknown> | null
   controls?: readonly PreviewControl[]
   states?: readonly PreviewState[]
+  shell?: Partial<Record<keyof PreviewShellSlots, readonly PreviewSlotEntry[]>>
 }
 
 export interface PreviewDefinition extends PreviewDefinitionInput {
@@ -357,6 +448,7 @@ export interface PreviewDefinition extends PreviewDefinitionInput {
   readonly staticBackend: StaticBackendDefinition<unknown> | null
   readonly controls: readonly PreviewControl[]
   readonly states: readonly PreviewState[]
+  readonly shell: PreviewShellSlots
 }
 
 export function definePreview(definition: PreviewDefinitionInput): PreviewDefinition

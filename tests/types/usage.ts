@@ -75,7 +75,16 @@ const definition = definePreview({
       id: 'main',
       label: 'Main',
       items: [
-        { id: 'home', label: 'Home', view: 'page', section: 'general', icon: icons.Layers3 },
+        {
+          id: 'home',
+          label: 'Home',
+          view: 'page',
+          section: 'general',
+          icon: icons.Layers3,
+          params: { tab: 'main' },
+          badge: () => 'new',
+          visibleWhen: { control: 'loading', equals: 'app' },
+        },
         { id: 'custom', label: 'Custom', view: 'page', icon: 'Custom' },
       ],
     },
@@ -85,6 +94,18 @@ const definition = definePreview({
   staticBackend: backend,
   controls,
   states,
+  shell: {
+    toolbar: [
+      {
+        id: 'tool',
+        component: ({ controls, setLocale }) => {
+          void controls.loading
+          setLocale('en')
+          return null
+        },
+      },
+    ],
+  },
   setup(services: PreviewServices): PreviewLifecycleHooks {
     services.storage.setItem('key', 'value')
     services.controls.set('loading', 'app')
@@ -112,7 +133,8 @@ const definition = definePreview({
       },
     }
   },
-  render({ services, controls: values, setControl, resetControls }) {
+  render({ services, controls: values, setControl, resetControls, params }) {
+    void params?.tab
     void setControl('loading', 'app')
     void resetControls('loading')
     return `${services.config.title}:${translate('en', 'hello')}:${String(values.loading)}`

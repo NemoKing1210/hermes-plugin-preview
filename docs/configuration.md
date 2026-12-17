@@ -14,17 +14,22 @@ For editor validation and autocomplete, reference the package schema:
 `hermes-preview init` writes this `$schema` field by default. `scenarios.json` has a companion
 schema at `schemas/scenarios.schema.json`.
 
-| Field        | Default                                                              | Purpose                                                                                                          |
-| ------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `$schema`    | none                                                                 | Optional editor schema reference; ignored at runtime.                                                            |
-| `title`      | plugin id                                                            | Shell/page title.                                                                                                |
-| `subtitle`   | `Preview sandbox`                                                    | Second line of the document/browser title (`<title> · <subtitle>`).                                              |
-| `icon`       | `./<basename(iconFile)>`                                             | Icon URL/path used in the preview page.                                                                          |
-| `iconFile`   | `docs/assets/plugin-icon.png`, then `desktop/assets/plugin-icon.png` | Relative path to an existing icon file. If neither default exists, configuration fails with a clear error.       |
-| `apiBase`    | `/api/plugins/<pluginId>`                                            | API prefix proxied in dev and stripped in the static engine. Trailing slashes are stripped (except `/`).         |
-| `storageKey` | `<pluginId>-preview`                                                 | Shell preference key; backend state is stored at `<storageKey>-backend`.                                         |
-| `backend`    | `{ adapter: "preview.backend", command: null }`                      | Optional backend selection/escape hatch (see below).                                                             |
-| `simulation` | `{ delayMs: 0, rules: [] }`                                          | Simulated latency/fault injection for API requests; rules match API-relative paths (`*` prefix suffix wildcard). |
+| Field          | Default                                                              | Purpose                                                                                                                                         |
+| -------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$schema`      | none                                                                 | Optional editor schema reference; ignored at runtime.                                                                                           |
+| `title`        | plugin id                                                            | Shell/page title.                                                                                                                               |
+| `subtitle`     | `Preview sandbox`                                                    | Second line of the document/browser title (`<title> · <subtitle>`).                                                                             |
+| `icon`         | `./<basename(iconFile)>`                                             | Icon URL/path used in the preview page.                                                                                                         |
+| `iconFile`     | `docs/assets/plugin-icon.png`, then `desktop/assets/plugin-icon.png` | Relative path to an existing icon file. If neither default exists, configuration fails with a clear error.                                      |
+| `apiBase`      | `/api/plugins/<pluginId>`                                            | API prefix proxied in dev and stripped in the static engine. Trailing slashes are stripped (except `/`).                                        |
+| `storageKey`   | `<pluginId>-preview`                                                 | Shell preference key; backend state is stored at `<storageKey>-backend`.                                                                        |
+| `backend`      | `{ adapter: "preview.backend", command: null }`                      | Optional backend selection/escape hatch (see below).                                                                                            |
+| `simulation`   | `{ delayMs: 0, rules: [] }`                                          | Simulated latency/fault injection for API requests; rules match API-relative paths (`*` prefix suffix wildcard).                                |
+| `defaults`     | `{}`                                                                 | Shell preference defaults (theme, accent, width, height, locale, ...); URL overrides storage overrides defaults.                                |
+| `features`     | all `true`                                                           | Toggle shell control groups: `canvasWidth`, `canvasHeight`, `zoom`, `background`, `frame`, `appearance`, `locale`, `scenario`, `scenarioReset`. |
+| `theme`        | `{ light: {}, dark: {}, accents: [] }`                               | Extra CSS custom-property tokens per color mode (`--theme-` prefixed unless keys start with `--`) and custom accent entries.                    |
+| `viewports`    | standard widths/heights                                              | Custom `widths` and `heights` preset arrays (`{ id, label?, value, hint? }`).                                                                   |
+| `pseudoLocale` | `false`                                                              | Adds an `en-XA` pseudo-locale selector that accents English strings and preserves `{placeholders}`.                                             |
 
 ### `backend` object
 

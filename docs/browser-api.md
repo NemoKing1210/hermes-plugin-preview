@@ -132,6 +132,12 @@ Supported types: `boolean`, `select`, `multiselect`, `text`, `textarea`, `number
 `color`, `date`, `time`, `chips`, `json`, `file`, `action`, `status`, `separator`, `heading`,
 `callout`, `custom`.
 
+Navigation items accept `params` (exposed to `render({ params })` and serialized as `p_<key>` URL query keys), dynamic `label`/`description`/`badge` functions, and `visibleWhen`/`disabledWhen` conditions evaluated against current control values.
+
+Shell slots declared with `definePreview({ shell: { toolbar, controlsBefore, controlsAfter, sidebarFooter } })` render plugin React components in the toolbar, top/bottom of the Controls scroll area and sidebar footer. Each component receives `{ services, config, route, scenario, controls, setControl, resetControls, setLocale }`, and entries are sorted by `order`.
+
+Config-driven shell options live in `preview/config.json`: `defaults`, `features`, `theme` (tokens and custom accents), `viewports` and `pseudoLocale` (adds the `en-XA` pseudo-locale).
+
 States (`{ id, label, description?, icon?, controls?, scenario?, route?, onSelect? }`) render as
 buttons in a States section; selecting one applies its control values, navigates to `route` and
 switches `scenario` (saving a pending state key `<storageKey>:pending-state` so values and route

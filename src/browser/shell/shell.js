@@ -14,7 +14,6 @@ import {
   PREFS_VERSION,
   WIDTH_MAX,
   WIDTH_MIN,
-  WIDTH_PRESETS,
   WIDTH_STEP,
   accentById,
   accentColorFor,
@@ -32,7 +31,6 @@ import {
 import {
   AccentSwatches,
   BACKGROUND_OPTIONS,
-  HEIGHT_OPTIONS,
   IconButton,
   NumberInput,
   Segmented,

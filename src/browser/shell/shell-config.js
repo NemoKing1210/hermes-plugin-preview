@@ -1,11 +1,8 @@
 import { isValidControlId } from '../core/controls.js'
 import {
   ACCENTS,
-  BACKGROUNDS,
   DEFAULT_PREFS,
   HEIGHT_PRESETS,
-  TEXT_SIZE_PRESETS,
-  THEMES,
   WIDTH_PRESETS,
   normalizePrefs,
 } from './preferences.js'
