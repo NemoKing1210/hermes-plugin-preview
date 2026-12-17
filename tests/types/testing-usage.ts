@@ -1,4 +1,5 @@
 import { definePreview } from '@nemoking/hermes-plugin-preview'
+import type { PreviewServices } from '@nemoking/hermes-plugin-preview'
 import {
   createTestBackend,
   createTestServices,
@@ -13,7 +14,9 @@ const definition = definePreview({
 
 const markup: string = renderPreview(definition, { controls: { loading: 'app' } })
 const services = createTestServices({
-  rest: Object.assign(async () => ({}), { use: () => () => {} }),
+  rest: Object.assign(async () => ({}), {
+    use: () => () => {},
+  }) as unknown as PreviewServices['rest'],
 })
 void markup
 void services
