@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 import { isControlDisabled, isControlVisible, STATIC_CONTROL_TYPES } from '../core/controls.js'
 import { GroupBody, GroupHeader } from './group-section.js'
+import { SelectControl } from './controls.js'
 
 function cloneClean(value) {
   if (Array.isArray(value)) return value.map(cloneClean)
@@ -119,23 +120,18 @@ function StandardControl({ control, value, values, context, onChange }) {
         type: 'checkbox',
       })
     case 'select':
-      return jsx('select', {
-        className: 'pv-select pv-control__select',
+      return jsx(SelectControl, {
         disabled,
+        hideLabel: true,
         id,
-        onChange: (event) => onChange(event.target.value),
+        label: control.label,
+        onChange,
+        options: (control.options || []).map((option) => ({
+          value: option.value,
+          label: option.label,
+          disabled: option.disabled,
+        })),
         value: value ?? '',
-        children: (control.options || []).map((option) =>
-          jsx(
-            'option',
-            {
-              disabled: option.disabled,
-              value: option.value,
-              children: option.label,
-            },
-            String(option.value)
-          )
-        ),
       })
     case 'multiselect':
       return jsx('div', {

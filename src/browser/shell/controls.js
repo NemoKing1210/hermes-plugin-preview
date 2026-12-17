@@ -187,7 +187,15 @@ export function Segmented({ options, value, onChange, label, compact = false }) 
   })
 }
 
-export function SelectControl({ label, value, options, onChange, disabled = false }) {
+export function SelectControl({
+  label,
+  value,
+  options,
+  onChange,
+  disabled = false,
+  hideLabel = false,
+  id,
+}) {
   const [open, setOpen] = useState(false)
   const [menuPosition, setMenuPosition] = useState(null)
   const [menuWidth, setMenuWidth] = useState(240)
@@ -385,48 +393,48 @@ export function SelectControl({ label, value, options, onChange, disabled = fals
         )
       : null
 
+  const shell = jsxs('span', {
+    className: 'pv-select-shell',
+    ref: rootRef,
+    children: [
+      jsxs('button', {
+        'aria-expanded': open,
+        'aria-haspopup': 'listbox',
+        'aria-label': label,
+        className: 'pv-select-shell__trigger',
+        disabled,
+        id,
+        onClick: () => {
+          if (open) close()
+          else openMenu()
+        },
+        onKeyDown: onTriggerKeyDown,
+        ref: triggerRef,
+        type: 'button',
+        children: [
+          selectedOption && selectedOption.flag
+            ? jsx(LocaleFlag, {
+                className: 'pv-select-shell__flag',
+                locale: selectedOption.flag,
+              })
+            : null,
+          jsx('span', {
+            className: 'pv-select-shell__value',
+            children: selectedOption ? selectedOption.label : '',
+          }),
+          jsx('span', {
+            className: 'pv-select-shell__chevron',
+            children: jsx(icons.ChevronDown, { size: 13 }),
+          }),
+        ].filter(Boolean),
+      }),
+      menu,
+    ],
+  })
+  if (hideLabel) return shell
   return jsxs('label', {
     className: 'pv-field',
-    children: [
-      jsx('span', { className: 'pv-field__label', children: label }),
-      jsxs('span', {
-        className: 'pv-select-shell',
-        ref: rootRef,
-        children: [
-          jsxs('button', {
-            'aria-expanded': open,
-            'aria-haspopup': 'listbox',
-            'aria-label': label,
-            className: 'pv-select-shell__trigger',
-            disabled,
-            onClick: () => {
-              if (open) close()
-              else openMenu()
-            },
-            onKeyDown: onTriggerKeyDown,
-            ref: triggerRef,
-            type: 'button',
-            children: [
-              selectedOption && selectedOption.flag
-                ? jsx(LocaleFlag, {
-                    className: 'pv-select-shell__flag',
-                    locale: selectedOption.flag,
-                  })
-                : null,
-              jsx('span', {
-                className: 'pv-select-shell__value',
-                children: selectedOption ? selectedOption.label : '',
-              }),
-              jsx('span', {
-                className: 'pv-select-shell__chevron',
-                children: jsx(icons.ChevronDown, { size: 13 }),
-              }),
-            ].filter(Boolean),
-          }),
-          menu,
-        ],
-      }),
-    ],
+    children: [jsx('span', { className: 'pv-field__label', children: label }), shell],
   })
 }
 

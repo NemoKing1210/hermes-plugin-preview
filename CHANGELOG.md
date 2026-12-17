@@ -6,6 +6,14 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-17
+
+### Fixed
+
+- Plugin `select` controls now render with the styled shell `SelectControl` listbox instead of a
+  native unstyled `<select>`, matching the rest of the preview controls panel (theme colors,
+  chevron, keyboard/menu behavior, typed option values).
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

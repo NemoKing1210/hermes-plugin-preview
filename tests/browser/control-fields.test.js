@@ -41,8 +41,11 @@ test('select and multiselect controls render options and selected values', () =>
     { id: 'modes', type: 'multiselect', label: 'Modes', options: ['a', 'b'] },
   ])
   const selectMarkup = renderField(select, { value: 'b' })
-  assert.match(selectMarkup, /<select/)
-  assert.match(selectMarkup, /<option value="b" selected="">b<\/option>/)
+  assert.match(selectMarkup, /pv-select-shell__trigger/)
+  assert.match(selectMarkup, /id="pv-control-mode"/)
+  assert.match(selectMarkup, /aria-label="Mode"/)
+  assert.match(selectMarkup, /pv-select-shell__value">b</)
+  assert.doesNotMatch(selectMarkup, /<select/)
   const multiMarkup = renderField(multi, { value: ['a'] })
   assert.match(multiMarkup, /aria-label="Modes"/)
   assert.equal((multiMarkup.match(/type="checkbox"/g) || []).length, 2)
