@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { readFileSync } from 'node:fs'
 import { createNetworkLog } from '../../src/browser/runtime/network.js'
 import { NetworkPanel, formatRequestEntry } from '../../src/browser/shell/network-panel.js'
 
@@ -108,7 +109,13 @@ test('NetworkPanel renders empty state and request rows', () => {
   assert.match(markup, /res \d+ B/)
   assert.match(markup, /ok&quot;: true/)
   assert.match(markup, /pv-netrow__meta/)
+  assert.match(markup, /pv-netrow__foot/)
   assert.equal(timed.get(pending).status, 'pending')
+  const css = readFileSync(new URL('../../src/browser/shell/shell.css', import.meta.url), 'utf8')
+  assert.match(css, /--pv-muted:\s*var\(--ui-text-tertiary\)/)
+  assert.match(css, /--pv-border:\s*var\(--ui-stroke-secondary\)/)
+  assert.match(css, /\.pv-netrow__replay[\s\S]*?width:\s*auto/s)
+  assert.match(css, /\.pv-netrow__detail pre[\s\S]*?background:\s*var\(--pv-surface-2\)/s)
 })
 
 test('PreviewShell accepts network prop and renders NetworkPanel', async () => {

@@ -133,9 +133,10 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
   const groupId = 'controls:network'
   const body = [
     list.length === 0
-      ? jsx('p', { className: 'pv-network__empty', children: 'No requests yet' })
+      ? jsx('p', { className: 'pv-network__empty', children: 'No requests yet' }, 'empty')
       : jsxs('div', {
           className: 'pv-network__list',
+          key: 'list',
           children: list.map((entry) => {
             const row = formatRequestEntry(entry)
             return jsxs(
@@ -204,60 +205,65 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
                         ],
                       })
                     : null,
-                  jsxs('details', {
-                    className: 'pv-netrow__details',
+                  jsxs('div', {
+                    className: 'pv-netrow__foot',
                     children: [
-                      jsx('summary', { children: 'Details' }),
-                      jsxs('div', {
-                        className: 'pv-netrow__details-body',
+                      jsxs('details', {
+                        className: 'pv-netrow__details',
                         children: [
-                          row.requestDetails
-                            ? jsxs('div', {
-                                className: 'pv-netrow__detail',
-                                children: [
-                                  jsx('span', {
-                                    className: 'pv-netrow__binding',
-                                    children: 'Request',
-                                  }),
-                                  jsx('pre', { children: row.requestDetails }),
-                                ],
-                              })
-                            : null,
-                          row.responseDetails
-                            ? jsxs('div', {
-                                className: 'pv-netrow__detail',
-                                children: [
-                                  jsx('span', {
-                                    className: 'pv-netrow__binding',
-                                    children: 'Response',
-                                  }),
-                                  jsx('pre', { children: row.responseDetails }),
-                                ],
-                              })
-                            : null,
-                          row.errorDetails
-                            ? jsxs('div', {
-                                className: 'pv-netrow__detail',
-                                children: [
-                                  jsx('span', {
-                                    className: 'pv-netrow__binding',
-                                    children: 'Error',
-                                  }),
-                                  jsx('pre', { children: row.errorDetails }),
-                                ],
-                              })
-                            : null,
-                        ].filter(Boolean),
+                          jsx('summary', { children: 'Details' }),
+                          jsxs('div', {
+                            className: 'pv-netrow__details-body',
+                            children: [
+                              row.requestDetails
+                                ? jsxs('div', {
+                                    className: 'pv-netrow__detail',
+                                    children: [
+                                      jsx('span', {
+                                        className: 'pv-netrow__binding',
+                                        children: 'Request',
+                                      }),
+                                      jsx('pre', { children: row.requestDetails }),
+                                    ],
+                                  })
+                                : null,
+                              row.responseDetails
+                                ? jsxs('div', {
+                                    className: 'pv-netrow__detail',
+                                    children: [
+                                      jsx('span', {
+                                        className: 'pv-netrow__binding',
+                                        children: 'Response',
+                                      }),
+                                      jsx('pre', { children: row.responseDetails }),
+                                    ],
+                                  })
+                                : null,
+                              row.errorDetails
+                                ? jsxs('div', {
+                                    className: 'pv-netrow__detail',
+                                    children: [
+                                      jsx('span', {
+                                        className: 'pv-netrow__binding',
+                                        children: 'Error',
+                                      }),
+                                      jsx('pre', { children: row.errorDetails }),
+                                    ],
+                                  })
+                                : null,
+                            ].filter(Boolean),
+                          }),
+                        ],
+                      }),
+                      jsx('button', {
+                        'aria-label': 'Replay request',
+                        className: 'pv-btn-soft pv-netrow__replay',
+                        disabled: replaying.has(entry.id) || entry.status === 'pending',
+                        onClick: () => handleReplay(entry.id),
+                        type: 'button',
+                        children: 'Replay',
                       }),
                     ],
-                  }),
-                  jsx('button', {
-                    'aria-label': 'Replay request',
-                    className: 'pv-btn-soft pv-netrow__replay',
-                    disabled: replaying.has(entry.id) || entry.status === 'pending',
-                    onClick: () => handleReplay(entry.id),
-                    type: 'button',
-                    children: 'Replay',
                   }),
                 ],
               },
@@ -268,6 +274,7 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
     jsx('button', {
       'aria-label': 'Clear network log',
       className: 'pv-btn-soft pv-network__clear',
+      key: 'clear',
       onClick: () => network.clear(),
       type: 'button',
       children: 'Clear',
