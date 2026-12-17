@@ -128,3 +128,27 @@ test('CLI build writes the static preview and logs the output directory', () => 
   assert.ok(result.stdout.includes(outDir))
   assert.ok(existsSync(join(outDir, 'index.html')))
 })
+
+test('CLI build honors --out relative to the plugin root', () => {
+  const out = join('relative-out')
+  const target = join(SAMPLE_PLUGIN, out)
+  try {
+    const result = spawnSync(process.execPath, [BIN, 'build', '--out', out], {
+      cwd: SAMPLE_PLUGIN,
+      encoding: 'utf8',
+    })
+    assert.equal(result.status, 0, result.stderr)
+    assert.ok(existsSync(join(target, 'index.html')))
+  } finally {
+    rmSync(target, { recursive: true, force: true })
+  }
+})
+
+test('CLI build rejects flags from other commands', () => {
+  const result = spawnSync(process.execPath, [BIN, 'build', '--open'], {
+    cwd: SAMPLE_PLUGIN,
+    encoding: 'utf8',
+  })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /unknown option/i)
+})

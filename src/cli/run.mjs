@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { parseArgs } from './args.mjs'
 
 export const HELP = `hermes-plugin-preview
@@ -8,13 +9,20 @@ Commands:
   dev    Start the local plugin preview development server
   build  Build the plugin preview bundle
   init   Scaffold preview files in a Hermes plugin
+  doctor Validate preview configuration, files and bundling
 
 Options:
   --open               Open the preview in the default browser (dev)
   --port <n>           Port for the dev server (dev)
+  --host <host>        Host interface for the dev server (dev)
   --scenario <id>      Initial scenario (dev)
-  --verbose            Log proxy requests and dev reload details (dev)
+  --locale <id>        Initial locale query parameter (dev)
+  --state <id>         Initial state preset query parameter (dev)
+  --no-watch           Build the preview once without watching (dev)
+  --out <dir>          Output directory for the static build (build)
+  --verbose            Log proxy requests and dev reload details
   --agents             Also scaffold agent skill and editor rules (init)
+  --json               Print machine-readable doctor output (doctor)
   -h, --help           Show this help message
 `
 
@@ -24,6 +32,10 @@ async function runDev({ root, flags, stdout, stderr, processRef }) {
     root,
     port: flags.port ?? 4173,
     scenario: flags.scenario ?? 'demo',
+    host: flags.host ?? undefined,
+    locale: flags.locale ?? undefined,
+    state: flags.state ?? undefined,
+    watch: flags.watch !== false,
     open: flags.open,
     verbose: Boolean(flags.verbose),
     stdout,
@@ -42,9 +54,12 @@ async function runDev({ root, flags, stdout, stderr, processRef }) {
   processRef.on('SIGTERM', stop)
 }
 
-async function runBuild({ root, stdout }) {
+async function runBuild({ root, flags, stdout }) {
   const { buildPreview } = await import('./commands/build.mjs')
-  const result = await buildPreview({ root })
+  const result = await buildPreview({
+    root,
+    outDir: flags.out ? resolve(root, flags.out) : undefined,
+  })
   stdout.write(`[preview:build] static preview built in ${result.outDir}\n`)
 }
 

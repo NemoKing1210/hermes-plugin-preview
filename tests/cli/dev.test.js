@@ -350,3 +350,36 @@ test('dev server runs static backend runtime through the dev proxy', async () =>
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('startDevServer appends locale and state bootstrap query to the URL', async () => {
+  const { startDevServer } = await import('../../src/cli/commands/dev.mjs')
+  const fs = await import('node:fs')
+  const os = await import('node:os')
+  const path = await import('node:path')
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hermes-dev-query-'))
+  const previous = process.env.PYTHONPATH
+  process.env.PYTHONPATH = [path.resolve('src/python'), previous || '']
+    .filter(Boolean)
+    .join(path.delimiter)
+  try {
+    const server = await startDevServer({
+      root: path.resolve('examples/sample-plugin'),
+      port: 0,
+      scenario: 'demo',
+      locale: 'ru',
+      state: 'loading-app',
+      watch: false,
+      stdout: { write() {} },
+      stderr: { write() {} },
+    })
+    try {
+      assert.match(server.url, /\?locale=ru&state=loading-app$/)
+    } finally {
+      await server.close()
+    }
+  } finally {
+    if (previous === undefined) delete process.env.PYTHONPATH
+    else process.env.PYTHONPATH = previous
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})

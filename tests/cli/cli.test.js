@@ -63,3 +63,49 @@ test('CLI errors on an unknown subcommand', () => {
   assert.equal(result.status, 1)
   assert.match(result.stderr, /hermes-preview:/)
 })
+
+test('parseArgs parses new dev, build and doctor flags per command', () => {
+  assert.deepEqual(
+    parseArgs([
+      'dev',
+      '--host',
+      '0.0.0.0',
+      '--locale',
+      'ru',
+      '--state',
+      'loading-app',
+      '--no-watch',
+    ]),
+    {
+      command: 'dev',
+      flags: {
+        open: false,
+        port: null,
+        scenario: null,
+        host: '0.0.0.0',
+        locale: 'ru',
+        state: 'loading-app',
+        watch: false,
+      },
+    }
+  )
+  assert.deepEqual(parseArgs(['build', '--out', 'out']), {
+    command: 'build',
+    flags: { open: false, port: null, scenario: null, out: 'out' },
+  })
+  assert.deepEqual(parseArgs(['doctor', '--json']), {
+    command: 'doctor',
+    flags: { open: false, port: null, scenario: null, json: true },
+  })
+  assert.throws(() => parseArgs(['dev', '--out', 'x']), /unknown option.*--out/i)
+  assert.throws(() => parseArgs(['build', '--open']), /unknown option.*--open/i)
+  assert.throws(() => parseArgs(['dev', '--host']), /host/i)
+})
+
+test('CLI help lists doctor and new flags', () => {
+  const result = spawnSync(process.execPath, [BIN, '--help'], { encoding: 'utf8' })
+  assert.equal(result.status, 0)
+  for (const token of ['doctor', '--host', '--no-watch', '--out', '--json']) {
+    assert.ok(result.stdout.includes(token), `help should mention ${token}`)
+  }
+})

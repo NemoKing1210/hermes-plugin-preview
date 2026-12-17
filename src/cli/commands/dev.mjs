@@ -46,6 +46,10 @@ export async function startDevServer({
   root,
   port = 4173,
   scenario = 'demo',
+  host,
+  locale,
+  state,
+  watch = true,
   open = false,
   verbose = false,
   stdout = process.stdout,
@@ -223,7 +227,11 @@ export async function startDevServer({
     throw error
   }
 
-  const url = `http://127.0.0.1:${actualPort}`
+  const query = new URLSearchParams()
+  if (locale) query.set('locale', locale)
+  if (state) query.set('state', state)
+  const queryText = query.toString()
+  const url = `http://127.0.0.1:${actualPort}${queryText ? `?${queryText}` : ''}`
   log('')
   log(`  ${activeConfig.title} preview: ${url}`)
   log(`  Sandbox data: ${dataDir}`)
