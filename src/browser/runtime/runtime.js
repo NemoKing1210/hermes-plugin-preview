@@ -2,6 +2,7 @@ import { createStaticEngine } from '../static/engine.js'
 import { host, icons, queryClient } from '../sdk/index.js'
 import { installOpenInterception as installOpenInterceptor } from './open-interception.js'
 import { createStaticRest, createDevRest } from './rest.js'
+import { createControlStore } from './controls.js'
 import { createClipboard } from './services/clipboard.js'
 import { createMemoryStorage, createSafeStorage } from './services/storage.js'
 import { injectStyles } from './services/styles.js'
@@ -100,6 +101,26 @@ export function createRuntime({
     },
   }
 
+  const controls = createControlStore({
+    definitions: definition?.controls || [],
+    storage: safeStorage,
+    storageKey: (config && config.storageKey) || '',
+    scenario: definition?.scenarios?.[0]?.id || 'demo',
+    query: windowLike?.location?.search || '',
+    onChange: (payload) => {
+      void emit('onControlChange', payload)
+    },
+    onError: () => {},
+  })
+  services.controls = {
+    get: (id) => controls.get(id),
+    getAll: () => controls.getAll(),
+    set: (id, value) => controls.set(id, value),
+    reset: (id) => controls.reset(id),
+    subscribe: (listener) => controls.subscribe(listener),
+    atom: controls.atom,
+  }
+
   const hooks = typeof definition?.setup === 'function' ? definition.setup(services) : {}
   const hookMap = hooks && typeof hooks === 'object' ? hooks : {}
 
@@ -135,6 +156,7 @@ export function createRuntime({
   return {
     rest,
     services,
+    controls,
     emit,
     getScenario,
     resetScenario,

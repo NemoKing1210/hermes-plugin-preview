@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PreviewApiError } from '../../src/browser/static/engine.js'
+import { normalizeControls } from '../../src/browser/core/controls.js'
 import { configureSdk, host } from '../../src/browser/sdk/index.js'
 import {
   createClipboard,
@@ -656,4 +657,35 @@ test('only entry reads process.env.PREVIEW_STATIC', () => {
   const entrySource = readFileSync(new URL('../../src/browser/entry.js', import.meta.url), 'utf8')
   assert.doesNotMatch(runtimeSource, /PREVIEW_STATIC/)
   assert.match(entrySource, /process\.env\.PREVIEW_STATIC/)
+})
+
+test('runtime exposes services.controls and emits onControlChange hooks', async () => {
+  const changes = []
+  const controls = normalizeControls([
+    { id: 'loading', type: 'select', label: 'Loading', options: ['none', 'app'] },
+  ])
+  const runtime = createRuntime({
+    definition: makeDefinition({
+      controls,
+      setup: () => ({
+        onControlChange: (payload, services) => {
+          changes.push({ payload, hasControls: Boolean(services.controls) })
+        },
+      }),
+    }),
+    config: { apiBase: '/api', storageKey: 'test-preview' },
+    mode: 'dev',
+    fetchImpl: async () => response(200, 'null'),
+    windowLike: makeWindow(),
+  })
+  assert.deepEqual(runtime.services.controls.getAll(), { loading: 'none' })
+  assert.equal(runtime.services.controls.get('loading'), 'none')
+  const result = runtime.controls.set('loading', 'app')
+  assert.equal(result.ok, true)
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(changes.length, 1)
+  assert.equal(changes[0].payload.id, 'loading')
+  assert.equal(changes[0].payload.value, 'app')
+  assert.equal(changes[0].hasControls, true)
+  assert.equal(runtime.services.controls.get('loading'), 'app')
 })
