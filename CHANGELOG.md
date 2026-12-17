@@ -19,6 +19,11 @@ Semantic Versioning.
   button with a rotating chevron and `aria-expanded`, hiding its content when collapsed; collapsed
   ids persist under `<storageKey>:collapsed-groups`. Collapsing/expanding animates the body height
   smoothly with a `grid-template-rows` transition (disabled for reduced motion).
+- Tabbed side panels: the sidebar has built-in **Explorer** and **Scenarios** tabs and the Controls
+  panel has **Controls** and a dedicated **Network** tab (`features.network` toggles it). Active
+  tabs persist under `<storageKey>:panel-tabs`, and plugins can add their own tabs with
+  `definePreview({ shell: { sidebarTabs, controlsTabs } })` (validated ids/order/label/icon/
+  component, reserved built-in ids rejected, full slot context plus `tab` metadata).
 
 ## [0.4.1] - 2026-12-17
 

@@ -163,3 +163,61 @@ test('definePreview normalizes shell slots and rejects invalid entries', () => {
   )
   assert.throws(() => definePreview({ ...baseDefinition(), shell: { bogus: [] } }), /shell/i)
 })
+
+test('definePreview normalizes plugin tab definitions in shell', () => {
+  const component = () => null
+  const icon = () => null
+  const definition = definePreview({
+    ...baseDefinition(),
+    shell: {
+      sidebarTabs: [
+        { id: 'extra', label: 'Extra', component, icon, order: 20 },
+        { id: 'early', label: 'Early', component, order: 1 },
+      ],
+      controlsTabs: [{ id: 'debug', label: 'Debug', component }],
+    },
+  })
+  assert.deepEqual(
+    definition.shell.sidebarTabs.map((tab) => tab.id),
+    ['early', 'extra']
+  )
+  assert.equal(definition.shell.controlsTabs[0].id, 'debug')
+  assert.equal(definition.shell.controlsTabs[0].order, 10)
+  assert.throws(
+    () =>
+      definePreview({
+        ...baseDefinition(),
+        shell: { sidebarTabs: [{ id: 't', label: 'T' }] },
+      }),
+    /component/i
+  )
+  assert.throws(
+    () =>
+      definePreview({
+        ...baseDefinition(),
+        shell: {
+          sidebarTabs: [
+            { id: 't', label: 'T', component },
+            { id: 't', label: 'Again', component },
+          ],
+        },
+      }),
+    /duplicate/i
+  )
+  assert.throws(
+    () =>
+      definePreview({
+        ...baseDefinition(),
+        shell: { controlsTabs: [{ id: 'network', label: 'N', component }] },
+      }),
+    /reserved|built-in/i
+  )
+  assert.throws(
+    () =>
+      definePreview({
+        ...baseDefinition(),
+        shell: { sidebarTabs: [{ id: 't', label: '', component }] },
+      }),
+    /label/i
+  )
+})

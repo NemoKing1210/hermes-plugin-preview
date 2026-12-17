@@ -17,6 +17,7 @@ export const FEATURE_KEYS = Object.freeze([
   'locale',
   'scenario',
   'scenarioReset',
+  'network',
 ])
 
 export const DEFAULT_FEATURES = Object.freeze(

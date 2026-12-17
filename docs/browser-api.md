@@ -138,6 +138,42 @@ Shell slots declared with `definePreview({ shell: { toolbar, controlsBefore, con
 
 Groups in both side panels are collapsible: click a group heading (or focus it and press Enter/Space) to fold its content; the chevron rotates, `aria-expanded` reflects state and the body height animates smoothly (`grid-template-rows` transition, disabled under `prefers-reduced-motion`). Collapsed group ids persist in localStorage under `<storageKey>:collapsed-groups`.
 
+Both side panels are tabbed. Built-in tabs: sidebar **Explorer** and **Scenarios** (when
+`features.scenario` is enabled and scenarios exist); controls **Controls** and **Network** (when
+the runtime has a network log and `features.network` is enabled). The active tab per panel persists
+in localStorage under `<storageKey>:panel-tabs`.
+
+Plugins can append their own tabs through `definePreview({ shell: { sidebarTabs, controlsTabs } })`:
+
+```js
+definePreview({
+  shell: {
+    sidebarTabs: [
+      {
+        id: 'assets',
+        label: 'Assets',
+        icon: icons.Archive,
+        order: 20,
+        component: ({ controls, setLocale, services }) => jsx(AssetsPanel, { controls }),
+      },
+    ],
+    controlsTabs: [
+      {
+        id: 'debug',
+        label: 'Debug',
+        component: ({ controls, scenario }) => jsx(DebugPanel, { controls, scenario }),
+      },
+    ],
+  },
+})
+```
+
+Tab ids must be unique per panel and cannot reuse built-in ids (`explorer`, `scenarios`,
+`controls`, `network`). Entries sort by `order` (default `10`; built-in Controls/Explorer are `0`,
+Scenarios/Network are `100`). `label` may be a string or `(ctx) => string`, `icon` accepts an icon
+component or icon name, and `component` receives the same context as shell slots plus
+`tab: { id, label }`.
+
 Both side panels (Explorer and Controls) are resizable on desktop: drag the inner-edge handle
 or focus it and use ArrowLeft/ArrowRight (10 px steps); double-click resets to the configured
 default. Widths persist in shell preferences (`sidebarWidth`, `controlsWidth`) and URL query keys
@@ -178,7 +214,8 @@ skeleton pending); the returned function unregisters it. `config.json` `simulati
 installed as the first middleware (`delayMs`, `rules` with `path`, optional `method`, `delayMs`,
 `hang`, `status`/`code`/`params`/`detail`).
 
-The shell renders a collapsible Network section from `services.network` with request status,
+The shell renders a dedicated **Network** tab from `services.network` (toggle with
+`features.network` in `preview/config.json`) with request status,
 duration, body summary, error text, Clear and Replay actions.
 
 Mock SDK query helpers: `queryClient` exposes `invalidateQueries`, `setQueryData`, `getQueryData`, `removeQueries` and `clear`. `useQuery` accepts `initialData`, `staleTime`, `retry` and `retryDelay` and returns `{ data, error, isPending, isFetching, refetch }`. `useMutation({ mutationFn, onSuccess, onError, onSettled })` returns `{ mutate, mutateAsync, data, error, isPending, isSuccess, reset }`.

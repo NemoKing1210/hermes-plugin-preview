@@ -6,16 +6,84 @@ function isPlainObject(value) {
 }
 
 const SHELL_SLOT_KEYS = ['toolbar', 'controlsBefore', 'controlsAfter', 'sidebarFooter']
+const SHELL_TAB_KEYS = ['sidebarTabs', 'controlsTabs']
+const RESERVED_TAB_IDS = {
+  sidebarTabs: new Set(['explorer', 'scenarios']),
+  controlsTabs: new Set(['controls', 'network']),
+}
 
 function normalizeShellSlots(rawShell) {
   const source = isPlainObject(rawShell) ? rawShell : {}
   for (const key of Object.keys(source)) {
-    if (!SHELL_SLOT_KEYS.includes(key)) {
+    if (!SHELL_SLOT_KEYS.includes(key) && !SHELL_TAB_KEYS.includes(key)) {
       throw new Error(`Preview definition shell has unknown slot group "${key}"`)
     }
   }
   const seen = new Set()
   const out = {}
+  for (const key of SHELL_TAB_KEYS) {
+    const raw = source[key]
+    if (raw === undefined) {
+      out[key] = Object.freeze([])
+      continue
+    }
+    if (!Array.isArray(raw)) {
+      throw new Error(`Preview definition shell.${key} must be an array`)
+    }
+    const seenTabs = new Set()
+    const tabs = raw.map((entry, index) => {
+      if (!isPlainObject(entry)) {
+        throw new Error(`Preview definition shell.${key} entries must be objects`)
+      }
+      if (typeof entry.id !== 'string' || !entry.id.trim()) {
+        throw new Error(`Preview definition shell.${key} entry ${index} needs an id`)
+      }
+      const id = entry.id.trim()
+      if (RESERVED_TAB_IDS[key].has(id)) {
+        throw new Error(`Preview definition shell.${key} id "${id}" is reserved for a built-in tab`)
+      }
+      if (seenTabs.has(id)) {
+        throw new Error(`Preview definition shell.${key} has duplicate tab id "${id}"`)
+      }
+      const label = entry.label
+      if ((typeof label !== 'string' || !label.trim()) && typeof label !== 'function') {
+        throw new Error(`Preview definition shell.${key} tab "${id}" needs a label`)
+      }
+      const component = entry.component
+      const isComponent =
+        typeof component === 'function' ||
+        (component && typeof component === 'object' && '$$typeof' in component)
+      if (!isComponent) {
+        throw new Error(`Preview definition shell.${key} tab "${id}" component must be a component`)
+      }
+      if (
+        entry.icon !== undefined &&
+        typeof entry.icon !== 'string' &&
+        typeof entry.icon !== 'function' &&
+        !(entry.icon && typeof entry.icon === 'object' && '$$typeof' in entry.icon)
+      ) {
+        throw new Error(`Preview definition shell.${key} tab "${id}" icon is invalid`)
+      }
+      seenTabs.add(id)
+      const tab = {
+        id,
+        label: typeof label === 'string' ? label.trim() : label,
+        component,
+        order: Number.isFinite(Number(entry.order)) ? Number(entry.order) : 10,
+        index,
+      }
+      if (entry.icon !== undefined) tab.icon = entry.icon
+      return tab
+    })
+    tabs.sort((left, right) => left.order - right.order || left.index - right.index)
+    out[key] = Object.freeze(
+      tabs.map(({ id, label, component, order, icon }) => {
+        const tab = { id, label, component, order }
+        if (icon !== undefined) tab.icon = icon
+        return Object.freeze(tab)
+      })
+    )
+  }
   for (const key of SHELL_SLOT_KEYS) {
     const raw = source[key]
     if (raw === undefined) {

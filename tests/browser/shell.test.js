@@ -553,3 +553,136 @@ test('side panel groups are collapsible and collapsed state loads from storage',
   assert.match(css, /grid-template-rows 220ms/)
   assert.match(css, /\.pv-group__content\s*\{/)
 })
+
+test('shell renders sidebar and controls tabs with Network isolated to its own tab', async () => {
+  const { createNetworkLog } = await import('../../src/browser/runtime/network.js')
+  const network = createNetworkLog()
+  const markup = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      config: { title: 'Demo', subtitle: 'Preview', storageKey: 'demo-preview' },
+      navigation: [
+        { id: 'views', label: 'Views', items: [{ id: 'page', label: 'Page', view: 'page' }] },
+      ],
+      locales: [['en', 'English']],
+      scenarios: [{ id: 'demo', label: 'Demo' }],
+      scenario: 'demo',
+      network,
+      renderStory: () => null,
+    })
+  )
+  assert.match(markup, /aria-label="Explorer panel tabs"|aria-label="Sidebar tabs"/)
+  assert.match(markup, /id="pv-tab-sidebar-explorer"/)
+  assert.match(markup, /id="pv-tab-sidebar-scenarios"/)
+  assert.match(markup, /id="pv-tab-controls-controls"/)
+  assert.match(markup, /id="pv-tab-controls-network"/)
+  assert.match(markup, />Canvas</)
+  assert.doesNotMatch(markup, /No requests yet/)
+
+  const previousStorage = globalThis.localStorage
+  globalThis.localStorage = {
+    getItem(key) {
+      if (key.endsWith(':panel-tabs')) {
+        return JSON.stringify({ sidebar: 'scenarios', controls: 'network' })
+      }
+      return null
+    },
+    setItem() {},
+  }
+  try {
+    const active = renderToStaticMarkup(
+      createElement(PreviewShell, {
+        config: { title: 'Demo', subtitle: 'Preview', storageKey: 'demo-preview' },
+        navigation: [
+          { id: 'views', label: 'Views', items: [{ id: 'page', label: 'Page', view: 'page' }] },
+        ],
+        locales: [['en', 'English']],
+        scenarios: [{ id: 'demo', label: 'Demo' }],
+        scenario: 'demo',
+        network,
+        renderStory: () => null,
+      })
+    )
+    assert.match(active, /No requests yet/)
+    assert.doesNotMatch(active, />Canvas</)
+    assert.match(active, /Reset scenario data/)
+  } finally {
+    globalThis.localStorage = previousStorage
+  }
+})
+
+test('shell renders plugin-declared side panel tabs', async () => {
+  const previousStorage = globalThis.localStorage
+  globalThis.localStorage = {
+    getItem(key) {
+      if (key.endsWith(':panel-tabs')) {
+        return JSON.stringify({ sidebar: 'extra', controls: 'debug' })
+      }
+      return null
+    },
+    setItem() {},
+  }
+  try {
+    const markup = renderToStaticMarkup(
+      createElement(PreviewShell, {
+        config: { title: 'Demo', subtitle: 'Preview', storageKey: 'demo-preview' },
+        navigation: [
+          { id: 'views', label: 'Views', items: [{ id: 'page', label: 'Page', view: 'page' }] },
+        ],
+        locales: [['en', 'English']],
+        scenarios: [{ id: 'demo', label: 'Demo' }],
+        scenario: 'demo',
+        slotContext: { marker: 'slot' },
+        shell: {
+          sidebarTabs: [
+            {
+              id: 'extra',
+              label: 'Extra',
+              component: ({ marker }) =>
+                createElement('div', { 'data-plugin-tab': 'sidebar' }, marker),
+            },
+          ],
+          controlsTabs: [
+            {
+              id: 'debug',
+              label: 'Debug',
+              component: ({ controls }) =>
+                createElement('div', { 'data-plugin-tab': 'controls' }, String(controls?.loading)),
+            },
+          ],
+        },
+        controls: normalizeControls([{ id: 'loading', type: 'text', label: 'Loading' }]),
+        controlValues: { loading: 'app' },
+        renderStory: () => null,
+      })
+    )
+    assert.match(markup, /id="pv-tab-sidebar-extra"/)
+    assert.match(markup, /id="pv-tab-controls-debug"/)
+    assert.match(markup, /data-plugin-tab="sidebar">slot</)
+    assert.match(markup, /data-plugin-tab="controls">app</)
+  } finally {
+    globalThis.localStorage = previousStorage
+  }
+})
+
+test('network feature flag hides the Network tab', async () => {
+  const { createNetworkLog } = await import('../../src/browser/runtime/network.js')
+  const markup = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      config: {
+        title: 'Demo',
+        subtitle: 'Preview',
+        storageKey: 'demo-preview',
+        features: { network: false },
+      },
+      navigation: [
+        { id: 'views', label: 'Views', items: [{ id: 'page', label: 'Page', view: 'page' }] },
+      ],
+      locales: [['en', 'English']],
+      scenarios: [{ id: 'demo', label: 'Demo' }],
+      scenario: 'demo',
+      network: createNetworkLog(),
+      renderStory: () => null,
+    })
+  )
+  assert.doesNotMatch(markup, /id="pv-tab-controls-network"/)
+})

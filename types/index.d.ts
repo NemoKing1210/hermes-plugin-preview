@@ -290,6 +290,7 @@ export interface PreviewFeatureFlags {
   locale: boolean
   scenario: boolean
   scenarioReset: boolean
+  network: boolean
 }
 
 export interface PreviewThemeAccent {
@@ -510,11 +511,30 @@ export interface PreviewSlotContext extends PreviewNavigationContext {
   setLocale(locale: string): void
 }
 
+export interface PreviewPanelTab {
+  id: string
+  label: string | ((ctx: PreviewSlotContext) => string)
+  component: ComponentType<PreviewSlotContext & { tab: { id: string; label: string } }>
+  icon?: PreviewIcon | string
+  order?: number
+}
+
 export interface PreviewShellSlots {
   toolbar: readonly PreviewSlotEntry[]
   controlsBefore: readonly PreviewSlotEntry[]
   controlsAfter: readonly PreviewSlotEntry[]
   sidebarFooter: readonly PreviewSlotEntry[]
+  sidebarTabs: readonly PreviewPanelTab[]
+  controlsTabs: readonly PreviewPanelTab[]
+}
+
+export interface PreviewShellInput {
+  toolbar?: readonly PreviewSlotEntry[]
+  controlsBefore?: readonly PreviewSlotEntry[]
+  controlsAfter?: readonly PreviewSlotEntry[]
+  sidebarFooter?: readonly PreviewSlotEntry[]
+  sidebarTabs?: readonly PreviewPanelTab[]
+  controlsTabs?: readonly PreviewPanelTab[]
 }
 
 export interface PreviewDefinitionInput {
@@ -529,7 +549,7 @@ export interface PreviewDefinitionInput {
   staticBackend?: StaticBackendDefinition<unknown> | null
   controls?: readonly PreviewControl[]
   states?: readonly PreviewState[]
-  shell?: Partial<Record<keyof PreviewShellSlots, readonly PreviewSlotEntry[]>>
+  shell?: PreviewShellInput
 }
 
 export interface PreviewDefinition extends PreviewDefinitionInput {

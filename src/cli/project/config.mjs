@@ -199,6 +199,7 @@ const FEATURE_KEYS = [
   'locale',
   'scenario',
   'scenarioReset',
+  'network',
 ]
 const DEFAULT_KEYS = [
   'theme',

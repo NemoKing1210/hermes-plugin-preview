@@ -203,6 +203,9 @@
         },
         "scenarioReset": {
           "type": "boolean"
+        },
+        "network": {
+          "type": "boolean"
         }
       }
     },
