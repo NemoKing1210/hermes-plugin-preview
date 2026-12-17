@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 import { useMediaQuery } from '../core/hooks.js'
 import { ControlsPanel } from './control-fields.js'
+import { normalizeShellConfig, resolveAccents, resolveThemeTokens } from './shell-config.js'
 import { NetworkPanel } from './network-panel.js'
 import { host, icons, useValue } from '../sdk/index.js'
 import { $locale, $toasts } from '../core/state.js'
@@ -69,10 +70,10 @@ export function resolveNavigationIcon(icon) {
   return icon || null
 }
 
-function loadInitialPrefs(storageKey, navigation, locales) {
+function loadInitialPrefs(storageKey, navigation, locales, basePrefs = DEFAULT_PREFS) {
   const stored = migrateStoredPrefs(readStoredPrefs(storageKey))
   const query = prefsFromQuery(typeof window !== 'undefined' ? window.location.search : '')
-  const merged = normalizePrefs({ ...stored, ...query })
+  const merged = normalizePrefs({ ...stored, ...query }, basePrefs)
   if (locales.length && !locales.some(([id]) => id === merged.locale)) merged.locale = locales[0][0]
   const items = navigation.flatMap((group) => group.items || [])
   if (items.length && !items.some((item) => itemMatches(item, merged.view, merged.section))) {
@@ -118,7 +119,22 @@ export function PreviewShell({
   queryExtra = '',
   network = null,
 }) {
-  const [prefs, setPrefs] = useState(() => loadInitialPrefs(config.storageKey, navigation, locales))
+  const shellConfigRef = useRef(null)
+  if (!shellConfigRef.current) shellConfigRef.current = normalizeShellConfig(config)
+  const shellConfig = shellConfigRef.current
+  const accents = resolveAccents(shellConfig.theme.accents)
+  const widthPresets = shellConfig.viewports.widths
+  const heightOptions = shellConfig.viewports.heights.map((preset) => ({
+    value: preset.value,
+    label: preset.label,
+  }))
+  const basePrefs = {
+    ...normalizePrefs(shellConfig.defaults, { ...DEFAULT_PREFS, accents }),
+    accents,
+  }
+  const [prefs, setPrefs] = useState(() =>
+    loadInitialPrefs(config.storageKey, navigation, locales, basePrefs)
+  )
   const [controlErrors, setControlErrors] = useState({})
   const [zen, setZen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
@@ -138,7 +154,7 @@ export function PreviewShell({
   const toasts = useValue($toasts)
 
   const setPref = (patch) => {
-    setPrefs((current) => normalizePrefs({ ...current, ...patch }))
+    setPrefs((current) => normalizePrefs({ ...current, ...patch }, basePrefs))
   }
 
   const handleControlChange = (id, value) => {
@@ -174,7 +190,7 @@ export function PreviewShell({
     } catch {
       // localStorage may be unavailable; the sandbox still works
     }
-    const baseQuery = queryFromPrefs(prefs)
+    const baseQuery = queryFromPrefs(prefs, basePrefs)
     const extra = String(queryExtra || '').replace(/^\?/, '')
     const query = baseQuery
       ? extra
@@ -191,11 +207,14 @@ export function PreviewShell({
   useEffect(() => {
     if (!routeRequest || !routeRequest.view) return
     setPrefs((current) =>
-      normalizePrefs({
-        ...current,
-        view: routeRequest.view,
-        section: routeRequest.section || 'general',
-      })
+      normalizePrefs(
+        {
+          ...current,
+          view: routeRequest.view,
+          section: routeRequest.section || 'general',
+        },
+        basePrefs
+      )
     )
   }, [routeRequest])
 
@@ -206,8 +225,8 @@ export function PreviewShell({
 
   useEffect(() => {
     const root = document.documentElement
-    const accent = accentById(prefs.accent)
-    const color = accentColorFor(accent.id, resolvedTheme)
+    const accent = accentById(prefs.accent, accents)
+    const color = accentColorFor(accent.id, resolvedTheme, accents)
     root.dataset.accent = accent.id
     root.style.setProperty('--theme-primary', color)
     root.style.setProperty('--theme-midground', color)
@@ -215,6 +234,8 @@ export function PreviewShell({
     root.style.setProperty('--theme-secondary', `color-mix(in srgb, ${color} 16%, transparent)`)
     root.style.setProperty('--theme-accent-soft', `color-mix(in srgb, ${color} 12%, transparent)`)
     root.style.setProperty('--theme-bubble-seed', `color-mix(in srgb, ${color} 14%, transparent)`)
+    const tokens = resolveThemeTokens(shellConfig.theme, resolvedTheme)
+    for (const [name, value] of Object.entries(tokens)) root.style.setProperty(name, value)
   }, [prefs.accent, resolvedTheme])
 
   useEffect(() => {
@@ -275,32 +296,41 @@ export function PreviewShell({
 
   const selectStory = (item) => {
     setPrefs((current) =>
-      normalizePrefs({
-        ...current,
-        view: item.view,
-        section: item.section || 'general',
-        ...(mobile ? { sidebar: false } : {}),
-      })
+      normalizePrefs(
+        {
+          ...current,
+          view: item.view,
+          section: item.section || 'general',
+          ...(mobile ? { sidebar: false } : {}),
+        },
+        basePrefs
+      )
     )
   }
 
   const toggleSidebar = () => {
     setPrefs((current) =>
-      normalizePrefs({
-        ...current,
-        sidebar: !current.sidebar,
-        ...(mobile && !current.sidebar ? { controls: false } : {}),
-      })
+      normalizePrefs(
+        {
+          ...current,
+          sidebar: !current.sidebar,
+          ...(mobile && !current.sidebar ? { controls: false } : {}),
+        },
+        basePrefs
+      )
     )
   }
 
   const toggleControls = () => {
     setPrefs((current) =>
-      normalizePrefs({
-        ...current,
-        controls: !current.controls,
-        ...(mobile && !current.controls ? { sidebar: false } : {}),
-      })
+      normalizePrefs(
+        {
+          ...current,
+          controls: !current.controls,
+          ...(mobile && !current.controls ? { sidebar: false } : {}),
+        },
+        basePrefs
+      )
     )
   }
 
@@ -315,14 +345,17 @@ export function PreviewShell({
 
   const resetPrefs = () => {
     setPrefs((current) =>
-      normalizePrefs({
-        ...DEFAULT_PREFS,
-        locale: current.locale,
-        view: current.view,
-        section: current.section,
-        sidebar: mobile ? current.sidebar : DEFAULT_PREFS.sidebar,
-        controls: mobile ? current.controls : DEFAULT_PREFS.controls,
-      })
+      normalizePrefs(
+        {
+          ...basePrefs,
+          locale: current.locale,
+          view: current.view,
+          section: current.section,
+          sidebar: mobile ? current.sidebar : basePrefs.sidebar,
+          controls: mobile ? current.controls : basePrefs.controls,
+        },
+        basePrefs
+      )
     )
   }
 
@@ -417,7 +450,7 @@ export function PreviewShell({
             : kind === 'left' || kind === 'right'
               ? { width: movedSize.width }
               : { height: movedSize.height, width: movedSize.width }
-        setPrefs((current) => normalizePrefs({ ...current, ...patch }))
+        setPrefs((current) => normalizePrefs({ ...current, ...patch }, basePrefs))
       }
       cleanup()
       setResizing(false)
@@ -478,7 +511,9 @@ export function PreviewShell({
         setZen(false)
         event.preventDefault()
       } else if (mobile && (prefs.sidebar || prefs.controls)) {
-        setPrefs((current) => normalizePrefs({ ...current, sidebar: false, controls: false }))
+        setPrefs((current) =>
+          normalizePrefs({ ...current, sidebar: false, controls: false }, basePrefs)
+        )
         event.preventDefault()
       }
       return
@@ -507,10 +542,10 @@ export function PreviewShell({
       toggleTheme()
       handle()
     } else if (key === '[') {
-      setPref({ width: nextWidthPreset(prefs.width, -1) })
+      setPref({ width: nextWidthPreset(prefs.width, -1, widthPresets) })
       handle()
     } else if (key === ']') {
-      setPref({ width: nextWidthPreset(prefs.width, 1) })
+      setPref({ width: nextWidthPreset(prefs.width, 1, widthPresets) })
       handle()
     } else if (key === '-' || key === '_') {
       adjustWidth(-WIDTH_STEP)
@@ -690,16 +725,18 @@ export function PreviewShell({
                         )
                       ),
                     }),
-                    jsxs('button', {
-                      className: 'pv-btn-soft pv-sidebar__reset',
-                      disabled: scenarioBusy,
-                      onClick: onResetScenario,
-                      type: 'button',
-                      children: [
-                        jsx(icons.RotateCcw, { size: 13 }),
-                        jsx('span', { children: 'Reset scenario data' }),
-                      ],
-                    }),
+                    shellConfig.features.scenarioReset
+                      ? jsxs('button', {
+                          className: 'pv-btn-soft pv-sidebar__reset',
+                          disabled: scenarioBusy,
+                          onClick: onResetScenario,
+                          type: 'button',
+                          children: [
+                            jsx(icons.RotateCcw, { size: 13 }),
+                            jsx('span', { children: 'Reset scenario data' }),
+                          ],
+                        })
+                      : null,
                   ],
                 })
               : null,
@@ -786,7 +823,7 @@ export function PreviewShell({
             }),
             jsx('div', {
               className: 'pv-toolgroup pv-preset-icons',
-              children: WIDTH_PRESETS.map((preset) =>
+              children: widthPresets.map((preset) =>
                 jsx(
                   IconButton,
                   {
@@ -865,16 +902,19 @@ export function PreviewShell({
                 jsxs('div', {
                   className: 'pv-field',
                   children: [
-                    jsxs('div', {
-                      className: 'pv-field__head',
-                      children: [
-                        jsx('span', { className: 'pv-field__label', children: 'Width' }),
-                        jsx('span', {
-                          className: 'pv-field__value',
-                          children: prefs.width === 'full' ? 'Fit canvas' : `${logicalWidth} px`,
-                        }),
-                      ],
-                    }),
+                    shellConfig.features.canvasWidth
+                      ? jsxs('div', {
+                          className: 'pv-field__head',
+                          children: [
+                            jsx('span', { className: 'pv-field__label', children: 'Width' }),
+                            jsx('span', {
+                              className: 'pv-field__value',
+                              children:
+                                prefs.width === 'full' ? 'Fit canvas' : `${logicalWidth} px`,
+                            }),
+                          ],
+                        })
+                      : null,
                     jsxs('div', {
                       className: 'pv-row',
                       children: [
@@ -904,7 +944,7 @@ export function PreviewShell({
                     }),
                     jsx('div', {
                       className: 'pv-preset-grid',
-                      children: WIDTH_PRESETS.map((preset) => {
+                      children: widthPresets.map((preset) => {
                         const PresetIcon = presetIcon(preset)
                         return jsxs(
                           'button',
@@ -937,16 +977,19 @@ export function PreviewShell({
                 jsxs('div', {
                   className: 'pv-field',
                   children: [
-                    jsxs('div', {
-                      className: 'pv-field__head',
-                      children: [
-                        jsx('span', { className: 'pv-field__label', children: 'Height' }),
-                        jsx('span', {
-                          className: 'pv-field__value',
-                          children: prefs.height === 'fit' ? 'Fit canvas' : `${logicalHeight} px`,
-                        }),
-                      ],
-                    }),
+                    shellConfig.features.canvasHeight
+                      ? jsxs('div', {
+                          className: 'pv-field__head',
+                          children: [
+                            jsx('span', { className: 'pv-field__label', children: 'Height' }),
+                            jsx('span', {
+                              className: 'pv-field__value',
+                              children:
+                                prefs.height === 'fit' ? 'Fit canvas' : `${logicalHeight} px`,
+                            }),
+                          ],
+                        })
+                      : null,
                     jsx(NumberInput, {
                       ariaLabel: 'Height in pixels',
                       max: HEIGHT_MAX,
@@ -959,7 +1002,7 @@ export function PreviewShell({
                       compact: true,
                       label: 'Height presets',
                       onChange: (value) => setPref({ height: value }),
-                      options: HEIGHT_OPTIONS,
+                      options: heightOptions,
                       value: prefs.height,
                     }),
                   ],
@@ -967,16 +1010,18 @@ export function PreviewShell({
                 jsxs('div', {
                   className: 'pv-field',
                   children: [
-                    jsxs('div', {
-                      className: 'pv-field__head',
-                      children: [
-                        jsx('span', { className: 'pv-field__label', children: 'Zoom' }),
-                        jsx('span', {
-                          className: 'pv-field__value',
-                          children: zoomLabel(prefs.zoom),
-                        }),
-                      ],
-                    }),
+                    shellConfig.features.zoom
+                      ? jsxs('div', {
+                          className: 'pv-field__head',
+                          children: [
+                            jsx('span', { className: 'pv-field__label', children: 'Zoom' }),
+                            jsx('span', {
+                              className: 'pv-field__value',
+                              children: zoomLabel(prefs.zoom),
+                            }),
+                          ],
+                        })
+                      : null,
                     jsxs('div', {
                       className: 'pv-row',
                       children: [
@@ -1017,99 +1062,109 @@ export function PreviewShell({
                     }),
                   ],
                 }),
-                jsxs('div', {
-                  className: 'pv-field',
-                  children: [
-                    jsx('span', { className: 'pv-field__label', children: 'Background' }),
-                    jsx(Segmented, {
-                      label: 'Canvas background',
-                      onChange: (value) => setPref({ background: value }),
-                      options: BACKGROUND_OPTIONS,
-                      value: prefs.background,
-                    }),
-                  ],
-                }),
-                jsxs('div', {
-                  className: 'pv-toggle-row',
-                  children: [
-                    jsxs('span', {
-                      className: 'pv-toggle-row__label',
+                shellConfig.features.background
+                  ? jsxs('div', {
+                      className: 'pv-field',
                       children: [
-                        jsx('span', { children: 'Window frame' }),
-                        jsx('span', {
-                          className: 'pv-toggle-row__hint',
-                          children: 'Border, radius and shadow',
+                        jsx('span', { className: 'pv-field__label', children: 'Background' }),
+                        jsx(Segmented, {
+                          label: 'Canvas background',
+                          onChange: (value) => setPref({ background: value }),
+                          options: BACKGROUND_OPTIONS,
+                          value: prefs.background,
+                        }),
+                      ],
+                    })
+                  : null,
+                shellConfig.features.frame
+                  ? jsxs('div', {
+                      className: 'pv-toggle-row',
+                      children: [
+                        jsxs('span', {
+                          className: 'pv-toggle-row__label',
+                          children: [
+                            jsx('span', { children: 'Window frame' }),
+                            jsx('span', {
+                              className: 'pv-toggle-row__hint',
+                              children: 'Border, radius and shadow',
+                            }),
+                          ],
+                        }),
+                        jsx(Toggle, {
+                          checked: prefs.frame,
+                          label: 'Window frame',
+                          onChange: (checked) => setPref({ frame: checked }),
+                        }),
+                      ],
+                    })
+                  : null,
+              ],
+            }),
+            shellConfig.features.appearance
+              ? jsxs('section', {
+                  className: 'pv-group',
+                  children: [
+                    jsx('h3', { className: 'pv-group__title', children: 'Appearance' }),
+                    jsxs('div', {
+                      className: 'pv-field',
+                      children: [
+                        jsx('span', { className: 'pv-field__label', children: 'Color mode' }),
+                        jsx(ThemePreviewPicker, {
+                          onChange: (value) => setPref({ theme: value }),
+                          value: prefs.theme,
                         }),
                       ],
                     }),
-                    jsx(Toggle, {
-                      checked: prefs.frame,
-                      label: 'Window frame',
-                      onChange: (checked) => setPref({ frame: checked }),
+                    jsxs('div', {
+                      className: 'pv-field',
+                      children: [
+                        jsx('span', { className: 'pv-field__label', children: 'Accent' }),
+                        jsx(AccentSwatches, {
+                          onChange: (value) => setPref({ accent: value }),
+                          theme: resolvedTheme,
+                          value: prefs.accent,
+                        }),
+                      ],
+                    }),
+                    jsxs('div', {
+                      className: 'pv-field',
+                      children: [
+                        jsx('span', { className: 'pv-field__label', children: 'Text size' }),
+                        jsx(Segmented, {
+                          compact: true,
+                          label: 'Text size',
+                          onChange: (value) => setPref({ textSize: Number(value) }),
+                          options: TEXT_SIZE_OPTIONS,
+                          value: prefs.textSize,
+                        }),
+                      ],
                     }),
                   ],
-                }),
-              ],
-            }),
-            jsxs('section', {
-              className: 'pv-group',
-              children: [
-                jsx('h3', { className: 'pv-group__title', children: 'Appearance' }),
-                jsxs('div', {
-                  className: 'pv-field',
-                  children: [
-                    jsx('span', { className: 'pv-field__label', children: 'Color mode' }),
-                    jsx(ThemePreviewPicker, {
-                      onChange: (value) => setPref({ theme: value }),
-                      value: prefs.theme,
-                    }),
-                  ],
-                }),
-                jsxs('div', {
-                  className: 'pv-field',
-                  children: [
-                    jsx('span', { className: 'pv-field__label', children: 'Accent' }),
-                    jsx(AccentSwatches, {
-                      onChange: (value) => setPref({ accent: value }),
-                      theme: resolvedTheme,
-                      value: prefs.accent,
-                    }),
-                  ],
-                }),
-                jsxs('div', {
-                  className: 'pv-field',
-                  children: [
-                    jsx('span', { className: 'pv-field__label', children: 'Text size' }),
-                    jsx(Segmented, {
-                      compact: true,
-                      label: 'Text size',
-                      onChange: (value) => setPref({ textSize: Number(value) }),
-                      options: TEXT_SIZE_OPTIONS,
-                      value: prefs.textSize,
-                    }),
-                  ],
-                }),
-              ],
-            }),
+                })
+              : null,
             jsxs('section', {
               className: 'pv-group',
               children: [
                 jsx('h3', { className: 'pv-group__title', children: 'Content' }),
-                jsx(SelectControl, {
-                  label: 'Locale',
-                  onChange: (value) => setPref({ locale: value }),
-                  options: localeOptions,
-                  value: prefs.locale,
-                }),
-                jsx(SelectControl, {
-                  disabled: scenarioBusy,
-                  label: 'Scenario',
-                  onChange: (value) => {
-                    if (value !== scenario) onScenarioChange?.(value)
-                  },
-                  options: scenarioOptions,
-                  value: scenario,
-                }),
+                shellConfig.features.locale
+                  ? jsx(SelectControl, {
+                      label: 'Locale',
+                      onChange: (value) => setPref({ locale: value }),
+                      options: localeOptions,
+                      value: prefs.locale,
+                    })
+                  : null,
+                shellConfig.features.scenario
+                  ? jsx(SelectControl, {
+                      disabled: scenarioBusy,
+                      label: 'Scenario',
+                      onChange: (value) => {
+                        if (value !== scenario) onScenarioChange?.(value)
+                      },
+                      options: scenarioOptions,
+                      value: scenario,
+                    })
+                  : null,
               ],
             }),
             states.length
@@ -1278,7 +1333,7 @@ export function PreviewShell({
             className: `pv-drawer-backdrop${drawerOpen ? ' is-open' : ''}`,
             onClick: () =>
               setPrefs((current) =>
-                normalizePrefs({ ...current, sidebar: false, controls: false })
+                normalizePrefs({ ...current, sidebar: false, controls: false }, basePrefs)
               ),
             tabIndex: drawerOpen ? 0 : -1,
             type: 'button',

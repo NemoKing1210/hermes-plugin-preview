@@ -238,3 +238,24 @@ test('query helpers round-trip shareable preferences', () => {
   assert.match(query, /(^|&)textSize=125/)
   assert.deepEqual(normalizePrefs({ ...DEFAULT_PREFS, ...prefsFromQuery(query) }), custom)
 })
+
+test('custom accents and viewport presets flow through preference helpers', async () => {
+  const { accentById, accentColorFor, normalizePrefs, nextWidthPreset } =
+    await import('../../src/browser/shell/preferences.js')
+  const accents = [
+    ...ACCENTS,
+    { id: 'brand', label: 'Brand', color: '#123456', light: '#123456', dark: '#abcdef' },
+  ]
+  assert.equal(accentById('brand', accents).label, 'Brand')
+  assert.equal(accentColorFor('brand', 'dark', accents), '#abcdef')
+  assert.equal(
+    normalizePrefs({ accent: 'brand' }, { ...DEFAULT_PREFS, accent: 'blue', accents }).accent,
+    'brand'
+  )
+  const presets = [
+    { id: 'phone', label: 'Phone', value: 390 },
+    { id: 'desk', label: 'Desk', value: 1280 },
+  ]
+  assert.equal(nextWidthPreset('full', -1, presets), 1280)
+  assert.equal(nextWidthPreset(390, 1, presets), 1280)
+})

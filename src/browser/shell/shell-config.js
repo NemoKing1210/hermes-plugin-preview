@@ -116,13 +116,13 @@ export function resolveViewportPresets(viewports) {
   }
 }
 
-function normalizeDefaults(raw) {
+function normalizeDefaults(raw, customAccents = []) {
   const source = isPlainObject(raw) ? raw : {}
   const filtered = {}
   for (const key of Object.keys(DEFAULT_PREFS)) {
     if (Object.prototype.hasOwnProperty.call(source, key)) filtered[key] = source[key]
   }
-  return normalizePrefs(filtered, DEFAULT_PREFS)
+  return normalizePrefs(filtered, { ...DEFAULT_PREFS, accents: resolveAccents(customAccents) })
 }
 
 export function normalizeShellConfig(raw = {}) {
@@ -133,13 +133,14 @@ export function normalizeShellConfig(raw = {}) {
     features[key] = typeof rawFeatures[key] === 'boolean' ? rawFeatures[key] : true
   }
   const rawTheme = isPlainObject(source.theme) ? source.theme : {}
+  const accents = normalizeAccentList(rawTheme.accents)
   const theme = {
     light: normalizeTokenMap(rawTheme.light),
     dark: normalizeTokenMap(rawTheme.dark),
-    accents: normalizeAccentList(rawTheme.accents),
+    accents,
   }
   return {
-    defaults: normalizeDefaults(source.defaults),
+    defaults: normalizeDefaults(source.defaults, accents),
     features,
     theme,
     viewports: resolveViewportPresets(source.viewports),

@@ -119,19 +119,21 @@ export function applyDragResize(kind, start, delta, maxWidth = WIDTH_MAX) {
   }
 }
 
-export function normalizeAccent(value, fallback = DEFAULT_PREFS.accent) {
+export function normalizeAccent(value, fallback = DEFAULT_PREFS.accent, accents = ACCENTS) {
   if (typeof value !== 'string') return fallback
   const id = value.trim().toLowerCase()
-  return ACCENTS.some((accent) => accent.id === id) ? id : fallback
+  const list = Array.isArray(accents) && accents.length ? accents : ACCENTS
+  return list.some((accent) => accent.id === id) ? id : fallback
 }
 
-export function accentById(id) {
-  const normalized = normalizeAccent(id, ACCENTS[0].id)
-  return ACCENTS.find((accent) => accent.id === normalized) || ACCENTS[0]
+export function accentById(id, accents = ACCENTS) {
+  const list = Array.isArray(accents) && accents.length ? accents : ACCENTS
+  const normalized = normalizeAccent(id, list[0].id, list)
+  return list.find((accent) => accent.id === normalized) || list[0]
 }
 
-export function accentColorFor(id, theme = 'light') {
-  const accent = accentById(id)
+export function accentColorFor(id, theme = 'light', accents = ACCENTS) {
+  const accent = accentById(id, accents)
   return theme === 'dark' ? accent.dark : accent.light
 }
 
@@ -181,9 +183,10 @@ export function migrateStoredPrefs(raw) {
 export function normalizePrefs(raw = {}, base = DEFAULT_PREFS) {
   const source = raw && typeof raw === 'object' ? raw : {}
   const background = source.background ?? source.bg
+  const accents = Array.isArray(base.accents) && base.accents.length ? base.accents : ACCENTS
   return {
     theme: THEMES.includes(source.theme) ? source.theme : base.theme,
-    accent: normalizeAccent(source.accent, base.accent),
+    accent: normalizeAccent(source.accent, base.accent, accents),
     textSize: normalizeTextSize(source.textSize, base.textSize),
     width: normalizeWidth(source.width, base.width),
     height: normalizeHeight(source.height, base.height),
@@ -283,8 +286,9 @@ export function queryFromPrefs(prefs, base = DEFAULT_PREFS) {
   return query ? `?${query}` : ''
 }
 
-export function nextWidthPreset(current, direction) {
-  const values = WIDTH_PRESETS.map((preset) => preset.value)
+export function nextWidthPreset(current, direction, presets = WIDTH_PRESETS) {
+  const list = Array.isArray(presets) && presets.length ? presets : WIDTH_PRESETS
+  const values = list.map((preset) => preset.value)
   const numeric = current === 'full' ? Infinity : Number(current)
   if (direction > 0) {
     for (const value of values) {
@@ -292,12 +296,15 @@ export function nextWidthPreset(current, direction) {
     }
     return 'full'
   }
-  if (current === 'full') return 1280
+  if (current === 'full') {
+    const numbers = values.filter((value) => typeof value === 'number')
+    return numbers.length ? numbers[numbers.length - 1] : 1280
+  }
   const numbers = values.filter((value) => typeof value === 'number')
   for (let index = numbers.length - 1; index >= 0; index -= 1) {
     if (numbers[index] < numeric) return numbers[index]
   }
-  return numbers[0]
+  return numbers[0] || 1280
 }
 
 export function stepZoom(current, direction) {

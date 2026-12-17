@@ -194,7 +194,7 @@ test('range sliders use the custom Slider control with a styled track and thumb'
 test('accent and text size preferences apply Hermes theme tokens and root font size', () => {
   const shell = shellJs()
   assert.match(shell, /root\.dataset\.accent = accent\.id/)
-  assert.match(shell, /const color = accentColorFor\(accent\.id, resolvedTheme\)/)
+  assert.match(shell, /const color = accentColorFor\(accent\.id, resolvedTheme, accents\)/)
   assert.match(shell, /root\.style\.setProperty\('--theme-midground', color\)/)
   assert.match(shell, /root\.style\.setProperty\('--theme-primary', color\)/)
   assert.match(shell, /jsx\(AccentSwatches, \{\s*onChange:.*\n\s*theme: resolvedTheme,/)
@@ -264,4 +264,42 @@ test('shell syncs route requests into preferences and merges extra control query
   assert.match(shell, /setPrefs\(\(current\) => normalizePrefs\(\{[\s\S]*?view: routeRequest\.view/)
   assert.match(shell, /const extra = String\(queryExtra/)
   assert.match(shell, /`\$\{baseQuery\}&\$\{extra\}`/)
+})
+
+test('shell applies configured defaults and feature flags', () => {
+  const markup = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      config: {
+        title: 'Demo',
+        subtitle: 'Preview',
+        storageKey: 'demo-preview',
+        defaults: { width: 720 },
+        features: { zoom: false, appearance: false },
+      },
+      navigation: [
+        { id: 'views', label: 'Views', items: [{ id: 'page', label: 'Page', view: 'page' }] },
+      ],
+      locales: [['en', 'English']],
+      scenarios: [{ id: 'demo', label: 'Demo' }],
+      scenario: 'demo',
+      renderStory: () => null,
+    })
+  )
+  assert.match(markup, />Width</)
+  assert.doesNotMatch(markup, />Zoom</)
+  assert.doesNotMatch(markup, />Appearance</)
+})
+
+test('shell reads shell config for defaults, features, theme and viewports', () => {
+  const shell = shellJs()
+  assert.match(shell, /normalizeShellConfig\(config\)/)
+  assert.match(shell, /normalizePrefs\([^)]*basePrefs/)
+  assert.match(shell, /queryFromPrefs\(prefs, basePrefs\)/)
+  assert.match(shell, /resolveThemeTokens\(shellConfig\.theme, resolvedTheme\)/)
+  assert.match(shell, /features\.canvasWidth/)
+  assert.match(shell, /features\.zoom/)
+  assert.match(shell, /features\.appearance/)
+  assert.match(shell, /features\.locale/)
+  assert.match(shell, /features\.scenario/)
+  assert.match(shell, /features\.scenarioReset/)
 })
