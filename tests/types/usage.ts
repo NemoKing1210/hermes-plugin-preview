@@ -138,7 +138,7 @@ const definition = definePreview({
         void payload.id
       },
       onStateChange(payload) {
-        void payload.state.id
+        void payload.state?.id
       },
     }
   },
