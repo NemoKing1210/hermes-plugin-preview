@@ -19,7 +19,7 @@ test('theme tokens replicate Hermes nous light and dark tokens', () => {
   assert.match(light, /--ui-stroke-secondary:\s*color-mix\(/)
   assert.match(light, /--ui-surface-background:\s*var\(--ui-bg-editor\)/)
   assert.match(light, /--ui-sidebar-surface-background:\s*var\(--ui-bg-sidebar\)/)
-  assert.match(light, /--radius-scalar:\s*0\.2/)
+  assert.match(light, /--radius-scalar:\s*0\.6/)
   assert.match(light, /--ui-bg-elevated/)
 
   assert.match(light, /--theme-foreground:\s*#1f2328/)
