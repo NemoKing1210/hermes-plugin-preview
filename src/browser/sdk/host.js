@@ -1,3 +1,4 @@
+import { atom } from '../core/state.js'
 import { $route, pushToast } from '../core/state.js'
 
 // -- host -------------------------------------------------------------------
@@ -8,7 +9,7 @@ export function pluginSettingsHref(pluginId, page) {
   return `/settings?${params.toString()}`
 }
 
-const defaultHost = {
+const defaultImplementations = {
   notify({ kind, message } = {}) {
     pushToast(kind, message)
   },
@@ -39,16 +40,52 @@ const defaultHost = {
   },
 }
 
-export const host = { ...defaultHost }
+let overrides = {}
+let hostSeq = 0
+const hostLogAtom = atom([])
 
-export function resetHost(overrides = {}) {
-  for (const key of Object.keys(host)) {
-    if (!Object.prototype.hasOwnProperty.call(defaultHost, key)) delete host[key]
-  }
-  Object.assign(host, defaultHost)
-  if (overrides && typeof overrides === 'object') {
-    for (const [key, value] of Object.entries(overrides)) {
-      if (value !== undefined) host[key] = value
+export const hostLog = {
+  atom: hostLogAtom,
+  list: () => hostLogAtom.get(),
+  clear: () => hostLogAtom.set([]),
+  subscribe: (listener) => hostLogAtom.subscribe(listener),
+}
+
+export function resetHostLog() {
+  hostLogAtom.set([])
+}
+
+function record(kind, args) {
+  hostSeq += 1
+  const entry = { id: `host-${hostSeq}`, kind, args, at: Date.now() }
+  const next = [...hostLogAtom.get(), entry]
+  hostLogAtom.set(next.length > 200 ? next.slice(next.length - 200) : next)
+}
+
+function invoke(kind, args) {
+  record(kind, args)
+  const impl = overrides[kind] || defaultImplementations[kind]
+  return impl(...args)
+}
+
+export const host = {
+  notify(...args) {
+    return invoke('notify', args)
+  },
+  navigate(...args) {
+    return invoke('navigate', args)
+  },
+  openExternal(...args) {
+    return invoke('openExternal', args)
+  },
+}
+
+export function resetHost(hostOverrides = {}, { clearLog = true } = {}) {
+  overrides = {}
+  if (hostOverrides && typeof hostOverrides === 'object') {
+    for (const [key, value] of Object.entries(hostOverrides)) {
+      if (value !== undefined) overrides[key] = value
     }
   }
+  if (clearLog) resetHostLog()
 }

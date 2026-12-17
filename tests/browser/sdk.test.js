@@ -273,3 +273,49 @@ test('configureSdk merges extra icons and resets them on reconfigure', () => {
   }
   assert.equal(icons.Custom, undefined)
 })
+
+test('host journal records notify, navigate and openExternal calls', async () => {
+  const { hostLog } = await import('../../src/browser/sdk/host.js')
+  configureSdk()
+  assert.deepEqual(hostLog.list(), [])
+  host.notify({ kind: 'info', message: 'Hi' })
+  host.navigate('/settings?ppage=data')
+  const opened = host.openExternal('https://x.dev')
+  assert.equal(typeof opened, 'boolean')
+  const entries = hostLog.list()
+  assert.equal(entries.length, 3)
+  assert.equal(entries[0].kind, 'notify')
+  assert.deepEqual(entries[0].args, [{ kind: 'info', message: 'Hi' }])
+  assert.equal(entries[1].kind, 'navigate')
+  assert.equal(entries[1].args[0], '/settings?ppage=data')
+  assert.equal(entries[2].kind, 'openExternal')
+  assert.equal(typeof entries[0].at, 'number')
+  let notified = 0
+  const off = hostLog.subscribe(() => {
+    notified += 1
+  })
+  hostLog.clear()
+  assert.deepEqual(hostLog.list(), [])
+  assert.ok(notified >= 1)
+  off()
+})
+
+test('host overrides are recorded and resetting clears the journal', () => {
+  let calls = 0
+  configureSdk({
+    host: {
+      notify: () => {
+        calls += 1
+        return 'notified'
+      },
+    },
+  })
+  const result = host.notify({ kind: 'info', message: 'x' })
+  assert.equal(result, 'notified')
+  assert.equal(calls, 1)
+  const list = sdk.hostLog.list()
+  assert.equal(list.length, 1)
+  configureSdk()
+  assert.equal(list.length, 1)
+  assert.deepEqual(sdk.hostLog.list(), [])
+})
