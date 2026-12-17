@@ -1854,3 +1854,112 @@ body.pv-is-resizing {
     min-width: 78px;
   }
 }
+
+.pv-plugin-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pv-plugin-controls__group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pv-control__description {
+  margin: 2px 0 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--pv-muted);
+}
+.pv-control__hint {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--pv-muted);
+}
+.pv-control__error {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--pv-danger, #d33);
+}
+.pv-control__separator {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--pv-border);
+  margin: 2px 0;
+}
+.pv-control__heading {
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--pv-muted);
+}
+.pv-control__callout {
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--pv-surface-2);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.pv-control__callout p {
+  margin: 4px 0 0;
+}
+.pv-control__checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pv-control__check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.pv-control__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pv-chip {
+  border: 1px solid var(--pv-border);
+  border-radius: 999px;
+  background: transparent;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: inherit;
+}
+.pv-chip.is-active {
+  border-color: var(--theme-primary);
+  color: var(--theme-primary);
+}
+.pv-control__numeric {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pv-control__unit {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.pv-control__textarea,
+.pv-control__select,
+.pv-control__json textarea {
+  width: 100%;
+}
+.pv-control__json {
+  display: flex;
+  flex-direction: column;
+}
+.pv-control__filename {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.pv-control__status {
+  font-size: 11px;
+  color: var(--pv-muted);
+  word-break: break-word;
+}

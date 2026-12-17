@@ -13,7 +13,8 @@ import {
   ThemePreviewPicker,
 } from '../../src/browser/shell/controls.js'
 import { LocaleFlag, flagForLocale } from '../../src/browser/shell/flags.js'
-import { resolveNavigationIcon } from '../../src/browser/shell/shell.js'
+import { resolveNavigationIcon, PreviewShell } from '../../src/browser/shell/shell.js'
+import { normalizeControls } from '../../src/browser/core/controls.js'
 
 const shellCss = () =>
   readFileSync(new URL('../../src/browser/shell/shell.css', import.meta.url), 'utf8')
@@ -211,4 +212,56 @@ test('panel headers share the canvas toolbar height token', () => {
   assert.match(css, /--pv-canvasbar-height:\s*43px/)
   assert.match(panelHead, /height:\s*var\(--pv-canvasbar-height\)/)
   assert.match(canvasbar, /min-height:\s*var\(--pv-canvasbar-height\)/)
+})
+
+test('shell renders plugin controls and state presets in the controls panel', () => {
+  const controls = normalizeControls([
+    {
+      id: 'loading',
+      type: 'select',
+      label: 'Loading target',
+      group: 'Loading states',
+      options: ['none', 'app'],
+    },
+  ])
+  const states = [
+    {
+      id: 'loading-app',
+      label: 'App loading',
+      description: 'Overview pending',
+      controls: { loading: 'app' },
+    },
+  ]
+  const markup = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      config: { title: 'Demo', subtitle: 'Preview', storageKey: 'demo-preview' },
+      navigation: [
+        { id: 'views', label: 'Views', items: [{ id: 'page', label: 'Page', view: 'page' }] },
+      ],
+      locales: [['en', 'English']],
+      scenarios: [{ id: 'demo', label: 'Demo' }],
+      scenario: 'demo',
+      controls,
+      controlValues: { loading: 'none' },
+      states,
+      activeState: null,
+      onSelectState: () => {},
+      onControlChange: () => {},
+      onResetControls: () => {},
+      renderStory: () => null,
+    })
+  )
+  assert.match(markup, />Loading states</)
+  assert.match(markup, /Loading target/)
+  assert.match(markup, />States</)
+  assert.match(markup, /App loading/)
+  assert.match(markup, /Overview pending/)
+})
+
+test('shell syncs route requests into preferences and merges extra control query', () => {
+  const shell = shellJs()
+  assert.match(shell, /routeRequest/)
+  assert.match(shell, /setPrefs\(\(current\) => normalizePrefs\(\{[\s\S]*?view: routeRequest\.view/)
+  assert.match(shell, /const extra = String\(queryExtra/)
+  assert.match(shell, /`\$\{baseQuery\}&\$\{extra\}`/)
 })

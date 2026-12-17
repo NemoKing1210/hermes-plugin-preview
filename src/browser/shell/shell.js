@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 import { useMediaQuery } from '../core/hooks.js'
+import { ControlsPanel } from './control-fields.js'
 import { host, icons, useValue } from '../sdk/index.js'
 import { $locale, $toasts } from '../core/state.js'
 import {
@@ -105,8 +106,18 @@ export function PreviewShell({
   onResetScenario,
   onLocaleChange,
   renderStory,
+  controls = [],
+  controlValues = {},
+  onControlChange,
+  onResetControls,
+  states = [],
+  activeState = null,
+  onSelectState,
+  routeRequest = null,
+  queryExtra = '',
 }) {
   const [prefs, setPrefs] = useState(() => loadInitialPrefs(config.storageKey, navigation, locales))
+  const [controlErrors, setControlErrors] = useState({})
   const [zen, setZen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [resizing, setResizing] = useState(false)
@@ -128,6 +139,24 @@ export function PreviewShell({
     setPrefs((current) => normalizePrefs({ ...current, ...patch }))
   }
 
+  const handleControlChange = (id, value) => {
+    const result = onControlChange?.(id, value)
+    if (result && result.ok === false) {
+      setControlErrors((current) => ({
+        ...current,
+        [id]: result.error || 'Invalid value',
+      }))
+    } else {
+      setControlErrors((current) => {
+        if (!current[id]) return current
+        const next = { ...current }
+        delete next[id]
+        return next
+      })
+    }
+    return result
+  }
+
   const resolvedTheme = prefs.theme === 'system' ? (systemDark ? 'dark' : 'light') : prefs.theme
 
   useEffect(() => {
@@ -143,11 +172,30 @@ export function PreviewShell({
     } catch {
       // localStorage may be unavailable; the sandbox still works
     }
-    const query = queryFromPrefs(prefs)
+    const baseQuery = queryFromPrefs(prefs)
+    const extra = String(queryExtra || '').replace(/^\?/, '')
+    const query = baseQuery
+      ? extra
+        ? `${baseQuery}&${extra}`
+        : baseQuery
+      : extra
+        ? `?${extra}`
+        : ''
     const next = `${window.location.pathname}${query}${window.location.hash}`
     const current = `${window.location.pathname}${window.location.search}${window.location.hash}`
     if (next !== current) window.history.replaceState(null, '', next)
-  }, [prefs, config.storageKey])
+  }, [prefs, config.storageKey, queryExtra])
+
+  useEffect(() => {
+    if (!routeRequest || !routeRequest.view) return
+    setPrefs((current) =>
+      normalizePrefs({
+        ...current,
+        view: routeRequest.view,
+        section: routeRequest.section || 'general',
+      })
+    )
+  }, [routeRequest])
 
   useEffect(() => {
     document.documentElement.dataset.theme = resolvedTheme
@@ -1062,6 +1110,60 @@ export function PreviewShell({
                 }),
               ],
             }),
+            states.length
+              ? jsxs('section', {
+                  className: 'pv-group',
+                  children: [
+                    jsx('h3', { className: 'pv-group__title', children: 'States' }),
+                    jsx('div', {
+                      className: 'pv-states',
+                      children: states.map((state) =>
+                        jsxs(
+                          'button',
+                          {
+                            'aria-pressed': activeState === state.id ? 'true' : 'false',
+                            className: `pv-scenario${activeState === state.id ? ' is-active' : ''}`,
+                            onClick: () => onSelectState?.(state.id),
+                            type: 'button',
+                            children: [
+                              jsxs('span', {
+                                className: 'pv-scenario__head',
+                                children: [
+                                  jsx('span', { className: 'pv-scenario__dot' }),
+                                  jsx('span', { children: state.label }),
+                                ],
+                              }),
+                              state.description
+                                ? jsx('span', {
+                                    className: 'pv-scenario__desc',
+                                    children: state.description,
+                                  })
+                                : null,
+                            ],
+                          },
+                          state.id
+                        )
+                      ),
+                    }),
+                  ],
+                })
+              : null,
+            controls.length
+              ? jsx(ControlsPanel, {
+                  controls,
+                  values: controlValues,
+                  errors: controlErrors,
+                  onChange: handleControlChange,
+                  onReset: () => {
+                    setControlErrors({})
+                    onResetControls?.()
+                  },
+                  context: {
+                    scenario,
+                    route: { view: prefs.view, section: prefs.section },
+                  },
+                })
+              : null,
             jsxs('section', {
               className: 'pv-group',
               children: [
