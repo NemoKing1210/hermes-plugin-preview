@@ -134,6 +134,10 @@ Network inspector and exposes `replay(id)`; `services.clock` simulates time and 
 `X-Preview-Now` in dev. Python adapters can read `BackendContext.clock.now()`. `preview/config.json`
 supports `simulation` (`delayMs`, `rules` with `path`/`method`/`delayMs`/`hang`/`status`/`code`).
 
+`preview/config.json` `backend.runtime: "static"` runs `preview/static-backend.js` in dev mode via
+a local Node HTTP server implementing the same contract as the Python runner. Python adapters may
+use `async def` `reset`/`handle` and the optional `hermes_preview.routing.Router`.
+
 ## `preview/backend.py` — Python adapter
 
 Must export `create_backend(context)`. `context` fields: `plugin_root`, `preview_dir`,

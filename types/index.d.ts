@@ -258,6 +258,7 @@ export interface PreviewOs {
 export interface PreviewBackendConfig {
   adapter: string
   command: string[] | null
+  runtime: 'python' | 'static'
 }
 
 export interface PreviewPreferences {

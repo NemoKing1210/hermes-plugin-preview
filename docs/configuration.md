@@ -35,6 +35,10 @@ schema at `schemas/scenarios.schema.json`.
 
 - `adapter` — Python module name loaded by the dev runner; defaults to `preview.backend`
   (`preview/backend.py`).
+- `runtime` — `"python"` (default) runs the Python adapter; `"static"` loads
+  `preview/static-backend.js` through esbuild and serves it from a local Node HTTP server with the
+  same contract (including `/__preview/clock`, prefix stripping and file-backed state under
+  `.preview-data/`), so a plugin can keep one backend implementation for dev and static builds.
 - `command` — escape hatch: a non-empty array of strings forming the argv of a custom backend
   process. The CLI appends `--data-dir <dir> --port 0 --scenario <id> --prefix <apiBase>`. The
   process must print `PORT <n>` to stdout once listening (within 15 seconds) and then serve the

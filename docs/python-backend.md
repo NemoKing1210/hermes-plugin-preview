@@ -30,13 +30,18 @@ def create_backend(context: BackendContext) -> PreviewBackend:
 | `dataset`     | `dict`         | Parsed `preview/scenarios.json`, default `{"scenarios": {}}`.                          |
 | `clock`       | `PreviewClock` | Simulated clock (`clock.now()`) controlled by `POST /__preview/clock`.                 |
 
-The returned backend implements `PreviewBackend` (subclass it or provide the same methods):
+The returned backend implements `PreviewBackend` (subclass it or provide the same methods; both
+may be `async` — the runner awaits awaitable return values):
 
 - `reset(scenario: str) -> str | None` — seed state for `scenario`. Return a canonical scenario
   id to tell the runner which scenario is active, or `None`/empty to keep the requested id.
 - `handle(method: str, path: str, query: dict[str, list[str]], body: object) -> object` — handle
   one request. `path` is relative to `prefix` with the prefix already stripped. Return a
   JSON-serializable value or a `FileResponse`; raise `PreviewError` for structured errors.
+- Optional `Router` from `hermes_preview.routing`: `router.get("/items/{id}", handler)` maps methods
+  and `{name}` path segments; handlers receive keyword args `query`, `body` and path params, and
+  `router.dispatch(method, path, query, body)` matches the `handle` signature (404 `not_found`
+  when nothing matches).
 
 ## Importable classes
 

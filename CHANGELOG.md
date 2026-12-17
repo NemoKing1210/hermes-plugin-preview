@@ -31,6 +31,10 @@ Semantic Versioning.
   `initialData`/`staleTime`/`retry`/`isFetching`, host action journal (`hostLog`), runtime event bus
   (`services.events`), file picker/download service (`services.files`), extended storage helpers
   and `createRuntime({ serviceOverrides })`.
+- Backend parity: Python `reset`/`handle` may be async, optional `hermes_preview.routing.Router`
+  helper, and `preview/config.json` `backend.runtime: "static"` to serve
+  `preview/static-backend.js` from a local Node HTTP server in dev mode with file-backed state and
+  a shared Python/JS contract test fixture.
 
 ## [0.3.0] - 2026-12-17
 

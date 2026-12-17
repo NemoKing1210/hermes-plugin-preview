@@ -61,6 +61,7 @@ export async function startDevServer({
 
   let closing = false
   let backendManager
+  let makeManager = null
   let bundleWatcher
   let devHandler
   let fileWatcher
@@ -162,7 +163,7 @@ export async function startDevServer({
 
   try {
     log('[preview] seeding sandbox data…')
-    const makeManager = () => {
+    makeManager = () => {
       const settings = {
         root: rootPath,
         dataDir,
