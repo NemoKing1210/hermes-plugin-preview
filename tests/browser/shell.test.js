@@ -686,3 +686,8 @@ test('network feature flag hides the Network tab', async () => {
   )
   assert.doesNotMatch(markup, /id="pv-tab-controls-network"/)
 })
+
+test('state presets use the same spacing as scenario buttons', () => {
+  const css = shellCss()
+  assert.match(css, /\.pv-scenarios,\s*\.pv-states\s*\{[^}]*display:\s*flex[^}]*gap:\s*4px/s)
+})

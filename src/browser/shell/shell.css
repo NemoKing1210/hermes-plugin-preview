@@ -365,7 +365,8 @@
   white-space: nowrap;
 }
 
-.pv-scenarios {
+.pv-scenarios,
+.pv-states {
   display: flex;
   flex-direction: column;
   gap: 4px;
