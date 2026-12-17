@@ -6,6 +6,8 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
 ### Added
 
 - Resizable preview side panels: drag handles on the Explorer sidebar and Controls panel inner
