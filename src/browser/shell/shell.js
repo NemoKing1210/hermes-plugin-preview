@@ -301,6 +301,7 @@ export function PreviewShell({
           ...current,
           view: item.view,
           section: item.section || 'general',
+          params: item.params || {},
           ...(mobile ? { sidebar: false } : {}),
         },
         basePrefs
@@ -1293,7 +1294,11 @@ export function PreviewShell({
                       width: logicalWidth,
                     },
                     children: renderStory
-                      ? renderStory({ view: prefs.view, section: prefs.section })
+                      ? renderStory({
+                          view: prefs.view,
+                          section: prefs.section,
+                          params: prefs.params,
+                        })
                       : null,
                   }),
                   renderHandle('left', 'Resize width', 'vertical'),

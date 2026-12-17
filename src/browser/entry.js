@@ -10,14 +10,22 @@ import { controlsToQuery, resolveStatePreset } from './core/controls.js'
 
 const STATIC_MODE = process.env.PREVIEW_STATIC === 'true'
 
-const RouteStory = memo(function RouteStory({ view, section, definition, services, runtime }) {
+const RouteStory = memo(function RouteStory({
+  view,
+  section,
+  definition,
+  services,
+  runtime,
+  params = {},
+}) {
   const controlValues = useValue(runtime.controls.atom)
   useEffect(() => {
-    void runtime.emit('onRouteChange', { view, section })
-  }, [runtime, view, section])
+    void runtime.emit('onRouteChange', { view, section, params })
+  }, [runtime, view, section, params])
   return definition.render({
     view,
     section,
+    params,
     services,
     controls: controlValues,
     setControl: (id, value) => runtime.controls.set(id, value),
@@ -210,13 +218,14 @@ function PreviewEntry({ definition, config, runtime }) {
   )
 
   const renderStory = useCallback(
-    ({ view, section }) =>
+    ({ view, section, params = {} }) =>
       jsx(RouteStory, {
         view,
         section,
         definition,
         services: runtime.services,
         runtime,
+        params,
       }),
     [definition, runtime]
   )

@@ -18,7 +18,7 @@ export function atom(initial) {
 
 export const $locale = atom('en')
 
-export const $route = atom({ view: 'page', section: 'general' })
+export const $route = atom({ view: 'page', section: 'general', params: {} })
 
 export const $toasts = atom([])
 

@@ -777,3 +777,16 @@ test('runtime exposes services.controls and emits onControlChange hooks', async 
   assert.equal(changes[0].hasControls, true)
   assert.equal(runtime.services.controls.get('loading'), 'app')
 })
+
+test('host.navigate parses section and route params', async () => {
+  const { host } = await import('../../src/browser/sdk/index.js')
+  const { $route } = await import('../../src/browser/core/state.js')
+  host.navigate('/settings?ppage=calendars&p_tab=x')
+  assert.deepEqual($route.get(), {
+    view: 'settings',
+    section: 'calendars',
+    params: { tab: 'x' },
+  })
+  host.navigate('/?p_a=1')
+  assert.deepEqual($route.get(), { view: 'page', section: 'general', params: { a: '1' } })
+})

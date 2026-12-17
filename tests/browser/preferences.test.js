@@ -259,3 +259,12 @@ test('custom accents and viewport presets flow through preference helpers', asyn
   assert.equal(nextWidthPreset('full', -1, presets), 1280)
   assert.equal(nextWidthPreset(390, 1, presets), 1280)
 })
+
+test('route params normalize and round-trip through URL prefs', async () => {
+  const { normalizeParams, normalizePrefs, prefsFromQuery, queryFromPrefs, DEFAULT_PREFS } = await import('../../src/browser/shell/preferences.js')
+  assert.deepEqual(normalizeParams({ a: 'x', b: 2, bad: { x: 1 }, empty: '' }), { a: 'x', b: '2' })
+  assert.deepEqual(normalizePrefs({ params: { a: '1' } }).params, { a: '1' })
+  assert.deepEqual(prefsFromQuery('?p_a=one&p_b=2'), { params: { a: 'one', b: '2' } })
+  assert.equal(queryFromPrefs({ ...DEFAULT_PREFS, params: { a: 'one' } }), '?p_a=one')
+  assert.equal(queryFromPrefs({ ...DEFAULT_PREFS, params: {} }), '')
+})

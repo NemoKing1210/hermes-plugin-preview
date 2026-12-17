@@ -14,12 +14,19 @@ const defaultHost = {
   },
   navigate(path) {
     const url = new URL(String(path || '/'), 'http://preview.local')
+    const params = {}
+    for (const [key, value] of url.searchParams.entries()) {
+      if (!key.startsWith('p_')) continue
+      const name = key.slice(2)
+      if (!name || !value) continue
+      params[name] = value
+    }
     if (url.pathname.startsWith('/settings')) {
       const section = url.searchParams.get('ppage') || 'account'
-      $route.set({ view: 'settings', section })
+      $route.set({ view: 'settings', section, params })
       return
     }
-    $route.set({ view: 'page', section: 'general' })
+    $route.set({ view: 'page', section: 'general', params })
   },
   openExternal(url) {
     if (!url) return false

@@ -303,3 +303,9 @@ test('shell reads shell config for defaults, features, theme and viewports', () 
   assert.match(shell, /features\.scenario/)
   assert.match(shell, /features\.scenarioReset/)
 })
+
+test('selecting a nav item applies its params and renderStory receives params', () => {
+  const shell = shellJs()
+  assert.match(shell, /params: item\.params \|\| \{\}/)
+  assert.match(shell, /renderStory\(\{\s*view: prefs\.view,\s*section: prefs\.section,\s*params: prefs\.params/)
+})

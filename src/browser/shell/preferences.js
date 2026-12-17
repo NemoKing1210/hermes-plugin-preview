@@ -34,6 +34,7 @@ export const DEFAULT_PREFS = Object.freeze({
   locale: 'en',
   view: 'page',
   section: 'general',
+  params: {},
   sidebar: true,
   controls: true,
 })
@@ -180,6 +181,19 @@ export function migrateStoredPrefs(raw) {
   return next
 }
 
+export function normalizeParams(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out = {}
+  for (const key of Object.keys(raw)) {
+    if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(key)) continue
+    const value = raw[key]
+    if (value === null || value === undefined || value === '') continue
+    if (typeof value === 'object' || typeof value === 'function') continue
+    out[key] = String(value)
+  }
+  return out
+}
+
 export function normalizePrefs(raw = {}, base = DEFAULT_PREFS) {
   const source = raw && typeof raw === 'object' ? raw : {}
   const background = source.background ?? source.bg
@@ -196,6 +210,7 @@ export function normalizePrefs(raw = {}, base = DEFAULT_PREFS) {
     locale: normalizeString(source.locale, base.locale),
     view: normalizeString(source.view, base.view),
     section: normalizeString(source.section, base.section),
+    params: normalizeParams(source.params !== undefined ? source.params : base.params),
     sidebar: normalizeBool(source.sidebar, base.sidebar),
     controls: normalizeBool(source.controls, base.controls),
   }
@@ -255,6 +270,14 @@ export function prefsFromQuery(search) {
     const value = (params.get('section') || '').trim()
     if (value) out.section = value
   }
+  const routeParams = {}
+  for (const [key, value] of params.entries()) {
+    if (!key.startsWith('p_')) continue
+    const name = key.slice(2)
+    if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(name) || !value) continue
+    routeParams[name] = value
+  }
+  if (Object.keys(routeParams).length) out.params = routeParams
   for (const key of BOOLEAN_KEYS) {
     if (!params.has(key)) continue
     const value = params.get(key)
@@ -269,6 +292,11 @@ export function queryFromPrefs(prefs, base = DEFAULT_PREFS) {
   const params = new URLSearchParams()
   if (normalized.view !== base.view) params.set('view', normalized.view)
   if (normalized.section !== base.section) params.set('section', normalized.section)
+  const baseParams = normalizeParams(base.params)
+  for (const key of Object.keys(normalized.params).sort()) {
+    if (normalized.params[key] === baseParams[key]) continue
+    params.set(`p_${key}`, normalized.params[key])
+  }
   if (normalized.locale !== base.locale) params.set('locale', normalized.locale)
   if (normalized.theme !== base.theme) params.set('theme', normalized.theme)
   if (normalized.accent !== base.accent) params.set('accent', normalized.accent)
