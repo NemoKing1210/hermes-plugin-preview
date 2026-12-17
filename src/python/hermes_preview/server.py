@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import inspect
 import json
 import sys
 import threading
@@ -14,6 +16,16 @@ from .adapter import PreviewClock
 from .errors import PreviewError
 from .loader import load_backend
 from .responses import FileResponse
+
+
+def _resolve(value: Any) -> Any:
+    if not inspect.isawaitable(value):
+        return value
+
+    async def _await() -> Any:
+        return await value
+
+    return asyncio.run(_await())
 
 
 class PreviewHandler(BaseHTTPRequestHandler):
@@ -124,7 +136,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
                     scenario = self.server.scenario
                 requested = str(scenario)
                 with self.server.state_lock:
-                    result = self.server.backend.reset(requested)
+                    result = _resolve(self.server.backend.reset(requested))
                     self.server.scenario = (
                         result if isinstance(result, str) and result else requested
                     )
@@ -147,7 +159,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
             if not rel.startswith("/"):
                 rel = "/" + rel
 
-            result = self.server.backend.handle(method, rel, query, body)
+            result = _resolve(self.server.backend.handle(method, rel, query, body))
             if isinstance(result, FileResponse):
                 content = (
                     result.content.encode("utf-8")
