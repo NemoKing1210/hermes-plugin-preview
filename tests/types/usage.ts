@@ -11,8 +11,10 @@ import {
   translate,
 } from '@nemoking/hermes-plugin-preview'
 import type {
+  PreviewControl,
   PreviewLifecycleHooks,
   PreviewServices,
+  PreviewState,
   StaticBackendContext,
   StaticBackendHandlerContext,
 } from '@nemoking/hermes-plugin-preview'
@@ -44,6 +46,29 @@ const backend = defineStaticBackend<State>({
   },
 })
 
+const controls: PreviewControl[] = [
+  {
+    id: 'loading',
+    type: 'select',
+    label: 'Loading target',
+    description: 'Request kept pending',
+    options: [
+      { value: 'none', label: 'Off' },
+      { value: 'app', label: 'App' },
+    ],
+  },
+]
+
+const states: PreviewState[] = [
+  {
+    id: 'loading-app',
+    label: 'App loading',
+    controls: { loading: 'app' },
+    route: { view: 'page', section: 'general' },
+    scenario: 'demo',
+  },
+]
+
 const definition = definePreview({
   navigation: [
     {
@@ -58,8 +83,12 @@ const definition = definePreview({
   scenarios: [{ id: 'demo', label: 'Demo' }],
   locales: DEFAULT_LOCALES,
   staticBackend: backend,
+  controls,
+  states,
   setup(services: PreviewServices): PreviewLifecycleHooks {
     services.storage.setItem('key', 'value')
+    services.controls.set('loading', 'app')
+    void services.controls.getAll().loading
     void services.rest<{ items: Array<{ id: number; name: string }> }>('/items', { method: 'GET' })
     services.host.notify({ kind: 'info', message: 'ready' })
     services.timers.setInterval(() => {}, 1000)
@@ -67,10 +96,18 @@ const definition = definePreview({
       onRouteChange(route) {
         void route.view
       },
+      onControlChange(payload) {
+        void payload.id
+      },
+      onStateChange(payload) {
+        void payload.state.id
+      },
     }
   },
-  render({ services }) {
-    return `${services.config.title}:${translate('en', 'hello')}`
+  render({ services, controls: values, setControl, resetControls }) {
+    void setControl('loading', 'app')
+    void resetControls('loading')
+    return `${services.config.title}:${translate('en', 'hello')}:${String(values.loading)}`
   },
 })
 

@@ -6,6 +6,19 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Plugin-declared preview controls (`definePreview({ controls })`) rendered in the right-hand
+  Controls panel with labels, descriptions, hints, grouping, validation errors, conditional
+  visibility and nineteen control types, including `custom` components and `json`/`file`/`action`/
+  `status`/separator/heading/callout blocks. Values are passed to `render`, exposed as
+  `services.controls` and emit `onControlChange`.
+- Control values persist under `<storageKey>:controls` (skippable with `persist: false`) and round-
+  trip through URL query keys `c_<id>`; malformed URL values fall back to defaults safely.
+- State presets (`definePreview({ states })`) rendered in a States section that apply control
+  values, route and optional scenario together; scenario switches preserve state across reload via
+  a pending state key and emit `onStateChange`.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

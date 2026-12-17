@@ -59,6 +59,12 @@ by git.
 | `hermes-preview init [--agents]`                                     | Create missing preview files (and optional agent guidance)                                                                                       |
 | `hermes-preview --help`                                              | Show usage                                                                                                                                       |
 
+`definePreview` also accepts optional `controls` (declarative controls shown in the right-hand
+Controls panel, with values passed to `render({ controls, setControl, resetControls })`, exposed as
+`services.controls` and persisted to `<storageKey>:controls` plus `c_<id>` URL keys) and `states`
+(presets that apply controls, route and optional scenario together). See
+`docs/browser-api.md` in the framework package for the control types and fields.
+
 The dev server watches `preview/config.json`, `preview/scenarios.json` and Python adapter files:
 config/scenario edits rebuild and reload the browser, backend edits restart the Python process,
 and a crashed backend is restarted automatically. Pass `--verbose` to log proxied API requests

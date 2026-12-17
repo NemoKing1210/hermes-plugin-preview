@@ -116,6 +116,117 @@ export interface PreviewResolvedConfig {
   previewEntry: string
 }
 
+export type PreviewControlType =
+  | 'boolean'
+  | 'select'
+  | 'multiselect'
+  | 'text'
+  | 'textarea'
+  | 'number'
+  | 'slider'
+  | 'color'
+  | 'date'
+  | 'time'
+  | 'chips'
+  | 'json'
+  | 'file'
+  | 'action'
+  | 'status'
+  | 'separator'
+  | 'heading'
+  | 'callout'
+  | 'custom'
+
+export interface PreviewControlOption {
+  value: string | number | boolean
+  label?: string
+  description?: string
+  disabled?: boolean
+  icon?: string
+}
+
+export interface PreviewCondition {
+  control?: string
+  equals?: unknown
+  notEquals?: unknown
+  in?: readonly unknown[]
+  all?: readonly (
+    PreviewCondition | ((values: Record<string, unknown>, ctx?: unknown) => boolean)
+  )[]
+  any?: readonly (
+    PreviewCondition | ((values: Record<string, unknown>, ctx?: unknown) => boolean)
+  )[]
+}
+
+export type PreviewConditionInput =
+  PreviewCondition | ((values: Record<string, unknown>, ctx?: unknown) => boolean)
+
+export interface PreviewControl {
+  id: string
+  type: PreviewControlType
+  label: string
+  description?: string
+  hint?: string
+  group?: string
+  order?: number
+  persist?: boolean
+  defaultValue?: unknown
+  defaultsByScenario?: Record<string, unknown>
+  options?: readonly (PreviewControlOption | string)[]
+  min?: number
+  max?: number
+  step?: number
+  rows?: number
+  maxLength?: number
+  unit?: string
+  placeholder?: string
+  required?: boolean
+  disabled?: boolean
+  visibleWhen?: PreviewConditionInput
+  disabledWhen?: PreviewConditionInput
+  validate?: (value: unknown, ctx?: unknown) => string | null
+  format?: (value: unknown, ctx?: unknown) => string
+  onClick?: (ctx: Record<string, unknown>) => unknown
+  component?: ComponentType<Record<string, unknown>>
+}
+
+export interface PreviewStateRoute {
+  view: string
+  section?: string
+}
+
+export interface PreviewState {
+  id: string
+  label: string
+  description?: string
+  icon?: string
+  controls?: Record<string, unknown> | null
+  route?: PreviewStateRoute | null
+  scenario?: string | null
+  onSelect?: (ctx: Record<string, unknown>) => unknown
+}
+
+export interface PreviewAtom<T> {
+  get(): T
+  set(next: T | ((previous: T) => T)): void
+  subscribe(listener: () => void): () => void
+}
+
+export interface PreviewControlResult {
+  ok: boolean
+  value?: unknown
+  error?: string
+}
+
+export interface PreviewControlsService {
+  get(id: string): unknown
+  getAll(): Record<string, unknown>
+  set(id: string, value: unknown): PreviewControlResult
+  reset(id?: string): { ok: boolean; values: Record<string, unknown> }
+  subscribe(listener: () => void): () => void
+  atom: PreviewAtom<Record<string, unknown>>
+}
+
 export interface PreviewServices {
   rest: PreviewRest
   host: PreviewHost
@@ -127,6 +238,7 @@ export interface PreviewServices {
   timers: PreviewTimers
   os: PreviewOs
   styles: PreviewStylesService
+  controls: PreviewControlsService
 }
 
 export interface PreviewRoute {
@@ -136,12 +248,28 @@ export interface PreviewRoute {
 
 export interface PreviewRenderContext extends PreviewRoute {
   services: PreviewServices
+  controls: Record<string, unknown>
+  setControl(id: string, value: unknown): PreviewControlResult
+  resetControls(id?: string): { ok: boolean; values: Record<string, unknown> }
 }
 
 export interface PreviewLifecycleHooks {
   onLocaleChange?(locale: string, services: PreviewServices): void | Promise<void>
   onRouteChange?(route: PreviewRoute, services: PreviewServices): void | Promise<void>
   onScenarioChange?(scenario: string, services: PreviewServices): void | Promise<void>
+  onControlChange?(
+    payload: { id: string; value: unknown; previous: unknown; values: Record<string, unknown> },
+    services: PreviewServices
+  ): void | Promise<void>
+  onStateChange?(
+    payload: {
+      state: PreviewState
+      controls: Record<string, unknown>
+      route: PreviewStateRoute | null
+      scenario: string
+    },
+    services: PreviewServices
+  ): void | Promise<void>
 }
 
 export interface PreviewDefinitionInput {
@@ -154,6 +282,8 @@ export interface PreviewDefinitionInput {
   setup?: (services: PreviewServices) => PreviewLifecycleHooks | void
   sdk?: SdkConfigOptions
   staticBackend?: StaticBackendDefinition<unknown> | null
+  controls?: readonly PreviewControl[]
+  states?: readonly PreviewState[]
 }
 
 export interface PreviewDefinition extends PreviewDefinitionInput {
@@ -164,6 +294,8 @@ export interface PreviewDefinition extends PreviewDefinitionInput {
   readonly setup: (services: PreviewServices) => PreviewLifecycleHooks | void
   readonly sdk: SdkConfigOptions
   readonly staticBackend: StaticBackendDefinition<unknown> | null
+  readonly controls: readonly PreviewControl[]
+  readonly states: readonly PreviewState[]
 }
 
 export function definePreview(definition: PreviewDefinitionInput): PreviewDefinition

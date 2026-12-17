@@ -84,6 +84,60 @@ export default definePreview({
 })
 ```
 
+## Plugin controls and states
+
+`definePreview` accepts optional `controls` and `states` arrays. Each control is rendered in the
+right-hand Controls panel after Content and before Actions; values are passed to `render` and
+persist in `localStorage` under `<storageKey>:controls` (unless `persist: false`) and in the URL as
+`c_<id>` query parameters.
+
+```js
+definePreview({
+  controls: [
+    {
+      id: 'loading',
+      type: 'select',
+      label: 'Loading target',
+      description: 'Which request stays pending',
+      group: 'Loading states',
+      options: [
+        { value: 'none', label: 'Off' },
+        { value: 'app', label: 'App' },
+      ],
+      defaultValue: 'none',
+    },
+  ],
+  states: [
+    {
+      id: 'loading-app',
+      label: 'App loading',
+      description: 'Overview query stays pending',
+      controls: { loading: 'app' },
+      route: { view: 'page', section: 'general' },
+      scenario: 'calendar', // optional; controls and route survive the reload
+    },
+  ],
+  render({ controls, setControl, resetControls, services }) {
+    return renderApp({ loading: controls.loading, onChange: setControl, services })
+  },
+})
+```
+
+Control fields: `id`, `type`, `label`, `description`, `hint`, `group`, `order`, `defaultValue`,
+`defaultsByScenario`, `visibleWhen`, `disabled`, `disabledWhen`, `persist`, `required`, `validate`,
+plus type-specific fields (`options` for `select`/`multiselect`/`chips`, `min`/`max`/`step`/`unit`
+for numeric types, `rows`, `placeholder`, `maxLength`, `format`, `onClick`, `component`).
+
+Supported types: `boolean`, `select`, `multiselect`, `text`, `textarea`, `number`, `slider`,
+`color`, `date`, `time`, `chips`, `json`, `file`, `action`, `status`, `separator`, `heading`,
+`callout`, `custom`.
+
+States (`{ id, label, description?, icon?, controls?, scenario?, route?, onSelect? }`) render as
+buttons in a States section; selecting one applies its control values, navigates to `route` and
+switches `scenario` (saving a pending state key `<storageKey>:pending-state` so values and route
+survive the scenario reload). URL values are parsed by declared control type only and malformed
+values fall back to defaults.
+
 ## Services and lifecycle hooks
 
 `setup(services)` receives (and `render` can use) these services:
@@ -100,6 +154,7 @@ export default definePreview({
 | `timers`      | `{ setInterval(fn, ms) => cancel }` returning a cancel function.                                                                                                                                                                |
 | `os`          | `{ openExternal(url), writeClipboard(text) }` convenience aliases.                                                                                                                                                              |
 | `styles`      | `{ inject(css) => dispose }` injects additional CSS into the document head.                                                                                                                                                     |
+| `controls`    | `{ get(id), getAll(), set(id, value), reset(id?), subscribe(listener), atom }` accessing plugin control values; `set` returns `{ ok, value?, error? }`.                                                                         |
 
 `setup` may return lifecycle hooks. Each hook is called with the event payload followed by
 `services`, and may be async:
@@ -107,6 +162,8 @@ export default definePreview({
 - `onLocaleChange(locale, services)`
 - `onRouteChange(route, services)` where `route` is `{ view, section }`
 - `onScenarioChange(scenario, services)`
+- `onControlChange({ id, value, previous, values }, services)`
+- `onStateChange({ state, controls, route, scenario }, services)`
 
 ## `defineStaticBackend(definition)`
 
