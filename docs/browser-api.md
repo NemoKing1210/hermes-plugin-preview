@@ -185,6 +185,23 @@ Mock SDK query helpers: `queryClient` exposes `invalidateQueries`, `setQueryData
 - `onControlChange({ id, value, previous, values }, services)`
 - `onStateChange({ state, controls, route, scenario }, services)`
 
+## Testing helpers
+
+`@nemoking/hermes-plugin-preview/testing` exports DOM-free helpers for plugin tests:
+
+- `renderPreview(definition, { route?, controls?, scenario?, locale?, services? })` renders
+  `definition.render` with normalized control values and stub services to static markup.
+- `createTestServices(overrides?)` builds the stub services object; override `rest` to provide
+  request handlers.
+- `createTestBackend(definition, { dataset?, scenario?, config?, storage? })` wraps
+  `definition.staticBackend` in `createStaticEngine` and returns `{ engine, request, reset, state }`.
+
+## Runtime error overlay
+
+Window `error` and `unhandledrejection` events are collected into `runtimeErrors` from
+`src/browser/core/errors.js` and rendered by the shell as a dismissible overlay with message,
+stack and Reload/Dismiss actions.
+
 ## `defineStaticBackend(definition)`
 
 Defines the browser-side backend used by the static build (and available as an optional adapter

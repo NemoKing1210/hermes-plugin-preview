@@ -21,7 +21,6 @@ export async function runDoctor({ root: rootInput }) {
   const errors = []
   const warnings = []
   let config = null
-  let dataset = null
 
   try {
     config = loadConfig(root)
@@ -31,7 +30,7 @@ export async function runDoctor({ root: rootInput }) {
     errors.push({ code, message, path: 'preview/config.json' })
   }
   try {
-    dataset = loadDataset(root)
+    loadDataset(root)
   } catch (error) {
     errors.push({
       code: 'invalid_scenarios',

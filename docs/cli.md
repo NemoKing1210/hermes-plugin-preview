@@ -5,12 +5,15 @@ Run commands from the plugin root (`process.cwd()` is the plugin root).
 - [`hermes-preview dev`](#hermes-preview-dev)
 - [`hermes-preview build`](#hermes-preview-build)
 - [`hermes-preview init`](#hermes-preview-init)
+- [`hermes-preview doctor`](#hermes-preview-doctor)
 - [Common flags and errors](#common-flags-and-errors)
 - [Static build and GitHub Pages behavior](#static-build-and-github-pages-behavior)
 
 ## `hermes-preview dev [--open] [--port N] [--scenario id] [--verbose]`
 
 Starts the local development preview:
+
+`hermes-preview dev [--open] [--port N] [--host host] [--scenario id] [--locale id] [--state id] [--no-watch] [--verbose]`
 
 - loads `preview/config.json` and `preview/scenarios.json`;
 - bundles `preview/preview.js` with esbuild in watch mode to `preview/.build/preview.js`
@@ -32,13 +35,19 @@ Flags:
 - `--port N` sets the starting port (default `4173`; the server tries the next free port up to 20
   above it, and `--port 0` picks an ephemeral port);
 - `--scenario id` selects the initial scenario (default `demo`);
+- `--host host` binds the server to a specific interface (default `127.0.0.1`; `0.0.0.0` binds all interfaces while printed URLs stay reachable);
+- `--locale id` and `--state id` append `?locale=` and `?state=` bootstrap query parameters to the printed/opened preview URL;
+- `--no-watch` builds the preview bundle once instead of watching `preview.js` for rebuilds;
 - `--verbose` logs proxied API requests (`[proxy] GET /api/... -> 200 (12ms)`), backend
   listening/restart details and preview file reload events.
 
 The Python executable is `python` on Windows and `python3` elsewhere unless the `PYTHON`
 environment variable is set.
 
-## `hermes-preview build`
+`--verbose` logs proxied API requests and reload details. Runtime errors and unhandled rejections
+are shown in a dismissible Error overlay in the preview shell with Reload and Dismiss actions.
+
+## `hermes-preview build [--out dir] [--verbose]`
 
 Builds the static preview into `dist/preview/` (the directory is recreated). Output:
 
@@ -46,6 +55,12 @@ Builds the static preview into `dist/preview/` (the directory is recreated). Out
 - `preview.css`, `shell.css`, `codicon.css`, `codicon.ttf`, and the configured plugin icon;
 - `index.html` with relative `./` asset URLs;
 - `.nojekyll`.
+
+## `hermes-preview doctor [--json]`
+
+Validates `preview/config.json`, `preview/scenarios.json`, the preview entry, icon and backend
+adapter files and runs a silent production bundle check. Human output prints `error:`/`warning:`
+lines and a summary; `--json` prints `{ ok, errors, warnings }`. Exits 1 when there are errors.
 
 ## `hermes-preview init [--agents]`
 

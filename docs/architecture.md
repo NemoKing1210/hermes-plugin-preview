@@ -17,12 +17,18 @@ src/
     definition.js             # definePreview
     locales.js                # 14 default locales
     core/                     # framework-agnostic primitives
+      controls.js             # control/state definitions, values, conditions, URL serialization
+      errors.js               # runtime error store and window error listeners
       hooks.js                # useValue, useMediaQuery
       state.js                # $locale, $route, $toasts atoms
       utils.js                # cx, isPlainObject, cloneValue
     runtime/                  # runtime wiring and adapters
       runtime.js              # createRuntime → services + lifecycle hooks
-      rest.js                 # dev fetch / static engine adapters
+      controls.js             # persistent control store (services.controls)
+      clock.js                # simulated clock (services.clock)
+      network.js              # request log/replay (services.network)
+      simulation.js           # config-driven latency/fault middleware
+      rest.js                 # rest pipeline + dev fetch / static engine adapters
       open-interception.js    # window.open API routing
       services/               # injectable browser services
         clipboard.js
@@ -41,7 +47,12 @@ src/
       constants.js            # contribution area constants
     shell/                    # Storybook-style preview chrome
       shell.js                # PreviewShell
-      controls.js             # controls, options, shortcuts dialog
+      controls.js             # shell controls, options, shortcuts dialog
+      control-fields.js       # plugin control renderer panel
+      network-panel.js        # Network inspector panel
+      error-overlay.js        # runtime error overlay
+      navigation.js           # dynamic navigation evaluation
+      shell-config.js         # shell config defaults/features/theme/viewports
       flags.js                # inline SVG locale flags
       preferences.js          # pure preference model (DOM-free)
       shell.css
@@ -79,10 +90,14 @@ src/
       errors.py               # PreviewError
       responses.py            # FileResponse
       loader.py               # adapter import + create_backend factory
+      routing.py              # optional Router helper
       server.py               # HTTP handler and server factory
+
+src/testing/index.js          # renderPreview/createTestBackend/createTestServices helpers
 
 types/
   index.d.ts                  # TypeScript declarations for the public browser API
+  testing.d.ts                # TypeScript declarations for ./testing
 schemas/
   config.schema.json          # JSON Schema for preview/config.json
   scenarios.schema.json       # JSON Schema for preview/scenarios.json

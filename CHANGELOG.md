@@ -35,6 +35,10 @@ Semantic Versioning.
   helper, and `preview/config.json` `backend.runtime: "static"` to serve
   `preview/static-backend.js` from a local Node HTTP server in dev mode with file-backed state and
   a shared Python/JS contract test fixture.
+- CLI: command-aware flags (`dev --host/--locale/--state/--no-watch`, `build --out`), a `doctor`
+  command with `--json` diagnostics, a dismissible runtime error overlay and the
+  `@nemoking/hermes-plugin-preview/testing` entry with `renderPreview`, `createTestServices` and
+  `createTestBackend`.
 
 ## [0.3.0] - 2026-12-17
 
