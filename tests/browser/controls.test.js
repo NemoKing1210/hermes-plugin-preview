@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   CONTROL_TYPES,
+  controlsFromQuery,
+  controlsToQuery,
   defaultValueFor,
   isControlDisabled,
   isControlVisible,
@@ -297,4 +299,71 @@ test('resolveStatePreset merges controls, route and scenario over current values
   assert.equal(result.values.loading, 'app')
   assert.equal(result.values.extra, 'keep')
   assert.equal(result.values.count, 1)
+})
+
+test('controls query round-trips every value-bearing type', () => {
+  const controls = normalizeControls([
+    { id: 'flag', type: 'boolean', label: 'Flag' },
+    { id: 'mode', type: 'select', label: 'Mode', options: ['a', 'b'] },
+    { id: 'modes', type: 'multiselect', label: 'Modes', options: ['a', 'b'] },
+    { id: 'count', type: 'number', label: 'Count', min: 0, max: 10 },
+    { id: 'label', type: 'text', label: 'Label' },
+    { id: 'tint', type: 'color', label: 'Tint' },
+    { id: 'chips', type: 'chips', label: 'Chips', options: ['x', 'y'] },
+    { id: 'data', type: 'json', label: 'Data' },
+  ])
+  const values = {
+    flag: true,
+    mode: 'b',
+    modes: ['b', 'a'],
+    count: 4,
+    label: 'hello world',
+    tint: '#ff0000',
+    chips: ['y'],
+    data: { a: [1, 'two'] },
+  }
+  const query = controlsToQuery(values, controls)
+  assert.match(query, /^c_flag=true/)
+  const round = controlsFromQuery(`?${query}`, controls)
+  assert.deepEqual(round, values)
+})
+
+test('controls query omits defaults, hidden values and non-persistent controls', () => {
+  const controls = normalizeControls([
+    { id: 'flag', type: 'boolean', label: 'Flag' },
+    { id: 'mode', type: 'select', label: 'Mode', options: ['a', 'b'], defaultValue: 'a' },
+    { id: 'tmp', type: 'text', label: 'Tmp', persist: false, defaultValue: '' },
+  ])
+  assert.equal(controlsToQuery({ flag: false, mode: 'a', tmp: 'x' }, controls), '')
+  assert.equal(
+    controlsToQuery({ flag: true, mode: 'b', tmp: 'x' }, controls),
+    'c_flag=true&c_mode=b'
+  )
+  assert.deepEqual(controlsFromQuery('?c_tmp=hidden&c_mode=b', controls), {
+    flag: false,
+    mode: 'b',
+    tmp: '',
+  })
+})
+
+test('controls query ignores malformed values without throwing', () => {
+  const controls = normalizeControls([
+    { id: 'mode', type: 'select', label: 'Mode', options: ['a', 'b'] },
+    { id: 'count', type: 'number', label: 'Count', min: 0, max: 10 },
+    { id: 'flags', type: 'multiselect', label: 'Flags', options: ['x', 'y'] },
+    { id: 'data', type: 'json', label: 'Data' },
+  ])
+  assert.deepEqual(
+    controlsFromQuery('?c_mode=bogus&c_count=not-a-number&c_flags=[1,2]&c_data={bad', controls),
+    {
+      mode: 'a',
+      count: 0,
+      flags: [],
+      data: null,
+    }
+  )
+  const polluted = controlsFromQuery('?c_data=%7B%22__proto__%22%3A%7B%22x%22%3A1%7D%7D', controls)
+  assert.equal({}.x, undefined)
+  assert.deepEqual(polluted.data, {})
+  assert.deepEqual(controlsFromQuery('?c_other=1&c_mode=', controls).mode, 'a')
 })

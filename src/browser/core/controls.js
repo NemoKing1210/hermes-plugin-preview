@@ -383,6 +383,97 @@ export function validateControlValue(control, value, ctx = {}) {
   return null
 }
 
+function valuesEqual(left, right) {
+  if (Object.is(left, right)) return true
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return (
+      left.length === right.length && left.every((item, index) => valuesEqual(item, right[index]))
+    )
+  }
+  if (isPlainObject(left) && isPlainObject(right)) {
+    const leftKeys = Object.keys(left)
+    const rightKeys = Object.keys(right)
+    return (
+      leftKeys.length === rightKeys.length &&
+      leftKeys.every((key) => hasOwn(right, key) && valuesEqual(left[key], right[key]))
+    )
+  }
+  return false
+}
+
+function encodeQueryValue(control, value) {
+  if (
+    control.type === 'multiselect' ||
+    control.type === 'chips' ||
+    control.type === 'json' ||
+    control.type === 'file'
+  ) {
+    return JSON.stringify(value)
+  }
+  return String(value)
+}
+
+export function controlsToQuery(values, controls, { scenario, baseValues } = {}) {
+  const source = isPlainObject(values) ? values : {}
+  const base = isPlainObject(baseValues) ? baseValues : null
+  const params = new URLSearchParams()
+  for (const control of controls || []) {
+    if (STATIC_CONTROL_TYPES.includes(control.type) || control.type === 'action') continue
+    if (control.persist === false) continue
+    const value = hasOwn(source, control.id)
+      ? normalizeControlValue(control, source[control.id], { scenario })
+      : defaultValueFor(control, { scenario })
+    const reference =
+      base && hasOwn(base, control.id) ? base[control.id] : defaultValueFor(control, { scenario })
+    if (valuesEqual(value, reference)) continue
+    if (value === undefined) continue
+    params.set(`c_${control.id}`, encodeQueryValue(control, value))
+  }
+  return params.toString()
+}
+
+function decodeQueryValue(control, text) {
+  if (
+    control.type === 'multiselect' ||
+    control.type === 'chips' ||
+    control.type === 'json' ||
+    control.type === 'file'
+  ) {
+    if (text === '') return undefined
+    try {
+      return JSON.parse(text)
+    } catch {
+      return undefined
+    }
+  }
+  if (control.type === 'number' || control.type === 'slider') {
+    if (text.trim() === '') return undefined
+    const number = Number(text)
+    return Number.isFinite(number) ? number : undefined
+  }
+  return text
+}
+
+export function controlsFromQuery(search, controls, { scenario } = {}) {
+  const params = new URLSearchParams(String(search || '').replace(/^\?/, ''))
+  const out = {}
+  for (const control of controls || []) {
+    if (STATIC_CONTROL_TYPES.includes(control.type) || control.type === 'action') continue
+    let value
+    if (control.persist !== false && params.has(`c_${control.id}`)) {
+      value = normalizeControlValue(
+        control,
+        decodeQueryValue(control, params.get(`c_${control.id}`)),
+        { scenario }
+      )
+    } else {
+      value = defaultValueFor(control, { scenario })
+    }
+    out[control.id] = value
+  }
+  return out
+}
+
 export function resolveStatePreset(state, controls = [], { scenario, currentValues } = {}) {
   const values = isPlainObject(currentValues) ? { ...currentValues } : {}
   for (const control of controls || []) {
