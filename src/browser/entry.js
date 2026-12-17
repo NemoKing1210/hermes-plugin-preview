@@ -7,6 +7,7 @@ import { configureSdk, useValue } from './sdk/index.js'
 import { PSEUDO_LOCALE } from './sdk/i18n.js'
 import { createRuntime, injectStyles } from './runtime/runtime.js'
 import { controlsToQuery, resolveStatePreset } from './core/controls.js'
+import { installErrorListeners } from './core/errors.js'
 
 const STATIC_MODE = process.env.PREVIEW_STATIC === 'true'
 
@@ -110,6 +111,10 @@ function PreviewEntry({ definition, config, runtime }) {
       active = false
     }
   }, [runtime])
+
+  useEffect(() => {
+    return installErrorListeners()
+  }, [])
 
   useEffect(() => {
     if (STATIC_MODE) return undefined

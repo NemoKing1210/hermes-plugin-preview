@@ -2017,3 +2017,41 @@ body.pv-is-resizing {
 .pv-netrow__replay {
   align-self: flex-start;
 }
+.pv-error-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.pv-error-overlay__panel {
+  pointer-events: auto;
+  max-width: 720px;
+  width: 100%;
+  max-height: 50vh;
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--pv-danger, #d33);
+  background: var(--pv-surface, #fff);
+  color: inherit;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+.pv-error-overlay__title {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--pv-danger, #d33);
+}
+.pv-error-overlay__stack {
+  margin: 0 0 10px;
+  white-space: pre-wrap;
+  font-size: 11px;
+}
+.pv-error-overlay__actions {
+  display: flex;
+  gap: 8px;
+}

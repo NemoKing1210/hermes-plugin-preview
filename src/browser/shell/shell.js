@@ -4,9 +4,11 @@ import { useMediaQuery } from '../core/hooks.js'
 import { ControlsPanel } from './control-fields.js'
 import { normalizeShellConfig, resolveAccents, resolveThemeTokens } from './shell-config.js'
 import { NetworkPanel } from './network-panel.js'
+import { ErrorOverlay } from './error-overlay.js'
 import { evaluateNavigation } from './navigation.js'
 import { host, icons, useValue } from '../sdk/index.js'
 import { $locale, $toasts } from '../core/state.js'
+import { runtimeErrors } from '../core/errors.js'
 import {
   DEFAULT_PREFS,
   HEIGHT_MAX,
@@ -153,6 +155,7 @@ export function PreviewShell({
   const mobile = useMediaQuery(MOBILE_QUERY)
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
   const toasts = useValue($toasts)
+  const runtimeErrorList = useValue(runtimeErrors.atom)
 
   const setPref = (patch) => {
     setPrefs((current) => normalizePrefs({ ...current, ...patch }, basePrefs))
@@ -1393,6 +1396,11 @@ export function PreviewShell({
           })
         : null,
       helpOpen ? jsx(ShortcutsDialog, { onClose: () => setHelpOpen(false) }) : null,
+      jsx(ErrorOverlay, {
+        errors: runtimeErrorList,
+        onDismiss: () => runtimeErrors.dismiss(),
+        onReload: () => window.location.reload(),
+      }),
       jsx('div', {
         'aria-live': 'polite',
         className: 'pv-toasts',
