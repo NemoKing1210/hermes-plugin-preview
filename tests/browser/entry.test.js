@@ -48,3 +48,10 @@ test('PreviewEntry consumes the --state bootstrap query parameter once', () => {
   assert.match(entrySource, /searchParams\.get\('state'\)/)
   assert.match(entrySource, /searchParams\.delete\('state'\)/)
 })
+
+test('PreviewEntry persists and restores the active state preset across reloads', () => {
+  assert.match(entrySource, /:active-state/)
+  assert.match(entrySource, /storeActiveState/)
+  assert.match(entrySource, /runtime\.services\.storage\.setItem\(activeStateKey/)
+  assert.match(entrySource, /runtime\.services\.storage\.removeItem\(activeStateKey/)
+})

@@ -55,11 +55,28 @@ function PreviewEntry({ definition, config, runtime }) {
     () => (definition.scenarios && definition.scenarios[0] && definition.scenarios[0].id) || 'demo'
   )
   const [scenarioBusy, setScenarioBusy] = useState(false)
-  const [activeState, setActiveState] = useState(null)
+  const activeStateKey = `${(config && config.storageKey) || 'preview'}:active-state`
+  const [activeState, setActiveState] = useState(() => {
+    try {
+      return runtime.services.storage.getItem(activeStateKey) || null
+    } catch {
+      return null
+    }
+  })
   const [routeRequest, setRouteRequest] = useState(null)
   const routeNonce = useRef(0)
   const controlValues = useValue(runtime.controls.atom)
   const pendingKey = `${(config && config.storageKey) || 'preview'}:pending-state`
+
+  const storeActiveState = (stateId) => {
+    setActiveState(stateId || null)
+    try {
+      if (stateId) runtime.services.storage.setItem(activeStateKey, String(stateId))
+      else runtime.services.storage.removeItem(activeStateKey)
+    } catch {
+      // Active-state persistence is best-effort.
+    }
+  }
 
   const requestRoute = (route) => {
     if (!route || !route.view) return
@@ -96,7 +113,7 @@ function PreviewEntry({ definition, config, runtime }) {
     }
     const result = runtime.controls.applyValues(resolved.values, { silent: true })
     if (!result.ok) return
-    setActiveState(state.id || null)
+    storeActiveState(state.id || null)
     if (resolved.route) requestRoute(resolved.route)
     void runtime.emit('onStateChange', {
       state,
@@ -191,7 +208,7 @@ function PreviewEntry({ definition, config, runtime }) {
       runtime.services.host?.notify?.({ kind: 'error', message: 'Could not apply state' })
       return
     }
-    setActiveState(state.id)
+    storeActiveState(state.id)
     if (resolved.route) requestRoute(resolved.route)
     if (typeof state.onSelect === 'function') {
       void state.onSelect({
@@ -234,7 +251,7 @@ function PreviewEntry({ definition, config, runtime }) {
 
   const handleControlChange = useCallback(
     (id, value) => {
-      setActiveState(null)
+      storeActiveState(null)
       return runtime.controls.set(id, value)
     },
     [runtime]

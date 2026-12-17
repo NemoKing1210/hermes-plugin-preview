@@ -13,6 +13,8 @@ Semantic Versioning.
 - Plugin `select` controls now render with the styled shell `SelectControl` listbox instead of a
   native unstyled `<select>`, matching the rest of the preview controls panel (theme colors,
   chevron, keyboard/menu behavior, typed option values).
+- The active state preset is persisted under `<storageKey>:active-state` and restored after a
+  page reload, so the selected state stays highlighted while its controls/skeletons remain active.
 
 ## [0.5.0] - 2026-12-17
 
