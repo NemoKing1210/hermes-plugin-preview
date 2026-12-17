@@ -115,6 +115,7 @@ test('NetworkPanel renders empty state and request rows', () => {
   assert.match(css, /--pv-muted:\s*var\(--ui-text-tertiary\)/)
   assert.match(css, /--pv-border:\s*var\(--ui-stroke-secondary\)/)
   assert.match(css, /\.pv-netrow__replay[\s\S]*?width:\s*auto/s)
+  assert.match(css, /\.pv-network\s*\{[^}]*display:\s*flex[^}]*gap:/s)
   assert.match(css, /\.pv-netrow__detail pre[\s\S]*?background:\s*var\(--pv-surface-2\)/s)
 })
 

@@ -1976,6 +1976,12 @@ body.pv-is-resizing {
   word-break: break-word;
 }
 
+.pv-network {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
 .pv-network__empty {
   margin: 0;
   font-size: 11px;
