@@ -86,3 +86,21 @@ test('simulation middleware hangs, errors and delays matching requests', async (
   })
   assert.ok(Date.now() - started >= 12)
 })
+
+test('simulation path matching normalizes trailing slashes', () => {
+  assert.equal(
+    matchSimulationRule({ path: '/overview/' }, { path: '/overview', method: 'GET' }),
+    true
+  )
+  assert.equal(
+    matchSimulationRule({ path: '/overview' }, { path: '/overview/', method: 'GET' }),
+    true
+  )
+  assert.equal(
+    matchSimulationRule(
+      { path: '/integrations/*' },
+      { path: '/integrations/google/', method: 'GET' }
+    ),
+    true
+  )
+})

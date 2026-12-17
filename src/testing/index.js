@@ -2,6 +2,8 @@ import { createElement, Fragment } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { normalizeControls, normalizeControlValues } from '../browser/core/controls.js'
 import { createStaticEngine } from '../browser/static/engine.js'
+import { $locale } from '../browser/core/state.js'
+import { setBundles } from '../browser/sdk/i18n.js'
 
 function createMemoryStorage() {
   const store = new Map()
@@ -105,6 +107,8 @@ export function renderPreview(
   definition,
   { route, controls = {}, scenario, services = {}, locale = 'en' } = {}
 ) {
+  setBundles(definition.i18n && typeof definition.i18n === 'object' ? definition.i18n : {})
+  $locale.set(String(locale || 'en'))
   const definitions = Array.isArray(definition.controls)
     ? definition.controls
     : normalizeControls(definition.controls)

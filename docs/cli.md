@@ -36,7 +36,7 @@ Flags:
   above it, and `--port 0` picks an ephemeral port);
 - `--scenario id` selects the initial scenario (default `demo`);
 - `--host host` binds the server to a specific interface (default `127.0.0.1`; `0.0.0.0` binds all interfaces while printed URLs stay reachable);
-- `--locale id` and `--state id` append `?locale=` and `?state=` bootstrap query parameters to the printed/opened preview URL;
+- `--locale id` and `--state id` append `?locale=` and `?state=` bootstrap query parameters to the printed/opened preview URL; the preview entry applies the `state` preset on mount and removes the parameter from the address bar;
 - `--no-watch` builds the preview bundle once instead of watching `preview.js` for rebuilds;
 - `--verbose` logs proxied API requests (`[proxy] GET /api/... -> 200 (12ms)`), backend
   listening/restart details and preview file reload events.

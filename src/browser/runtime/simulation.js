@@ -71,13 +71,23 @@ export function normalizeSimulation(raw) {
   return { delayMs, rules }
 }
 
+function normalizeMatchPath(value) {
+  let path = String(value || '').split('?')[0]
+  if (path.length > 1) path = path.replace(/\/+$/, '')
+  return path
+}
+
 export function matchSimulationRule(rule, request) {
   if (!rule || !request) return false
   if (rule.method && rule.method !== String(request.method || 'GET').toUpperCase()) return false
-  const path = String(request.path || '')
+  const path = normalizeMatchPath(request.path)
   const pattern = String(rule.path || '')
-  if (pattern.endsWith('*')) return path.startsWith(pattern.slice(0, -1))
-  return path === pattern
+  if (pattern.endsWith('*')) {
+    const prefix = pattern.slice(0, -1)
+    const trimmedPrefix = prefix.length > 1 ? prefix.replace(/\/+$/, '') : prefix
+    return path === trimmedPrefix || path.startsWith(prefix) || path.startsWith(trimmedPrefix + '/')
+  }
+  return path === normalizeMatchPath(pattern)
 }
 
 function sleep(ms) {

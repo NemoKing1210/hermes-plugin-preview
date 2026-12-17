@@ -236,8 +236,9 @@ Mock SDK query helpers: `queryClient` exposes `invalidateQueries`, `setQueryData
 
 `@nemoking/hermes-plugin-preview/testing` exports DOM-free helpers for plugin tests:
 
-- `renderPreview(definition, { route?, controls?, scenario?, locale?, services? })` renders
-  `definition.render` with normalized control values and stub services to static markup.
+- `renderPreview(definition, { route?, controls?, scenario?, locale?, services? })` configures the
+  definition's `i18n` bundles and requested locale, then renders `definition.render` with
+  normalized control values and stub services to static markup.
 - `createTestServices(overrides?)` builds the stub services object; override `rest` to provide
   request handlers.
 - `createTestBackend(definition, { dataset?, scenario?, config?, storage? })` wraps

@@ -43,3 +43,8 @@ test('PreviewEntry builds slotContext and passes shell definitions', () => {
   assert.match(entrySource, /services: runtime\.services/)
   assert.match(entrySource, /controls: controlValues/)
 })
+
+test('PreviewEntry consumes the --state bootstrap query parameter once', () => {
+  assert.match(entrySource, /searchParams\.get\('state'\)/)
+  assert.match(entrySource, /searchParams\.delete\('state'\)/)
+})

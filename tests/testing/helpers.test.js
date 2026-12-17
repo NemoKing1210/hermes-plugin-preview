@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createElement } from 'react'
+import { usePluginI18n } from '../../src/browser/sdk/index.js'
 import { readFileSync } from 'node:fs'
 import { definePreview, defineStaticBackend } from '../../src/browser/index.js'
 import { createTestBackend, createTestServices, renderPreview } from '../../src/testing/index.js'
@@ -88,4 +89,23 @@ test('testing entry has no Node imports and package exports ./testing', () => {
   const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
   assert.ok(pkg.exports['./testing'])
   assert.equal(pkg.exports['./testing'].default, './src/testing/index.js')
+})
+
+test('renderPreview applies definition i18n and requested locale', () => {
+  const definition = definePreview({
+    navigation: [{ id: 'v', label: 'V', items: [{ id: 'p', label: 'P', view: 'page' }] }],
+    scenarios: [{ id: 'demo', label: 'Demo' }],
+    i18n: {
+      en: { hello: 'Hello' },
+      ru: { hello: 'Привет' },
+    },
+    render() {
+      return createElement(function Probe() {
+        const t = usePluginI18n()
+        return createElement('span', null, t('hello'))
+      })
+    },
+  })
+  assert.equal(renderPreview(definition, { locale: 'ru' }), '<span>Привет</span>')
+  assert.equal(renderPreview(definition, { locale: 'en' }), '<span>Hello</span>')
 })

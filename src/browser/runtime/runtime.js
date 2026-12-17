@@ -135,22 +135,7 @@ export function createRuntime({
       },
     },
   }
-  if (serviceOverrides && typeof serviceOverrides === 'object') {
-    for (const [key, value] of Object.entries(serviceOverrides)) {
-      if (value !== undefined) services[key] = value
-    }
-  }
-  if (!serviceOverrides || serviceOverrides.os === undefined) {
-    services.os = {
-      openExternal(url) {
-        return host.openExternal(url)
-      },
-      writeClipboard(text) {
-        return services.clipboard.writeText(text)
-      },
-    }
-  }
-
+  let hookMap = {}
   const controls = createControlStore({
     definitions: definition?.controls || [],
     storage: safeStorage,
@@ -170,9 +155,24 @@ export function createRuntime({
     subscribe: (listener) => controls.subscribe(listener),
     atom: controls.atom,
   }
+  if (serviceOverrides && typeof serviceOverrides === 'object') {
+    for (const [key, value] of Object.entries(serviceOverrides)) {
+      if (value !== undefined) services[key] = value
+    }
+  }
+  if (!serviceOverrides || serviceOverrides.os === undefined) {
+    services.os = {
+      openExternal(url) {
+        return host.openExternal(url)
+      },
+      writeClipboard(text) {
+        return services.clipboard.writeText(text)
+      },
+    }
+  }
 
   const hooks = typeof definition?.setup === 'function' ? definition.setup(services) : {}
-  const hookMap = hooks && typeof hooks === 'object' ? hooks : {}
+  hookMap = hooks && typeof hooks === 'object' ? hooks : {}
 
   async function emit(hook, ...args) {
     const fn = hookMap[hook]

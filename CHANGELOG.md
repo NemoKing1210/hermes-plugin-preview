@@ -28,6 +28,21 @@ Semantic Versioning.
   expanded error summaries (message, HTTP status, code, detail), full path tooltip and an
   expandable **Details** section with pretty-printed request/response/error payloads.
 
+### Fixed
+
+- Navigation items without `disabledWhen` were incorrectly rendered disabled; disabled conditions
+  now default to false and still honour static `disabled`.
+- Runtime initializes its lifecycle-hook map before control mutations, so `setup` can call
+  `services.controls.set(...)` without throwing; `serviceOverrides.controls` is preserved.
+- Simulation path rules normalize trailing slashes on both rule and request paths.
+- `renderPreview` now applies `definition.i18n` and the requested `locale`.
+- `--state` bootstrap query parameter is consumed once by the preview entry and removed from the
+  URL; pending scenario state, route and control values survive the reload.
+- Network panel contrast/layout fixes for dark and light themes, compact Replay/Clear buttons and
+  spacing above Clear.
+- Shell no longer emits React warnings about non-array `jsxs` children or missing list keys in
+  group bodies/headers.
+
 ## [0.4.1] - 2026-12-17
 
 ### Fixed

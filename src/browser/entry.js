@@ -11,6 +11,22 @@ import { installErrorListeners } from './core/errors.js'
 
 const STATIC_MODE = process.env.PREVIEW_STATIC === 'true'
 
+function readAndClearStateParam() {
+  if (typeof window === 'undefined' || !window.location) return null
+  try {
+    const url = new URL(window.location.href)
+    const stateId = url.searchParams.get('state')
+    if (!stateId) return null
+    url.searchParams.delete('state')
+    if (window.history && typeof window.history.replaceState === 'function') {
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+    }
+    return stateId
+  } catch {
+    return null
+  }
+}
+
 const RouteStory = memo(function RouteStory({
   view,
   section,
@@ -103,9 +119,15 @@ function PreviewEntry({ definition, config, runtime }) {
           runtime.controls.setScenario(state.scenario)
         }
         consumePendingState(resolvedScenario)
+        const stateId = readAndClearStateParam()
+        if (stateId) applyStateById(stateId, resolvedScenario || scenario)
       })
       .catch(() => {
-        if (active) consumePendingState(scenario)
+        if (active) {
+          consumePendingState(scenario)
+          const stateId = readAndClearStateParam()
+          if (stateId) applyStateById(stateId, scenario)
+        }
       })
     return () => {
       active = false
@@ -151,59 +173,63 @@ function PreviewEntry({ definition, config, runtime }) {
     }
   }
 
+  function applyStateById(stateId, baseScenario) {
+    const state = (definition.states || []).find((item) => item.id === stateId)
+    if (!state) return
+    let resolved
+    try {
+      resolved = resolveStatePreset(state, definition.controls || [], {
+        scenario: baseScenario,
+        currentValues: runtime.controls.getAll(),
+      })
+    } catch (error) {
+      runtime.services.host?.notify?.({ kind: 'error', message: String(error.message || error) })
+      return
+    }
+    const result = runtime.controls.applyValues(resolved.values, { silent: true })
+    if (!result.ok) {
+      runtime.services.host?.notify?.({ kind: 'error', message: 'Could not apply state' })
+      return
+    }
+    setActiveState(state.id)
+    if (resolved.route) requestRoute(resolved.route)
+    if (typeof state.onSelect === 'function') {
+      void state.onSelect({
+        controls: runtime.controls.getAll(),
+        services: runtime.services,
+        scenario: baseScenario,
+      })
+    }
+    const targetScenario = state.scenario || baseScenario
+    const payload = {
+      state,
+      controls: runtime.controls.getAll(),
+      route: resolved.route,
+      scenario: targetScenario,
+    }
+    if (state.scenario && state.scenario !== baseScenario) {
+      runtime.services.storage.setItem(
+        pendingKey,
+        JSON.stringify({
+          state,
+          scenario: state.scenario,
+          route: resolved.route,
+        })
+      )
+      void runtime.emit('onStateChange', payload)
+      void switchScenario(state.scenario)
+    } else {
+      runtime.services.storage.removeItem(pendingKey)
+      void runtime.emit('onStateChange', payload)
+    }
+  }
+
   const selectState = useCallback(
     (stateId) => {
       if (scenarioBusy) return
-      const state = (definition.states || []).find((item) => item.id === stateId)
-      if (!state) return
-      let resolved
-      try {
-        resolved = resolveStatePreset(state, definition.controls || [], {
-          scenario,
-          currentValues: runtime.controls.getAll(),
-        })
-      } catch (error) {
-        runtime.services.host?.notify?.({ kind: 'error', message: String(error.message || error) })
-        return
-      }
-      const result = runtime.controls.applyValues(resolved.values, { silent: true })
-      if (!result.ok) {
-        runtime.services.host?.notify?.({ kind: 'error', message: 'Could not apply state' })
-        return
-      }
-      setActiveState(state.id)
-      if (resolved.route) requestRoute(resolved.route)
-      if (typeof state.onSelect === 'function') {
-        void state.onSelect({
-          controls: runtime.controls.getAll(),
-          services: runtime.services,
-          scenario,
-        })
-      }
-      const targetScenario = state.scenario || scenario
-      const payload = {
-        state,
-        controls: runtime.controls.getAll(),
-        route: resolved.route,
-        scenario: targetScenario,
-      }
-      if (state.scenario && state.scenario !== scenario) {
-        runtime.services.storage.setItem(
-          pendingKey,
-          JSON.stringify({
-            state,
-            scenario: state.scenario,
-            route: resolved.route,
-          })
-        )
-        void runtime.emit('onStateChange', payload)
-        void switchScenario(state.scenario)
-      } else {
-        runtime.services.storage.removeItem(pendingKey)
-        void runtime.emit('onStateChange', payload)
-      }
+      applyStateById(stateId, scenario)
     },
-    [definition, pendingKey, runtime, scenario, scenarioBusy]
+    [scenario, scenarioBusy]
   )
 
   const handleControlChange = useCallback(

@@ -831,3 +831,59 @@ test('runtime exposes events, files, host log, storage helpers and overrides', (
   services.host.navigate('/settings?ppage=data')
   assert.ok(services.hostLog.list().some((entry) => entry.kind === 'navigate'))
 })
+
+test('setup can change controls without throwing and serviceOverrides keep controls overrides', async () => {
+  const controls = normalizeControls([
+    { id: 'loading', type: 'select', label: 'Loading', options: ['none', 'app'] },
+  ])
+  const setupCalls = []
+  const customControls = {
+    get: () => 'custom',
+    getAll: () => ({ loading: 'custom' }),
+    set: (id, value) => {
+      setupCalls.push([id, value])
+      return { ok: true }
+    },
+    reset: () => ({ ok: true, values: {} }),
+    subscribe: () => () => {},
+    atom: { get: () => ({}), set() {}, subscribe: () => () => {} },
+  }
+  let setupError = null
+  const runtime = createRuntime({
+    definition: makeDefinition({
+      controls,
+      setup: (services) => {
+        try {
+          services.controls.set('loading', 'app')
+        } catch (error) {
+          setupError = error
+        }
+        return {}
+      },
+    }),
+    config: { apiBase: '/api', storageKey: 'test-setup-controls' },
+    mode: 'dev',
+    fetchImpl: async () => response(200, 'null'),
+    windowLike: makeWindow(),
+    serviceOverrides: { controls: customControls },
+  })
+  assert.equal(setupError, null)
+  assert.equal(runtime.services.controls.get('loading'), 'custom')
+  assert.deepEqual(setupCalls, [['loading', 'app']])
+  assert.equal(runtime.controls.get('loading'), 'none')
+  const internal = createRuntime({
+    definition: makeDefinition({
+      controls,
+      setup: (services) => {
+        services.controls.set('loading', 'app')
+        return {}
+      },
+    }),
+    config: { apiBase: '/api', storageKey: 'test-setup-internal-controls' },
+    mode: 'dev',
+    fetchImpl: async () => response(200, 'null'),
+    windowLike: makeWindow(),
+  })
+  assert.equal(internal.controls.get('loading'), 'app')
+  await new Promise((resolve) => setTimeout(resolve, 0))
+})
