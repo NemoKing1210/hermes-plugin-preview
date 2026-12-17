@@ -252,18 +252,43 @@ export function createMutationRunner({ mutationFn, onSuccess, onError, onSettled
   }
   async function run(variables) {
     setState({ data: state.data, error: null, isPending: true, isSuccess: false })
+    let data
+    let error = null
     try {
-      const data = await mutationFn(variables)
-      if (typeof onSuccess === 'function') await onSuccess(data, variables)
-      setState({ data, error: null, isPending: false, isSuccess: true })
-      if (typeof onSettled === 'function') await onSettled(data, null, variables)
-      return data
-    } catch (error) {
-      if (typeof onError === 'function') await onError(error, variables)
-      setState({ data: state.data, error, isPending: false, isSuccess: false })
-      if (typeof onSettled === 'function') await onSettled(undefined, error, variables)
-      throw error
+      data = await mutationFn(variables)
+    } catch (caught) {
+      error = caught
     }
+    if (!error) {
+      if (typeof onSuccess === 'function') {
+        try {
+          await onSuccess(data, variables)
+        } catch (caught) {
+          error = caught
+        }
+      }
+    }
+    if (error) {
+      setState({ data: state.data, error, isPending: false, isSuccess: false })
+      if (typeof onError === 'function') {
+        try {
+          await onError(error, variables)
+        } catch {
+          // Error callbacks must not leave the mutation pending.
+        }
+      }
+    } else {
+      setState({ data, error: null, isPending: false, isSuccess: true })
+    }
+    if (typeof onSettled === 'function') {
+      try {
+        await onSettled(error ? undefined : data, error, variables)
+      } catch (caught) {
+        if (!error) error = caught
+      }
+    }
+    if (error) throw error
+    return data
   }
   return {
     run,

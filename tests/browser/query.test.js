@@ -122,3 +122,34 @@ test('useQuery and useMutation return expected initial shapes', () => {
   )
   assert.match(mutationMarkup, /false:false/)
 })
+
+test('mutation callbacks fire at most once and never leave pending state stuck', async () => {
+  const calls = []
+  const runner = createMutationRunner({
+    mutationFn: async () => 1,
+    onSuccess: () => calls.push('success'),
+    onError: () => calls.push('error'),
+    onSettled: () => {
+      calls.push('settled')
+      throw new Error('settled failed')
+    },
+  })
+  await assert.rejects(() => runner.run(1), /settled failed/)
+  assert.deepEqual(calls, ['success', 'settled'])
+  assert.equal(runner.getState().isPending, false)
+
+  const calls2 = []
+  const failing = createMutationRunner({
+    mutationFn: async () => {
+      throw new Error('fail')
+    },
+    onError: () => {
+      calls2.push('error')
+      throw new Error('onError failed')
+    },
+    onSettled: () => calls2.push('settled'),
+  })
+  await assert.rejects(() => failing.run(1), /fail|onError failed/)
+  assert.equal(failing.getState().isPending, false)
+  assert.deepEqual(calls2, ['error', 'settled'])
+})

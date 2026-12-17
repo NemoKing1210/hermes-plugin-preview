@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .adapter import BackendContext
 from .loader import load_backend
-from .server import create_server
+from .server import _resolve, create_server
 
 
 def _load_dataset(preview_dir: Path) -> dict:
@@ -67,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
             backend.clock = context.clock
         except Exception:  # noqa: BLE001
             pass
-    canonical = backend.reset(args.scenario)
+    canonical = _resolve(backend.reset(args.scenario))
     scenario = (
         canonical
         if isinstance(canonical, str) and canonical

@@ -144,6 +144,7 @@ function PreviewEntry({ definition, config, runtime }) {
       setScenarioBusy(false)
     } catch {
       setScenarioBusy(false)
+      runtime.services.storage.removeItem(pendingKey)
       if (runtime.services.host && typeof runtime.services.host.notify === 'function') {
         runtime.services.host.notify({ kind: 'error', message: 'Could not reset preview data' })
       }
@@ -152,6 +153,7 @@ function PreviewEntry({ definition, config, runtime }) {
 
   const selectState = useCallback(
     (stateId) => {
+      if (scenarioBusy) return
       const state = (definition.states || []).find((item) => item.id === stateId)
       if (!state) return
       let resolved
@@ -192,7 +194,6 @@ function PreviewEntry({ definition, config, runtime }) {
             state,
             scenario: state.scenario,
             route: resolved.route,
-            controls: runtime.controls.getAll(),
           })
         )
         void runtime.emit('onStateChange', payload)

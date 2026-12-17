@@ -350,3 +350,117 @@ test('shell renders plugin slots with slot context', () => {
   assert.match(markup, /data-slot="toolbar"/)
   assert.match(markup, /data-slot="after"[^>]*>app/)
 })
+
+test('feature flags hide full fields, scenarios sidebar and scenario reset action', () => {
+  const markup = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      config: {
+        title: 'Demo',
+        subtitle: 'Preview',
+        storageKey: 'demo-preview',
+        features: {
+          canvasWidth: false,
+          canvasHeight: false,
+          zoom: false,
+          scenario: false,
+          scenarioReset: false,
+        },
+      },
+      navigation: [
+        { id: 'views', label: 'Views', items: [{ id: 'page', label: 'Page', view: 'page' }] },
+      ],
+      locales: [['en', 'English']],
+      scenarios: [{ id: 'demo', label: 'Demo' }],
+      scenario: 'demo',
+      renderStory: () => null,
+    })
+  )
+  assert.doesNotMatch(markup, /Width in pixels/)
+  assert.doesNotMatch(markup, /Height in pixels/)
+  assert.doesNotMatch(markup, /Zoom out/)
+  assert.doesNotMatch(markup, />Scenarios</)
+  assert.doesNotMatch(markup, /Reset scenario data/)
+})
+
+test('dynamic navigation renders disabled, badge and description and falls back from hidden URL routes', () => {
+  const previousWindow = globalThis.window
+  globalThis.window = {
+    location: { search: '?view=hidden', pathname: '/', hash: '', reload() {} },
+    innerWidth: 1400,
+    addEventListener() {},
+    removeEventListener() {},
+  }
+  let rendered = null
+  try {
+    renderToStaticMarkup(
+      createElement(PreviewShell, {
+        config: { title: 'Demo', subtitle: 'Preview', storageKey: 'demo-preview' },
+        navigation: [
+          {
+            id: 'views',
+            label: 'Views',
+            items: [
+              { id: 'page', label: 'Page', view: 'page', badge: 'new', description: 'Main page' },
+              {
+                id: 'hidden',
+                label: 'Hidden',
+                view: 'hidden',
+                visibleWhen: { control: 'show', equals: true },
+              },
+              {
+                id: 'off',
+                label: 'Off',
+                view: 'off',
+                disabledWhen: { control: 'lock', equals: true },
+              },
+            ],
+          },
+        ],
+        locales: [['en', 'English']],
+        scenarios: [{ id: 'demo', label: 'Demo' }],
+        scenario: 'demo',
+        controls: normalizeControls([
+          { id: 'show', type: 'boolean', label: 'Show' },
+          { id: 'lock', type: 'boolean', label: 'Lock' },
+        ]),
+        controlValues: { show: false, lock: true },
+        renderStory: ({ view }) => {
+          rendered = view
+          return null
+        },
+      })
+    )
+    assert.equal(rendered, 'page')
+  } finally {
+    globalThis.window = previousWindow
+  }
+  const markup = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      config: { title: 'Demo', subtitle: 'Preview', storageKey: 'demo-preview' },
+      navigation: [
+        {
+          id: 'views',
+          label: 'Views',
+          items: [
+            { id: 'page', label: 'Page', view: 'page', badge: 'new', description: 'Main page' },
+            {
+              id: 'off',
+              label: 'Off',
+              view: 'off',
+              disabledWhen: { control: 'lock', equals: true },
+            },
+          ],
+        },
+      ],
+      locales: [['en', 'English']],
+      scenarios: [{ id: 'demo', label: 'Demo' }],
+      scenario: 'demo',
+      controls: normalizeControls([{ id: 'lock', type: 'boolean', label: 'Lock' }]),
+      controlValues: { lock: true },
+      renderStory: () => null,
+    })
+  )
+  assert.match(markup, /disabled=""/)
+  assert.match(markup, />new</)
+  assert.match(markup, /Main page/)
+})

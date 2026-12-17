@@ -84,3 +84,71 @@ def test_async_reset_and_handle_are_awaited() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_async_reset_is_awaited_at_startup(tmp_path) -> None:
+    import os
+    import subprocess
+    import time
+    import urllib.request
+    import json
+
+    preview = tmp_path / "preview"
+    preview.mkdir()
+    (preview / "backend.py").write_text(
+        '''
+from hermes_preview.adapter import PreviewBackend
+
+class Backend(PreviewBackend):
+    async def reset(self, scenario: str) -> str:
+        return "empty"
+    async def handle(self, method, path, query, body):
+        return {"ok": True}
+
+def create_backend(context):
+    return Backend()
+''',
+        encoding="utf-8",
+    )
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2] / "src" / "python")
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "hermes_preview",
+            "--plugin-root",
+            str(tmp_path),
+            "--data-dir",
+            str(tmp_path / "data"),
+            "--port",
+            "0",
+            "--scenario",
+            "demo",
+            "--prefix",
+            "/api",
+        ],
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        port = None
+        deadline = time.time() + 10
+        assert proc.stdout is not None
+        while time.time() < deadline:
+            line = proc.stdout.readline()
+            if line.startswith("PORT "):
+                port = int(line.split()[1])
+                break
+        assert port is not None, proc.stderr.read() if proc.stderr else ""
+        time.sleep(0.1)
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/__preview/state", timeout=5) as response:
+            assert json.loads(response.read().decode()) == {"scenario": "empty"}
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()

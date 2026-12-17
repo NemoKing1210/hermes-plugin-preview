@@ -71,12 +71,18 @@ export function resolveNavigationIcon(icon) {
   return icon || null
 }
 
-function loadInitialPrefs(storageKey, navigation, locales, basePrefs = DEFAULT_PREFS) {
+function loadInitialPrefs(
+  storageKey,
+  navigation,
+  locales,
+  basePrefs = DEFAULT_PREFS,
+  visibleNavigation = navigation
+) {
   const stored = migrateStoredPrefs(readStoredPrefs(storageKey))
   const query = prefsFromQuery(typeof window !== 'undefined' ? window.location.search : '')
   const merged = normalizePrefs({ ...stored, ...query }, basePrefs)
   if (locales.length && !locales.some(([id]) => id === merged.locale)) merged.locale = locales[0][0]
-  const items = navigation.flatMap((group) => group.items || [])
+  const items = (visibleNavigation || navigation).flatMap((group) => group.items || [])
   if (items.length && !items.some((item) => itemMatches(item, merged.view, merged.section))) {
     merged.view = items[0].view
     merged.section = items[0].section || 'general'
@@ -135,8 +141,9 @@ export function PreviewShell({
     ...normalizePrefs(shellConfig.defaults, { ...DEFAULT_PREFS, accents }),
     accents,
   }
+  const initialNavigation = evaluateNavigation(navigation, { controls: controlValues, scenario })
   const [prefs, setPrefs] = useState(() =>
-    loadInitialPrefs(config.storageKey, navigation, locales, basePrefs)
+    loadInitialPrefs(config.storageKey, navigation, locales, basePrefs, initialNavigation)
   )
   const [controlErrors, setControlErrors] = useState({})
   const [zen, setZen] = useState(false)
@@ -685,12 +692,16 @@ export function PreviewShell({
                       children: (group.items || []).map((item) => {
                         const active = Boolean(activeEntry && activeEntry.item.id === item.id)
                         const ItemIcon = resolveNavigationIcon(item.icon)
+                        const disabled = Boolean(item.disabled)
                         return jsxs(
                           'button',
                           {
                             'aria-current': active ? 'page' : undefined,
                             className: `pv-navitem${active ? ' is-active' : ''}`,
-                            onClick: () => selectStory(item),
+                            disabled,
+                            onClick: () => {
+                              if (!disabled) selectStory(item)
+                            },
                             type: 'button',
                             children: [
                               ItemIcon
@@ -700,6 +711,18 @@ export function PreviewShell({
                                   })
                                 : null,
                               jsx('span', { className: 'pv-navitem__label', children: item.label }),
+                              item.badge !== undefined && item.badge !== null
+                                ? jsx('span', {
+                                    className: 'pv-navitem__badge',
+                                    children: String(item.badge),
+                                  })
+                                : null,
+                              item.description
+                                ? jsx('span', {
+                                    className: 'pv-navitem__desc',
+                                    children: item.description,
+                                  })
+                                : null,
                             ].filter(Boolean),
                           },
                           item.id
@@ -711,7 +734,7 @@ export function PreviewShell({
                 group.id
               )
             ),
-            scenarios.length
+            shellConfig.features.scenario && scenarios.length
               ? jsxs('section', {
                   className: 'pv-sidebar__group',
                   children: [
@@ -866,32 +889,34 @@ export function PreviewShell({
                 )
               ),
             }),
-            jsxs('div', {
-              className: 'pv-toolgroup',
-              children: [
-                jsx(IconButton, {
-                  icon: icons.Minus,
-                  label: 'Zoom out',
-                  onClick: () => setPref({ zoom: stepZoom(prefs.zoom, -1) }),
-                  placement: 'bottom',
-                  size: 13,
-                }),
-                jsx('button', {
-                  className: 'pv-zoom-readout',
-                  onClick: () => setPref({ zoom: 1 }),
-                  title: 'Reset zoom to 100%',
-                  type: 'button',
-                  children: zoomLabel(prefs.zoom),
-                }),
-                jsx(IconButton, {
-                  icon: icons.Plus,
-                  label: 'Zoom in',
-                  onClick: () => setPref({ zoom: stepZoom(prefs.zoom, 1) }),
-                  placement: 'bottom',
-                  size: 13,
-                }),
-              ],
-            }),
+            shellConfig.features.zoom
+              ? jsxs('div', {
+                  className: 'pv-toolgroup',
+                  children: [
+                    jsx(IconButton, {
+                      icon: icons.Minus,
+                      label: 'Zoom out',
+                      onClick: () => setPref({ zoom: stepZoom(prefs.zoom, -1) }),
+                      placement: 'bottom',
+                      size: 13,
+                    }),
+                    jsx('button', {
+                      className: 'pv-zoom-readout',
+                      onClick: () => setPref({ zoom: 1 }),
+                      title: 'Reset zoom to 100%',
+                      type: 'button',
+                      children: zoomLabel(prefs.zoom),
+                    }),
+                    jsx(IconButton, {
+                      icon: icons.Plus,
+                      label: 'Zoom in',
+                      onClick: () => setPref({ zoom: stepZoom(prefs.zoom, 1) }),
+                      placement: 'bottom',
+                      size: 13,
+                    }),
+                  ],
+                })
+              : null,
             ...renderSlots('toolbar'),
           ],
         }),
@@ -929,169 +954,175 @@ export function PreviewShell({
               className: 'pv-group',
               children: [
                 jsx('h3', { className: 'pv-group__title', children: 'Canvas' }),
-                jsxs('div', {
-                  className: 'pv-field',
-                  children: [
-                    shellConfig.features.canvasWidth
-                      ? jsxs('div', {
-                          className: 'pv-field__head',
+                shellConfig.features.canvasWidth
+                  ? jsxs('div', {
+                      className: 'pv-field',
+                      children: [
+                        shellConfig.features.canvasWidth
+                          ? jsxs('div', {
+                              className: 'pv-field__head',
+                              children: [
+                                jsx('span', { className: 'pv-field__label', children: 'Width' }),
+                                jsx('span', {
+                                  className: 'pv-field__value',
+                                  children:
+                                    prefs.width === 'full' ? 'Fit canvas' : `${logicalWidth} px`,
+                                }),
+                              ],
+                            })
+                          : null,
+                        jsxs('div', {
+                          className: 'pv-row',
                           children: [
-                            jsx('span', { className: 'pv-field__label', children: 'Width' }),
-                            jsx('span', {
-                              className: 'pv-field__value',
-                              children:
-                                prefs.width === 'full' ? 'Fit canvas' : `${logicalWidth} px`,
+                            jsx(NumberInput, {
+                              ariaLabel: 'Width in pixels',
+                              max: WIDTH_MAX,
+                              min: WIDTH_MIN,
+                              onCommit: (next) => setPref({ width: clampWidth(next) }),
+                              suffix: 'px',
+                              value: logicalWidth,
+                            }),
+                            jsx('button', {
+                              className: `pv-btn-pill${prefs.width === 'full' ? ' is-active' : ''}`,
+                              onClick: () => setPref({ width: 'full' }),
+                              type: 'button',
+                              children: 'Fit',
                             }),
                           ],
-                        })
-                      : null,
-                    jsxs('div', {
-                      className: 'pv-row',
-                      children: [
-                        jsx(NumberInput, {
-                          ariaLabel: 'Width in pixels',
+                        }),
+                        jsx(Slider, {
+                          ariaLabel: 'Width slider',
                           max: WIDTH_MAX,
                           min: WIDTH_MIN,
-                          onCommit: (next) => setPref({ width: clampWidth(next) }),
-                          suffix: 'px',
-                          value: logicalWidth,
+                          onChange: (value) => setPref({ width: clampWidth(value) }),
+                          step: 10,
+                          value: Math.min(Math.max(logicalWidth, WIDTH_MIN), WIDTH_MAX),
                         }),
-                        jsx('button', {
-                          className: `pv-btn-pill${prefs.width === 'full' ? ' is-active' : ''}`,
-                          onClick: () => setPref({ width: 'full' }),
-                          type: 'button',
-                          children: 'Fit',
+                        jsx('div', {
+                          className: 'pv-preset-grid',
+                          children: widthPresets.map((preset) => {
+                            const PresetIcon = presetIcon(preset)
+                            return jsxs(
+                              'button',
+                              {
+                                'aria-pressed': prefs.width === preset.value,
+                                className: `pv-preset${prefs.width === preset.value ? ' is-active' : ''}`,
+                                onClick: () => setPref({ width: preset.value }),
+                                type: 'button',
+                                children: [
+                                  jsxs('span', {
+                                    className: 'pv-preset__name',
+                                    children: [
+                                      jsx(PresetIcon, { size: 11 }),
+                                      jsx('span', { children: preset.label }),
+                                    ],
+                                  }),
+                                  jsx('span', {
+                                    className: 'pv-preset__value',
+                                    children:
+                                      preset.value === 'full' ? 'Fit canvas' : `${preset.value} px`,
+                                  }),
+                                ],
+                              },
+                              preset.id
+                            )
+                          }),
                         }),
                       ],
-                    }),
-                    jsx(Slider, {
-                      ariaLabel: 'Width slider',
-                      max: WIDTH_MAX,
-                      min: WIDTH_MIN,
-                      onChange: (value) => setPref({ width: clampWidth(value) }),
-                      step: 10,
-                      value: Math.min(Math.max(logicalWidth, WIDTH_MIN), WIDTH_MAX),
-                    }),
-                    jsx('div', {
-                      className: 'pv-preset-grid',
-                      children: widthPresets.map((preset) => {
-                        const PresetIcon = presetIcon(preset)
-                        return jsxs(
-                          'button',
-                          {
-                            'aria-pressed': prefs.width === preset.value,
-                            className: `pv-preset${prefs.width === preset.value ? ' is-active' : ''}`,
-                            onClick: () => setPref({ width: preset.value }),
-                            type: 'button',
-                            children: [
-                              jsxs('span', {
-                                className: 'pv-preset__name',
-                                children: [
-                                  jsx(PresetIcon, { size: 11 }),
-                                  jsx('span', { children: preset.label }),
-                                ],
-                              }),
-                              jsx('span', {
-                                className: 'pv-preset__value',
-                                children:
-                                  preset.value === 'full' ? 'Fit canvas' : `${preset.value} px`,
-                              }),
-                            ],
-                          },
-                          preset.id
-                        )
-                      }),
-                    }),
-                  ],
-                }),
-                jsxs('div', {
-                  className: 'pv-field',
-                  children: [
-                    shellConfig.features.canvasHeight
-                      ? jsxs('div', {
-                          className: 'pv-field__head',
+                    })
+                  : null,
+                shellConfig.features.canvasHeight
+                  ? jsxs('div', {
+                      className: 'pv-field',
+                      children: [
+                        shellConfig.features.canvasHeight
+                          ? jsxs('div', {
+                              className: 'pv-field__head',
+                              children: [
+                                jsx('span', { className: 'pv-field__label', children: 'Height' }),
+                                jsx('span', {
+                                  className: 'pv-field__value',
+                                  children:
+                                    prefs.height === 'fit' ? 'Fit canvas' : `${logicalHeight} px`,
+                                }),
+                              ],
+                            })
+                          : null,
+                        jsx(NumberInput, {
+                          ariaLabel: 'Height in pixels',
+                          max: HEIGHT_MAX,
+                          min: HEIGHT_MIN,
+                          onCommit: (next) => setPref({ height: clampHeight(next) }),
+                          suffix: 'px',
+                          value: logicalHeight,
+                        }),
+                        jsx(Segmented, {
+                          compact: true,
+                          label: 'Height presets',
+                          onChange: (value) => setPref({ height: value }),
+                          options: heightOptions,
+                          value: prefs.height,
+                        }),
+                      ],
+                    })
+                  : null,
+                shellConfig.features.zoom
+                  ? jsxs('div', {
+                      className: 'pv-field',
+                      children: [
+                        shellConfig.features.zoom
+                          ? jsxs('div', {
+                              className: 'pv-field__head',
+                              children: [
+                                jsx('span', { className: 'pv-field__label', children: 'Zoom' }),
+                                jsx('span', {
+                                  className: 'pv-field__value',
+                                  children: zoomLabel(prefs.zoom),
+                                }),
+                              ],
+                            })
+                          : null,
+                        jsxs('div', {
+                          className: 'pv-row',
                           children: [
-                            jsx('span', { className: 'pv-field__label', children: 'Height' }),
-                            jsx('span', {
-                              className: 'pv-field__value',
-                              children:
-                                prefs.height === 'fit' ? 'Fit canvas' : `${logicalHeight} px`,
+                            jsx(IconButton, {
+                              icon: icons.Minus,
+                              label: 'Zoom out',
+                              onClick: () => setPref({ zoom: stepZoom(prefs.zoom, -1) }),
+                              placement: 'top',
+                              size: 13,
                             }),
-                          ],
-                        })
-                      : null,
-                    jsx(NumberInput, {
-                      ariaLabel: 'Height in pixels',
-                      max: HEIGHT_MAX,
-                      min: HEIGHT_MIN,
-                      onCommit: (next) => setPref({ height: clampHeight(next) }),
-                      suffix: 'px',
-                      value: logicalHeight,
-                    }),
-                    jsx(Segmented, {
-                      compact: true,
-                      label: 'Height presets',
-                      onChange: (value) => setPref({ height: value }),
-                      options: heightOptions,
-                      value: prefs.height,
-                    }),
-                  ],
-                }),
-                jsxs('div', {
-                  className: 'pv-field',
-                  children: [
-                    shellConfig.features.zoom
-                      ? jsxs('div', {
-                          className: 'pv-field__head',
-                          children: [
-                            jsx('span', { className: 'pv-field__label', children: 'Zoom' }),
                             jsx('span', {
-                              className: 'pv-field__value',
+                              className: 'pv-zoom-value',
                               children: zoomLabel(prefs.zoom),
                             }),
+                            jsx(IconButton, {
+                              icon: icons.Plus,
+                              label: 'Zoom in',
+                              onClick: () => setPref({ zoom: stepZoom(prefs.zoom, 1) }),
+                              placement: 'top',
+                              size: 13,
+                            }),
+                            jsx('button', {
+                              className: 'pv-btn-pill',
+                              disabled: prefs.zoom === 1,
+                              onClick: () => setPref({ zoom: 1 }),
+                              type: 'button',
+                              children: '100%',
+                            }),
                           ],
-                        })
-                      : null,
-                    jsxs('div', {
-                      className: 'pv-row',
-                      children: [
-                        jsx(IconButton, {
-                          icon: icons.Minus,
-                          label: 'Zoom out',
-                          onClick: () => setPref({ zoom: stepZoom(prefs.zoom, -1) }),
-                          placement: 'top',
-                          size: 13,
                         }),
-                        jsx('span', {
-                          className: 'pv-zoom-value',
-                          children: zoomLabel(prefs.zoom),
-                        }),
-                        jsx(IconButton, {
-                          icon: icons.Plus,
-                          label: 'Zoom in',
-                          onClick: () => setPref({ zoom: stepZoom(prefs.zoom, 1) }),
-                          placement: 'top',
-                          size: 13,
-                        }),
-                        jsx('button', {
-                          className: 'pv-btn-pill',
-                          disabled: prefs.zoom === 1,
-                          onClick: () => setPref({ zoom: 1 }),
-                          type: 'button',
-                          children: '100%',
+                        jsx(Slider, {
+                          ariaLabel: 'Zoom level',
+                          max: 200,
+                          min: 50,
+                          onChange: (value) => setPref({ zoom: value / 100 }),
+                          step: 5,
+                          value: Math.round(prefs.zoom * 100),
                         }),
                       ],
-                    }),
-                    jsx(Slider, {
-                      ariaLabel: 'Zoom level',
-                      max: 200,
-                      min: 50,
-                      onChange: (value) => setPref({ zoom: value / 100 }),
-                      step: 5,
-                      value: Math.round(prefs.zoom * 100),
-                    }),
-                  ],
-                }),
+                    })
+                  : null,
                 shellConfig.features.background
                   ? jsxs('div', {
                       className: 'pv-field',
@@ -1259,16 +1290,18 @@ export function PreviewShell({
                 jsxs('div', {
                   className: 'pv-action-stack',
                   children: [
-                    jsxs('button', {
-                      className: 'pv-btn-soft',
-                      disabled: scenarioBusy,
-                      onClick: onResetScenario,
-                      type: 'button',
-                      children: [
-                        jsx(icons.RotateCcw, { size: 13 }),
-                        jsx('span', { children: 'Reset scenario data' }),
-                      ],
-                    }),
+                    shellConfig.features.scenarioReset
+                      ? jsxs('button', {
+                          className: 'pv-btn-soft',
+                          disabled: scenarioBusy,
+                          onClick: onResetScenario,
+                          type: 'button',
+                          children: [
+                            jsx(icons.RotateCcw, { size: 13 }),
+                            jsx('span', { children: 'Reset scenario data' }),
+                          ],
+                        })
+                      : null,
                     jsxs('button', {
                       className: 'pv-btn-soft',
                       onClick: () => void copyLink(),

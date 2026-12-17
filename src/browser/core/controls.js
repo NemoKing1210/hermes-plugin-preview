@@ -413,13 +413,14 @@ function encodeQueryValue(control, value) {
   return String(value)
 }
 
-export function controlsToQuery(values, controls, { scenario, baseValues } = {}) {
+export function controlsToQuery(values, controls, { scenario, baseValues, ctx } = {}) {
   const source = isPlainObject(values) ? values : {}
   const base = isPlainObject(baseValues) ? baseValues : null
   const params = new URLSearchParams()
   for (const control of controls || []) {
     if (STATIC_CONTROL_TYPES.includes(control.type) || control.type === 'action') continue
     if (control.persist === false) continue
+    if (!isControlVisible(control, source, { scenario, ...(ctx || {}) })) continue
     const value = hasOwn(source, control.id)
       ? normalizeControlValue(control, source[control.id], { scenario })
       : defaultValueFor(control, { scenario })
@@ -454,6 +455,12 @@ function decodeQueryValue(control, text) {
   return text
 }
 
+function optionValueMatching(control, text) {
+  const options = Array.isArray(control.options) ? control.options : []
+  const found = options.find((option) => String(option.value) === String(text))
+  return found ? found.value : undefined
+}
+
 export function controlsFromQuery(search, controls, { scenario } = {}) {
   const params = new URLSearchParams(String(search || '').replace(/^\?/, ''))
   const out = {}
@@ -461,11 +468,16 @@ export function controlsFromQuery(search, controls, { scenario } = {}) {
     if (STATIC_CONTROL_TYPES.includes(control.type) || control.type === 'action') continue
     let value
     if (control.persist !== false && params.has(`c_${control.id}`)) {
-      value = normalizeControlValue(
-        control,
-        decodeQueryValue(control, params.get(`c_${control.id}`)),
-        { scenario }
-      )
+      let decoded = decodeQueryValue(control, params.get(`c_${control.id}`))
+      if (control.type === 'select' && control.options) {
+        decoded = optionValueMatching(control, params.get(`c_${control.id}`))
+      } else if (
+        (control.type === 'multiselect' || control.type === 'chips') &&
+        Array.isArray(decoded)
+      ) {
+        decoded = decoded.map((item) => optionValueMatching(control, item) ?? item)
+      }
+      value = normalizeControlValue(control, decoded, { scenario })
     } else {
       value = defaultValueFor(control, { scenario })
     }

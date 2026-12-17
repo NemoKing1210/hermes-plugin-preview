@@ -367,3 +367,34 @@ test('controls query ignores malformed values without throwing', () => {
   assert.deepEqual(polluted.data, {})
   assert.deepEqual(controlsFromQuery('?c_other=1&c_mode=', controls).mode, 'a')
 })
+
+test('controlsToQuery omits hidden controls and preserves typed option values', () => {
+  const controls = normalizeControls([
+    { id: 'flag', type: 'boolean', label: 'Flag' },
+    { id: 'secret', type: 'text', label: 'Secret', visibleWhen: { control: 'flag', equals: true } },
+    {
+      id: 'mode',
+      type: 'select',
+      label: 'Mode',
+      options: [
+        { value: 1, label: 'One' },
+        { value: true, label: 'Yes' },
+      ],
+    },
+    {
+      id: 'modes',
+      type: 'multiselect',
+      label: 'Modes',
+      options: [
+        { value: 1, label: 'One' },
+        { value: 2, label: 'Two' },
+      ],
+    },
+  ])
+  assert.equal(controlsToQuery({ flag: false, secret: 'x' }, controls), '')
+  assert.match(controlsToQuery({ flag: true, secret: 'x' }, controls), /c_secret=x/)
+  const query = controlsToQuery({ mode: 1, modes: [1, 2] }, controls)
+  const round = controlsFromQuery(`?${query}`, controls)
+  assert.equal(round.mode, 1)
+  assert.deepEqual(round.modes, [1, 2])
+})
