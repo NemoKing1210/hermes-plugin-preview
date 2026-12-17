@@ -119,6 +119,8 @@ export function PreviewShell({
   routeRequest = null,
   queryExtra = '',
   network = null,
+  shell: shellSlots = null,
+  slotContext = {},
 }) {
   const shellConfigRef = useRef(null)
   if (!shellConfigRef.current) shellConfigRef.current = normalizeShellConfig(config)
@@ -157,6 +159,23 @@ export function PreviewShell({
   const setPref = (patch) => {
     setPrefs((current) => normalizePrefs({ ...current, ...patch }, basePrefs))
   }
+
+  const slotEntries = (name) =>
+    shellSlots && Array.isArray(shellSlots[name]) ? shellSlots[name] : []
+  const renderSlots = (name) =>
+    slotEntries(name).map((entry) =>
+      jsx(
+        entry.component,
+        {
+          ...slotContext,
+          config,
+          scenario,
+          route: { view: prefs.view, section: prefs.section, params: prefs.params },
+          setLocale: (locale) => setPref({ locale }),
+        },
+        entry.id
+      )
+    )
 
   const handleControlChange = (id, value) => {
     const result = onControlChange?.(id, value)
@@ -761,6 +780,7 @@ export function PreviewShell({
                 jsx('span', { className: 'pv-kbd', children: '?' }),
               ],
             }),
+            ...renderSlots('sidebarFooter'),
           ],
         }),
       ],
@@ -871,6 +891,7 @@ export function PreviewShell({
                 }),
               ],
             }),
+            ...renderSlots('toolbar'),
           ],
         }),
       ],
@@ -902,6 +923,7 @@ export function PreviewShell({
         jsxs('div', {
           className: 'pv-controls__scroll',
           children: [
+            ...renderSlots('controlsBefore'),
             jsxs('section', {
               className: 'pv-group',
               children: [
@@ -1268,6 +1290,7 @@ export function PreviewShell({
                 }),
               ],
             }),
+            ...renderSlots('controlsAfter'),
           ],
         }),
       ],

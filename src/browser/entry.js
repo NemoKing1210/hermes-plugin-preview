@@ -254,6 +254,16 @@ function PreviewEntry({ definition, config, runtime }) {
     routeRequest,
     queryExtra: controlsToQuery(controlValues, definition.controls || [], { scenario }),
     network: runtime.services.network,
+    shell: definition.shell,
+    slotContext: {
+      services: runtime.services,
+      config,
+      route: { view: 'page', section: 'general' },
+      scenario,
+      controls: controlValues,
+      setControl: (id, value) => runtime.controls.set(id, value),
+      resetControls: (id) => runtime.controls.reset(id),
+    },
   })
 }
 

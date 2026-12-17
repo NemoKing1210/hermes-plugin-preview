@@ -132,3 +132,34 @@ test('definePreview validates navigation item metadata', () => {
   badVisibility.navigation[0].items[0].visibleWhen = 'yes'
   assert.throws(() => definePreview(badVisibility), /navigation.*visibleWhen/i)
 })
+
+test('definePreview normalizes shell slots and rejects invalid entries', () => {
+  const component = () => null
+  const definition = definePreview({
+    ...baseDefinition(),
+    shell: {
+      toolbar: [
+        { id: 't', component, order: 2 },
+        { id: 'u', component, order: 1 },
+      ],
+    },
+  })
+  assert.deepEqual(
+    definition.shell.toolbar.map((entry) => entry.id),
+    ['u', 't']
+  )
+  assert.deepEqual(definition.shell.controlsBefore, [])
+  assert.throws(
+    () => definePreview({ ...baseDefinition(), shell: { toolbar: [{ id: 't' }] } }),
+    /shell.*component/i
+  )
+  assert.throws(
+    () =>
+      definePreview({
+        ...baseDefinition(),
+        shell: { toolbar: [{ id: 't', component }], controlsAfter: [{ id: 't', component }] },
+      }),
+    /duplicate/i
+  )
+  assert.throws(() => definePreview({ ...baseDefinition(), shell: { bogus: [] } }), /shell/i)
+})

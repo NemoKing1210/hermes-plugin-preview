@@ -318,3 +318,35 @@ test('shell evaluates dynamic navigation metadata with current controls', () => 
   assert.match(shell, /evaluateNavigation\(navigation, \{/)
   assert.match(shell, /controls: controlValues/)
 })
+
+test('shell renders plugin slots with slot context', () => {
+  const markup = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      config: { title: 'Demo', subtitle: 'Preview', storageKey: 'demo-preview' },
+      navigation: [
+        { id: 'views', label: 'Views', items: [{ id: 'page', label: 'Page', view: 'page' }] },
+      ],
+      locales: [['en', 'English']],
+      scenarios: [{ id: 'demo', label: 'Demo' }],
+      scenario: 'demo',
+      controls: normalizeControls([{ id: 'loading', type: 'text', label: 'Loading' }]),
+      controlValues: { loading: 'app' },
+      slotContext: { controls: { loading: 'app' } },
+      shell: {
+        toolbar: [
+          { id: 't', component: () => createElement('button', { 'data-slot': 'toolbar' }, 'Hi') },
+        ],
+        controlsAfter: [
+          {
+            id: 'a',
+            component: ({ controls }) =>
+              createElement('div', { 'data-slot': 'after' }, controls.loading),
+          },
+        ],
+      },
+      renderStory: () => null,
+    })
+  )
+  assert.match(markup, /data-slot="toolbar"/)
+  assert.match(markup, /data-slot="after"[^>]*>app/)
+})

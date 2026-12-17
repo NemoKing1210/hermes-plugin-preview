@@ -36,3 +36,10 @@ test('RouteStory stays memoized with stable props so control changes do not remo
     /jsx\(RouteStory, \{\s*view,\s*section,\s*definition,\s*services: runtime\.services,\s*runtime,/
   )
 })
+
+test('PreviewEntry builds slotContext and passes shell definitions', () => {
+  assert.match(entrySource, /shell: definition\.shell/)
+  assert.match(entrySource, /slotContext: \{/)
+  assert.match(entrySource, /services: runtime\.services/)
+  assert.match(entrySource, /controls: controlValues/)
+})

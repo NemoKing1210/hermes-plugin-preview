@@ -5,6 +5,61 @@ function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 
+const SHELL_SLOT_KEYS = ['toolbar', 'controlsBefore', 'controlsAfter', 'sidebarFooter']
+
+function normalizeShellSlots(rawShell) {
+  const source = isPlainObject(rawShell) ? rawShell : {}
+  for (const key of Object.keys(source)) {
+    if (!SHELL_SLOT_KEYS.includes(key)) {
+      throw new Error(`Preview definition shell has unknown slot group "${key}"`)
+    }
+  }
+  const seen = new Set()
+  const out = {}
+  for (const key of SHELL_SLOT_KEYS) {
+    const raw = source[key]
+    if (raw === undefined) {
+      out[key] = Object.freeze([])
+      continue
+    }
+    if (!Array.isArray(raw)) {
+      throw new Error(`Preview definition shell.${key} must be an array`)
+    }
+    const entries = raw.map((entry, index) => {
+      if (!isPlainObject(entry)) {
+        throw new Error(`Preview definition shell.${key} entries must be objects`)
+      }
+      if (typeof entry.id !== 'string' || !entry.id.trim()) {
+        throw new Error(`Preview definition shell.${key} entry ${index} needs an id`)
+      }
+      if (seen.has(entry.id)) {
+        throw new Error(`Preview definition shell has duplicate slot id "${entry.id}"`)
+      }
+      const component = entry.component
+      const isComponent =
+        typeof component === 'function' ||
+        (component && typeof component === 'object' && '$$typeof' in component)
+      if (!isComponent) {
+        throw new Error(
+          `Preview definition shell.${key} entry "${entry.id}" component must be a component`
+        )
+      }
+      seen.add(entry.id)
+      return {
+        id: entry.id,
+        component,
+        order: Number.isFinite(Number(entry.order)) ? Number(entry.order) : 0,
+        index,
+      }
+    })
+    entries.sort((left, right) => left.order - right.order || left.index - right.index)
+    out[key] = Object.freeze(
+      entries.map(({ id, component, order }) => Object.freeze({ id, component, order }))
+    )
+  }
+  return Object.freeze(out)
+}
+
 function normalizeNavigation(navigation) {
   for (const group of navigation) {
     if (!isPlainObject(group) || !Array.isArray(group.items)) continue
@@ -116,6 +171,7 @@ export function definePreview(definition) {
     staticBackend,
     controls,
     states,
+    shell: normalizeShellSlots(definition.shell),
     __preview: true,
   })
 }
