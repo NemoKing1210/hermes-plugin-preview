@@ -114,6 +114,180 @@
           }
         }
       }
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Shell preference defaults.",
+      "properties": {
+        "theme": {
+          "type": "string"
+        },
+        "accent": {
+          "type": "string"
+        },
+        "background": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "view": {
+          "type": "string"
+        },
+        "section": {
+          "type": "string"
+        },
+        "frame": {
+          "type": "boolean"
+        },
+        "sidebar": {
+          "type": "boolean"
+        },
+        "controls": {
+          "type": "boolean"
+        },
+        "width": {
+          "type": ["number", "string"]
+        },
+        "height": {
+          "type": ["number", "string"]
+        },
+        "textSize": {
+          "type": ["number", "string"]
+        },
+        "zoom": {
+          "type": ["number", "string"]
+        }
+      }
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Toggle shell control groups.",
+      "properties": {
+        "canvasWidth": {
+          "type": "boolean"
+        },
+        "canvasHeight": {
+          "type": "boolean"
+        },
+        "zoom": {
+          "type": "boolean"
+        },
+        "background": {
+          "type": "boolean"
+        },
+        "frame": {
+          "type": "boolean"
+        },
+        "appearance": {
+          "type": "boolean"
+        },
+        "locale": {
+          "type": "boolean"
+        },
+        "scenario": {
+          "type": "boolean"
+        },
+        "scenarioReset": {
+          "type": "boolean"
+        }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "light": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "dark": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "accents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string"
+              },
+              "light": {
+                "type": "string"
+              },
+              "dark": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "viewports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "widths": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "value"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": ["number", "string"]
+              },
+              "hint": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "heights": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "value"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": ["number", "string"]
+              },
+              "hint": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "pseudoLocale": {
+      "type": "boolean",
+      "description": "Add an en-XA pseudo-locale selector."
     }
   }
 }

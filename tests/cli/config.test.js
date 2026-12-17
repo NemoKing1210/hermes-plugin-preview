@@ -58,6 +58,11 @@ test('loadConfig derives defaults from plugin.yaml and docs icon', () => {
     storageKey: 'demo-plugin-preview',
     backend: { adapter: 'preview.backend', command: null },
     simulation: { delayMs: 0, rules: [] },
+    defaults: {},
+    features: {},
+    theme: {},
+    viewports: {},
+    pseudoLocale: false,
     previewDir: join(root, 'preview'),
     previewEntry: join(root, 'preview', 'preview.js'),
   })
@@ -295,4 +300,55 @@ test('loadConfig validates and preserves simulation rules', () => {
     'preview/config.json': JSON.stringify({ simulation: { delayMs: -5 } }),
   })
   expectsConfigError(() => loadConfig(bad), /simulation/i)
+})
+
+test('loadConfig validates shell configuration fields', () => {
+  const validRoot = tempRoot()
+  writeFiles(validRoot, {
+    'plugin.yaml': 'name: demo-plugin\n',
+    'docs/assets/plugin-icon.png': 'png',
+    'preview/config.json': JSON.stringify({
+      defaults: { theme: 'dark', width: 720, accent: 'purple', locale: 'ru' },
+      features: { zoom: false, scenarioReset: false },
+      theme: {
+        light: { '--theme-primary': '#f00' },
+        dark: { '--theme-primary': '#0ff' },
+        accents: [
+          { id: 'brand', label: 'Brand', color: '#123456', light: '#123456', dark: '#abcdef' },
+        ],
+      },
+      viewports: { widths: [{ id: 'phone', label: 'Phone', value: 390 }] },
+      pseudoLocale: true,
+    }),
+  })
+  const config = loadConfig(validRoot)
+  assert.equal(config.defaults.theme, 'dark')
+  assert.equal(config.defaults.width, 720)
+  assert.equal(config.features.zoom, false)
+  assert.equal(config.theme.accents[0].id, 'brand')
+  assert.equal(config.viewports.widths[0].value, 390)
+  assert.equal(config.pseudoLocale, true)
+
+  const invalid = [
+    { defaults: [] },
+    { defaults: { unknown: 1 } },
+    { defaults: { frame: 'yes' } },
+    { features: [] },
+    { features: { zoom: 'no' } },
+    { features: { bogus: true } },
+    { theme: [] },
+    { theme: { light: { a: 1 } } },
+    { theme: { accents: 'x' } },
+    { viewports: { widths: [{ id: 'x', value: -1 }] } },
+    { pseudoLocale: 'yes' },
+  ]
+  for (const shell of invalid) {
+    const root = tempRoot()
+    writeFiles(root, {
+      'plugin.yaml': 'name: demo-plugin\n',
+      'docs/assets/plugin-icon.png': 'png',
+      'preview/config.json': JSON.stringify(shell),
+    })
+    expectsConfigError(() => loadConfig(root), /Preview config:/)
+  }
 })

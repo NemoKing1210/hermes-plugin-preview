@@ -181,6 +181,140 @@ function resolveSimulation(raw) {
   return { delayMs, rules }
 }
 
+const FEATURE_KEYS = [
+  'canvasWidth',
+  'canvasHeight',
+  'zoom',
+  'background',
+  'frame',
+  'appearance',
+  'locale',
+  'scenario',
+  'scenarioReset',
+]
+const DEFAULT_KEYS = [
+  'theme',
+  'accent',
+  'textSize',
+  'width',
+  'height',
+  'zoom',
+  'background',
+  'frame',
+  'locale',
+  'view',
+  'section',
+  'sidebar',
+  'controls',
+]
+
+function resolveShellConfig(raw) {
+  const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  let defaults = {}
+  if (source.defaults !== undefined) {
+    if (!isPlainObject(source.defaults)) {
+      throw configError('invalid preview/config.json: defaults must be an object')
+    }
+    for (const [key, value] of Object.entries(source.defaults)) {
+      if (!DEFAULT_KEYS.includes(key)) {
+        throw configError(`invalid preview/config.json: defaults.${key} is not supported`)
+      }
+      const type = typeof value
+      const allowed =
+        key === 'frame' || key === 'sidebar' || key === 'controls'
+          ? type === 'boolean'
+          : key === 'textSize' || key === 'zoom' || key === 'width' || key === 'height'
+            ? type === 'number' || type === 'string'
+            : type === 'string'
+      if (!allowed) {
+        throw configError(`invalid preview/config.json: defaults.${key} has an invalid type`)
+      }
+    }
+    defaults = { ...source.defaults }
+  }
+  let features = {}
+  if (source.features !== undefined) {
+    if (!isPlainObject(source.features)) {
+      throw configError('invalid preview/config.json: features must be an object')
+    }
+    for (const [key, value] of Object.entries(source.features)) {
+      if (!FEATURE_KEYS.includes(key)) {
+        throw configError(`invalid preview/config.json: unknown feature "${key}"`)
+      }
+      if (typeof value !== 'boolean') {
+        throw configError(`invalid preview/config.json: features.${key} must be a boolean`)
+      }
+    }
+    features = { ...source.features }
+  }
+  let theme = {}
+  if (source.theme !== undefined) {
+    if (!isPlainObject(source.theme)) {
+      throw configError('invalid preview/config.json: theme must be an object')
+    }
+    for (const key of Object.keys(source.theme)) {
+      if (!['light', 'dark', 'accents'].includes(key)) {
+        throw configError(`invalid preview/config.json: theme.${key} is not supported`)
+      }
+    }
+    for (const mode of ['light', 'dark']) {
+      if (source.theme[mode] === undefined) continue
+      if (
+        !isPlainObject(source.theme[mode]) ||
+        Object.values(source.theme[mode]).some((value) => typeof value !== 'string')
+      ) {
+        throw configError(`invalid preview/config.json: theme.${mode} must map names to strings`)
+      }
+    }
+    if (source.theme.accents !== undefined) {
+      if (!Array.isArray(source.theme.accents)) {
+        throw configError('invalid preview/config.json: theme.accents must be an array')
+      }
+      for (const accent of source.theme.accents) {
+        if (!isPlainObject(accent) || typeof accent.id !== 'string' || !accent.id.trim()) {
+          throw configError('invalid preview/config.json: each accent needs an id')
+        }
+      }
+    }
+    theme = source.theme
+  }
+  let viewports = {}
+  if (source.viewports !== undefined) {
+    if (!isPlainObject(source.viewports)) {
+      throw configError('invalid preview/config.json: viewports must be an object')
+    }
+    for (const key of Object.keys(source.viewports)) {
+      if (!['widths', 'heights'].includes(key)) {
+        throw configError(`invalid preview/config.json: viewports.${key} is not supported`)
+      }
+      const list = source.viewports[key]
+      if (!Array.isArray(list)) {
+        throw configError(`invalid preview/config.json: viewports.${key} must be an array`)
+      }
+      for (const entry of list) {
+        if (!isPlainObject(entry) || typeof entry.id !== 'string' || !entry.id.trim()) {
+          throw configError(`invalid preview/config.json: viewports.${key} entries need an id`)
+        }
+        const valid =
+          (key === 'heights' && (entry.value === 'fit' || entry.value === 'full')) ||
+          (typeof entry.value === 'number' && Number.isFinite(entry.value) && entry.value > 0)
+        if (!valid) {
+          throw configError(`invalid preview/config.json: viewports.${key} entry value is invalid`)
+        }
+      }
+    }
+    viewports = source.viewports
+  }
+  let pseudoLocale = false
+  if (source.pseudoLocale !== undefined) {
+    if (typeof source.pseudoLocale !== 'boolean') {
+      throw configError('invalid preview/config.json: pseudoLocale must be a boolean')
+    }
+    pseudoLocale = source.pseudoLocale
+  }
+  return { defaults, features, theme, viewports, pseudoLocale }
+}
+
 export function loadConfig(rootInput) {
   const root = resolve(rootInput)
   const pluginId = readPluginId(root)
@@ -189,6 +323,7 @@ export function loadConfig(rootInput) {
   const iconFile = resolveIconFile(root, raw)
   const backend = resolveBackend(raw)
   const simulation = resolveSimulation(raw.simulation)
+  const shell = resolveShellConfig(raw)
   const previewDir = join(root, 'preview')
 
   return {
@@ -202,6 +337,7 @@ export function loadConfig(rootInput) {
     storageKey: readStringOption(raw, 'storageKey', `${pluginId}-preview`),
     backend,
     simulation,
+    ...shell,
     previewDir,
     previewEntry: join(previewDir, 'preview.js'),
   }
