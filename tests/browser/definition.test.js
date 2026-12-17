@@ -19,6 +19,8 @@ test('definePreview normalizes defaults and freezes the result', () => {
   assert.equal(definition.locales, DEFAULT_LOCALES)
   assert.deepEqual(definition.styles, [])
   assert.deepEqual(definition.i18n, {})
+  assert.deepEqual(definition.controls, [])
+  assert.deepEqual(definition.states, [])
   assert.deepEqual(definition.sdk, {})
   assert.equal(definition.staticBackend, null)
   assert.equal(typeof definition.setup, 'function')
@@ -82,4 +84,22 @@ test('definePreview validates scenarios and their ids', () => {
 test('definePreview validates render', () => {
   assert.throws(() => definePreview({ ...baseDefinition(), render: undefined }), /render/)
   assert.throws(() => definePreview({ ...baseDefinition(), render: 'not a function' }), /render/)
+})
+
+test('definePreview accepts controls and states and validates them', () => {
+  const controls = [{ id: 'loading', type: 'select', label: 'Loading', options: ['none', 'app'] }]
+  const states = [{ id: 'loading-app', label: 'App loading', controls: { loading: 'app' } }]
+  const definition = definePreview({ ...baseDefinition(), controls, states })
+  assert.equal(definition.controls.length, 1)
+  assert.equal(definition.controls[0].id, 'loading')
+  assert.equal(definition.states.length, 1)
+  assert.equal(definition.states[0].id, 'loading-app')
+  assert.throws(
+    () => definePreview({ ...baseDefinition(), controls: [{ id: 'a', type: 'nope', label: 'A' }] }),
+    /unknown control type/i
+  )
+  assert.throws(
+    () => definePreview({ ...baseDefinition(), states: [{ id: '', label: 'Empty' }] }),
+    /state/i
+  )
 })

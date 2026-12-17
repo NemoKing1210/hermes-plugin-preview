@@ -1,3 +1,4 @@
+import { normalizeControls, normalizeStates } from './core/controls.js'
 import { DEFAULT_LOCALES } from './locales.js'
 
 function isPlainObject(value) {
@@ -66,6 +67,9 @@ export function definePreview(definition) {
     throw new Error('Preview definition "staticBackend" must be an object or null')
   }
 
+  const controls = normalizeControls(definition.controls)
+  const states = normalizeStates(definition.states, { controls })
+
   return Object.freeze({
     ...definition,
     navigation,
@@ -77,6 +81,8 @@ export function definePreview(definition) {
     setup,
     sdk,
     staticBackend,
+    controls,
+    states,
     __preview: true,
   })
 }
