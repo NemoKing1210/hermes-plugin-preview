@@ -42,7 +42,7 @@ export function serveHtml(res, html) {
   res.end(body)
 }
 
-function listenOnce(server, port) {
+function listenOnce(server, port, host = '127.0.0.1') {
   return new Promise((resolvePromise, rejectPromise) => {
     const onError = (error) => {
       server.off('listening', onListening)
@@ -54,18 +54,18 @@ function listenOnce(server, port) {
     }
     server.once('error', onError)
     server.once('listening', onListening)
-    server.listen(port, '127.0.0.1')
+    server.listen(port, host)
   })
 }
 
-export async function listenNear(server, startPort) {
+export async function listenNear(server, startPort, host = '127.0.0.1') {
   if (startPort === 0) {
-    await listenOnce(server, 0)
+    await listenOnce(server, 0, host)
     return server.address().port
   }
   for (let candidate = startPort; candidate <= startPort + 20; candidate += 1) {
     try {
-      await listenOnce(server, candidate)
+      await listenOnce(server, candidate, host)
       return candidate
     } catch (error) {
       if (error.code !== 'EADDRINUSE') throw error

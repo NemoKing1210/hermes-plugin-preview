@@ -70,10 +70,16 @@ async function runInit({ root, flags, stdout }) {
   for (const file of result.skipped || []) stdout.write(`[preview:init] skipped ${file}\n`)
 }
 
+async function runDoctor({ root, flags, stdout }) {
+  const { runDoctorCommand } = await import('./commands/doctor.mjs')
+  return runDoctorCommand({ root, flags, stdout })
+}
+
 const COMMANDS = {
   dev: runDev,
   build: runBuild,
   init: runInit,
+  doctor: runDoctor,
 }
 
 export async function runCli(
@@ -86,8 +92,8 @@ export async function runCli(
       return 0
     }
     const { command, flags } = parseArgs(argv)
-    await COMMANDS[command]({ root: cwd(), flags, stdout, stderr, processRef })
-    return 0
+    const code = await COMMANDS[command]({ root: cwd(), flags, stdout, stderr, processRef })
+    return typeof code === 'number' ? code : 0
   } catch (err) {
     stderr.write(`hermes-preview: ${err instanceof Error ? err.message : String(err)}\n`)
     return 1

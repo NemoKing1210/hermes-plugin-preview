@@ -5,7 +5,7 @@ import { createStaticBackendManager } from '../dev/static-backend-manager.mjs'
 import { createDevHandler } from '../dev/handler.mjs'
 import { createFileWatcher } from '../dev/file-watcher.mjs'
 import { listenNear, openBrowser } from '../dev/http.mjs'
-import { watchPreviewBundle } from '../framework/bundle.mjs'
+import { buildPreviewBundle, watchPreviewBundle } from '../framework/bundle.mjs'
 import { loadConfig, loadDataset } from '../project/config.mjs'
 
 function backendTargets(root, config) {
@@ -193,18 +193,29 @@ export async function startDevServer({
       log,
     })
     log('[preview] building desktop bundle…')
-    bundleWatcher = await watchPreviewBundle({
-      root: rootPath,
-      outfile: buildFile,
-      staticMode: false,
-      config: activeConfig,
-      dataset: activeDataset,
-      onRebuild: () => {
-        log('[preview] rebuilt — reloading browser')
-        devHandler.broadcastReload()
-      },
-      onError: (message) => errorLog(`[preview] bundle error: ${message}`),
-    })
+    if (watch) {
+      bundleWatcher = await watchPreviewBundle({
+        root: rootPath,
+        outfile: buildFile,
+        staticMode: false,
+        config: activeConfig,
+        dataset: activeDataset,
+        onRebuild: () => {
+          log('[preview] rebuilt — reloading browser')
+          devHandler.broadcastReload()
+        },
+        onError: (message) => errorLog(`[preview] bundle error: ${message}`),
+      })
+    } else {
+      await buildPreviewBundle({ root: rootPath, outfile: buildFile, staticMode: false })
+      bundleWatcher = {
+        update: async () => {
+          await buildPreviewBundle({ root: rootPath, outfile: buildFile, staticMode: false })
+          devHandler.broadcastReload()
+        },
+        dispose: async () => {},
+      }
+    }
     startFileWatcher()
   } catch (error) {
     closing = true
@@ -218,7 +229,7 @@ export async function startDevServer({
 
   let actualPort
   try {
-    actualPort = await listenNear(server, port)
+    actualPort = await listenNear(server, port, host || '127.0.0.1')
   } catch (error) {
     closing = true
     if (fileWatcher) fileWatcher.close()
@@ -231,7 +242,8 @@ export async function startDevServer({
   if (locale) query.set('locale', locale)
   if (state) query.set('state', state)
   const queryText = query.toString()
-  const url = `http://127.0.0.1:${actualPort}${queryText ? `?${queryText}` : ''}`
+  const displayHost = !host || host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host
+  const url = `http://${displayHost}:${actualPort}${queryText ? `?${queryText}` : ''}`
   log('')
   log(`  ${activeConfig.title} preview: ${url}`)
   log(`  Sandbox data: ${dataDir}`)

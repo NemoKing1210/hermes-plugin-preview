@@ -209,3 +209,32 @@ export async function watchPreviewBundle({
     dispose: () => context.dispose(),
   }
 }
+
+export async function validatePreviewBundle({ root }) {
+  const config = loadConfig(root)
+  ensurePreviewEntry(config)
+  const dataset = loadDataset(root)
+  const target = resolve(root, '.preview-data', 'doctor-preview.js')
+  try {
+    await esbuild.build({
+      ...bundleOptions({
+        getConfig: () => config,
+        getDataset: () => dataset,
+        outfile: target,
+        staticMode: false,
+        minify: false,
+      }),
+      write: false,
+      logLevel: 'silent',
+    })
+    return { errors: [] }
+  } catch (error) {
+    const messages =
+      error && Array.isArray(error.errors)
+        ? error.errors.map((item) => item.text).filter(Boolean)
+        : []
+    return {
+      errors: messages.length ? messages : [String(error && error.message ? error.message : error)],
+    }
+  }
+}
