@@ -2112,3 +2112,47 @@ body.pv-is-resizing-panel .pv-sidebar,
 body.pv-is-resizing-panel .pv-controls {
   transition: none;
 }
+
+/* ---- collapsible groups ------------------------------------------------- */
+
+.pv-group__toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pv-group__toggle:hover {
+  color: var(--ui-text-secondary);
+}
+
+.pv-group__toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--pv-focus-ring);
+}
+
+.pv-group__chevron {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: transform 140ms ease;
+}
+
+.pv-group__toggle[aria-expanded='false'] .pv-group__chevron {
+  transform: rotate(-90deg);
+}
+
+.pv-group.is-collapsed > :not(.pv-group__title),
+.pv-sidebar__group.is-collapsed > :not(.pv-group__title) {
+  display: none;
+}

@@ -6,6 +6,7 @@ import { normalizeShellConfig, resolveAccents, resolveThemeTokens } from './shel
 import { NetworkPanel } from './network-panel.js'
 import { ErrorOverlay } from './error-overlay.js'
 import { evaluateNavigation } from './navigation.js'
+import { GroupHeader, normalizeCollapsedGroups, toggleCollapsedGroup } from './group-section.js'
 import { host, icons, useValue } from '../sdk/index.js'
 import { $locale, $toasts } from '../core/state.js'
 import { runtimeErrors } from '../core/errors.js'
@@ -55,6 +56,15 @@ import {
 
 const MOBILE_BREAKPOINT = 1020
 const MOBILE_QUERY = `(max-width: ${MOBILE_BREAKPOINT}px)`
+
+function readCollapsedGroups(storageKey) {
+  try {
+    const raw = localStorage.getItem(`${storageKey}:collapsed-groups`)
+    return raw ? normalizeCollapsedGroups(JSON.parse(raw)) : {}
+  } catch {
+    return {}
+  }
+}
 
 function readStoredPrefs(storageKey) {
   try {
@@ -153,6 +163,9 @@ export function PreviewShell({
     loadInitialPrefs(config.storageKey, navigation, locales, basePrefs, initialNavigation)
   )
   const [controlErrors, setControlErrors] = useState({})
+  const [collapsedGroups, setCollapsedGroups] = useState(() =>
+    readCollapsedGroups(config.storageKey)
+  )
   const [zen, setZen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [resizing, setResizing] = useState(false)
@@ -175,6 +188,25 @@ export function PreviewShell({
   const setPref = (patch) => {
     setPrefs((current) => normalizePrefs({ ...current, ...patch }, basePrefs))
   }
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(`${config.storageKey}:collapsed-groups`, JSON.stringify(collapsedGroups))
+    } catch {
+      // localStorage may be unavailable; collapsed state still works in memory
+    }
+  }, [collapsedGroups, config.storageKey])
+
+  const toggleGroup = (groupId) =>
+    setCollapsedGroups((current) => toggleCollapsedGroup(current, groupId))
+  const isGroupCollapsed = (groupId) => Boolean(collapsedGroups[groupId])
+  const renderGroupHeader = (groupId, title) =>
+    jsx(GroupHeader, {
+      groupId,
+      title,
+      collapsed: isGroupCollapsed(groupId),
+      onToggle: toggleGroup,
+    })
 
   const slotEntries = (name) =>
     shellSlots && Array.isArray(shellSlots[name]) ? shellSlots[name] : []
@@ -816,9 +848,9 @@ export function PreviewShell({
               jsxs(
                 'section',
                 {
-                  className: 'pv-sidebar__group',
+                  className: `pv-sidebar__group${isGroupCollapsed(`sidebar:${group.id}`) ? ' is-collapsed' : ''}`,
                   children: [
-                    jsx('h3', { className: 'pv-group__title', children: group.label }),
+                    renderGroupHeader(`sidebar:${group.id}`, group.label),
                     jsx('div', {
                       className: `pv-group__items${group.nested ? ' pv-group__items--nested' : ''}`,
                       children: (group.items || []).map((item) => {
@@ -868,9 +900,9 @@ export function PreviewShell({
             ),
             shellConfig.features.scenario && scenarios.length
               ? jsxs('section', {
-                  className: 'pv-sidebar__group',
+                  className: `pv-sidebar__group${isGroupCollapsed('sidebar:scenarios') ? ' is-collapsed' : ''}`,
                   children: [
-                    jsx('h3', { className: 'pv-group__title', children: 'Scenarios' }),
+                    renderGroupHeader('sidebar:scenarios', 'Scenarios'),
                     jsx('div', {
                       className: 'pv-scenarios',
                       children: scenarios.map((entry) =>
@@ -1085,9 +1117,9 @@ export function PreviewShell({
           children: [
             ...renderSlots('controlsBefore'),
             jsxs('section', {
-              className: 'pv-group',
+              className: `pv-group${isGroupCollapsed('controls:canvas') ? ' is-collapsed' : ''}`,
               children: [
-                jsx('h3', { className: 'pv-group__title', children: 'Canvas' }),
+                renderGroupHeader('controls:canvas', 'Canvas'),
                 shellConfig.features.canvasWidth
                   ? jsxs('div', {
                       className: 'pv-field',
@@ -1297,9 +1329,9 @@ export function PreviewShell({
             }),
             shellConfig.features.appearance
               ? jsxs('section', {
-                  className: 'pv-group',
+                  className: `pv-group${isGroupCollapsed('controls:appearance') ? ' is-collapsed' : ''}`,
                   children: [
-                    jsx('h3', { className: 'pv-group__title', children: 'Appearance' }),
+                    renderGroupHeader('controls:appearance', 'Appearance'),
                     jsxs('div', {
                       className: 'pv-field',
                       children: [
@@ -1338,9 +1370,9 @@ export function PreviewShell({
                 })
               : null,
             jsxs('section', {
-              className: 'pv-group',
+              className: `pv-group${isGroupCollapsed('controls:content') ? ' is-collapsed' : ''}`,
               children: [
-                jsx('h3', { className: 'pv-group__title', children: 'Content' }),
+                renderGroupHeader('controls:content', 'Content'),
                 shellConfig.features.locale
                   ? jsx(SelectControl, {
                       label: 'Locale',
@@ -1364,9 +1396,9 @@ export function PreviewShell({
             }),
             states.length
               ? jsxs('section', {
-                  className: 'pv-group',
+                  className: `pv-group${isGroupCollapsed('controls:states') ? ' is-collapsed' : ''}`,
                   children: [
-                    jsx('h3', { className: 'pv-group__title', children: 'States' }),
+                    renderGroupHeader('controls:states', 'States'),
                     jsx('div', {
                       className: 'pv-states',
                       children: states.map((state) =>
@@ -1414,13 +1446,17 @@ export function PreviewShell({
                     scenario,
                     route: { view: prefs.view, section: prefs.section },
                   },
+                  collapsedGroups,
+                  onToggleGroup: toggleGroup,
                 })
               : null,
-            network ? jsx(NetworkPanel, { network }) : null,
+            network
+              ? jsx(NetworkPanel, { network, collapsedGroups, onToggleGroup: toggleGroup })
+              : null,
             jsxs('section', {
-              className: 'pv-group',
+              className: `pv-group${isGroupCollapsed('controls:actions') ? ' is-collapsed' : ''}`,
               children: [
-                jsx('h3', { className: 'pv-group__title', children: 'Actions' }),
+                renderGroupHeader('controls:actions', 'Actions'),
                 jsxs('div', {
                   className: 'pv-action-stack',
                   children: [

@@ -14,6 +14,10 @@ Semantic Versioning.
   edges, keyboard ArrowLeft/ArrowRight resizing (10 px steps), double-click reset, clamped widths
   (`sidebarWidth` 180–420 px, `controlsWidth` 220–560 px), persistence in shell preferences and
   `sidebarWidth`/`controlsWidth` URL query parameters; handles are hidden on mobile drawers.
+- Collapsible sidebar and controls groups: every `pv-group` heading (navigation groups, Scenarios,
+  Canvas, Appearance, Content, States, plugin control groups, Network, Actions) is a disclosure
+  button with a rotating chevron and `aria-expanded`, hiding its content when collapsed; collapsed
+  ids persist under `<storageKey>:collapsed-groups`.
 
 ## [0.4.1] - 2026-12-17
 

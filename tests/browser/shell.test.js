@@ -494,3 +494,59 @@ test('sidebar and controls panels expose resize handles and dynamic widths', () 
   assert.match(css, /body\.pv-is-resizing-panel \.pv-sidebar/)
   assert.match(css, /@media \(max-width: 1020px\)[\s\S]*?\.pv-panel-resize\s*\{\s*display:\s*none/)
 })
+
+test('side panel groups are collapsible and collapsed state loads from storage', async () => {
+  const { GroupHeader, normalizeCollapsedGroups, toggleCollapsedGroup } =
+    await import('../../src/browser/shell/group-section.js')
+  assert.deepEqual(normalizeCollapsedGroups({ a: true, b: false, c: 1 }), { a: true })
+  assert.deepEqual(normalizeCollapsedGroups('nope'), {})
+  assert.deepEqual(toggleCollapsedGroup({ a: true }, 'a'), {})
+  assert.deepEqual(toggleCollapsedGroup({}, 'x'), { x: true })
+
+  const headerCollapsed = renderToStaticMarkup(
+    createElement(GroupHeader, {
+      groupId: 'controls:canvas',
+      title: 'Canvas',
+      collapsed: true,
+      onToggle: () => {},
+    })
+  )
+  assert.match(headerCollapsed, /aria-expanded="false"/)
+  assert.match(headerCollapsed, /Canvas/)
+  assert.match(headerCollapsed, /pv-group__toggle/)
+
+  const previousStorage = globalThis.localStorage
+  globalThis.localStorage = {
+    getItem(key) {
+      if (key.endsWith(':collapsed-groups')) return JSON.stringify({ 'controls:canvas': true })
+      return null
+    },
+    setItem() {},
+  }
+  try {
+    const markup = renderToStaticMarkup(
+      createElement(PreviewShell, {
+        config: { title: 'Demo', subtitle: 'Preview', storageKey: 'demo-preview' },
+        navigation: [
+          { id: 'views', label: 'Views', items: [{ id: 'page', label: 'Page', view: 'page' }] },
+        ],
+        locales: [['en', 'English']],
+        scenarios: [{ id: 'demo', label: 'Demo' }],
+        scenario: 'demo',
+        renderStory: () => null,
+      })
+    )
+    assert.match(markup, /pv-group is-collapsed/)
+    assert.match(markup, /aria-expanded="false"[^>]*>.*?Canvas/s)
+  } finally {
+    globalThis.localStorage = previousStorage
+  }
+  const shell = shellJs()
+  assert.match(shell, /GroupHeader/)
+  assert.match(shell, /toggleCollapsedGroup/)
+  assert.match(shell, /collapsed-groups/)
+  const css = shellCss()
+  assert.match(css, /\.pv-group__toggle\s*\{/)
+  assert.match(css, /\.pv-group\.is-collapsed\s*>\s*:not\(\.pv-group__title\)/)
+  assert.match(css, /\.pv-sidebar__group\.is-collapsed/)
+})

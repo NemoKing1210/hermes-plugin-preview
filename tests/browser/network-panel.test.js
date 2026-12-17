@@ -78,5 +78,5 @@ test('PreviewShell accepts network prop and renders NetworkPanel', async () => {
   const { readFileSync } = await import('node:fs')
   const shell = readFileSync(new URL('../../src/browser/shell/shell.js', import.meta.url), 'utf8')
   assert.match(shell, /network = null/)
-  assert.match(shell, /jsx\(NetworkPanel, \{ network \}\)/)
+  assert.match(shell, /jsx\(NetworkPanel, \{ network/)
 })

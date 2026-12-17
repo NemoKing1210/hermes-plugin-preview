@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 import { useValue } from '../sdk/index.js'
 import { host } from '../sdk/host.js'
+import { GroupHeader } from './group-section.js'
 
 function truncate(text, limit = 80) {
   const value = String(text ?? '')
@@ -44,7 +45,7 @@ export function formatRequestEntry(entry) {
   }
 }
 
-export function NetworkPanel({ network }) {
+export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup }) {
   const entries = network && network.atom ? useValue(network.atom) : []
   const [replaying, setReplaying] = useState(() => new Set())
   if (!network) return null
@@ -63,10 +64,16 @@ export function NetworkPanel({ network }) {
         })
       })
   }
+  const groupId = 'controls:network'
   return jsxs('section', {
-    className: 'pv-group pv-network',
+    className: `pv-group pv-network${collapsedGroups[groupId] ? ' is-collapsed' : ''}`,
     children: [
-      jsx('h3', { className: 'pv-group__title', children: 'Network' }),
+      jsx(GroupHeader, {
+        groupId,
+        title: 'Network',
+        collapsed: Boolean(collapsedGroups[groupId]),
+        onToggle: onToggleGroup,
+      }),
       list.length === 0
         ? jsx('p', { className: 'pv-network__empty', children: 'No requests yet' })
         : jsxs('div', {

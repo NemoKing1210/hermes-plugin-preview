@@ -136,6 +136,8 @@ Navigation items accept `params` (exposed to `render({ params })` and serialized
 
 Shell slots declared with `definePreview({ shell: { toolbar, controlsBefore, controlsAfter, sidebarFooter } })` render plugin React components in the toolbar, top/bottom of the Controls scroll area and sidebar footer. Each component receives `{ services, config, route, scenario, controls, setControl, resetControls, setLocale }`, and entries are sorted by `order`.
 
+Groups in both side panels are collapsible: click a group heading (or focus it and press Enter/Space) to fold its content; the chevron rotates and `aria-expanded` reflects state. Collapsed group ids persist in localStorage under `<storageKey>:collapsed-groups`.
+
 Both side panels (Explorer and Controls) are resizable on desktop: drag the inner-edge handle
 or focus it and use ArrowLeft/ArrowRight (10 px steps); double-click resets to the configured
 default. Widths persist in shell preferences (`sidebarWidth`, `controlsWidth`) and URL query keys

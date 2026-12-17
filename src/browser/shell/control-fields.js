@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 import { isControlDisabled, isControlVisible, STATIC_CONTROL_TYPES } from '../core/controls.js'
+import { GroupHeader } from './group-section.js'
 
 function cloneClean(value) {
   if (Array.isArray(value)) return value.map(cloneClean)
@@ -324,6 +325,8 @@ export function ControlsPanel({
   onChange,
   onReset,
   context = {},
+  collapsedGroups = {},
+  onToggleGroup,
 }) {
   const visible = (controls || [])
     .map((control, index) => ({ control, index }))
@@ -347,13 +350,19 @@ export function ControlsPanel({
   return jsxs('div', {
     className: 'pv-plugin-controls',
     children: [
-      ...groups.map((group) =>
-        jsxs(
+      ...groups.map((group) => {
+        const groupId = `controls:plugin:${group.name}`
+        return jsxs(
           'section',
           {
-            className: 'pv-group pv-plugin-controls__group',
+            className: `pv-group pv-plugin-controls__group${collapsedGroups[groupId] ? ' is-collapsed' : ''}`,
             children: [
-              jsx('h3', { className: 'pv-group__title', children: group.name }),
+              jsx(GroupHeader, {
+                groupId,
+                title: group.name,
+                collapsed: Boolean(collapsedGroups[groupId]),
+                onToggle: onToggleGroup,
+              }),
               ...group.controls.map((control) =>
                 jsx(
                   ControlField,
@@ -372,7 +381,7 @@ export function ControlsPanel({
           },
           group.name
         )
-      ),
+      }),
       jsx('button', {
         className: 'pv-btn-soft pv-plugin-controls__reset',
         onClick: () => onReset?.(),
