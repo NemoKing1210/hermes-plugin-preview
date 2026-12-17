@@ -103,3 +103,32 @@ test('definePreview accepts controls and states and validates them', () => {
     /state/i
   )
 })
+
+test('definePreview validates navigation item metadata', () => {
+  const base = () => ({
+    navigation: [
+      {
+        id: 'views',
+        label: 'Views',
+        items: [
+          {
+            id: 'page',
+            label: 'Page',
+            view: 'page',
+            params: { tab: 'x' },
+            visibleWhen: { control: 'x', equals: 1 },
+          },
+        ],
+      },
+    ],
+    scenarios: [{ id: 'demo', label: 'Demo' }],
+    render: () => null,
+  })
+  assert.doesNotThrow(() => definePreview(base()))
+  const badParams = base()
+  badParams.navigation[0].items[0].params = 'x'
+  assert.throws(() => definePreview(badParams), /navigation.*params/i)
+  const badVisibility = base()
+  badVisibility.navigation[0].items[0].visibleWhen = 'yes'
+  assert.throws(() => definePreview(badVisibility), /navigation.*visibleWhen/i)
+})

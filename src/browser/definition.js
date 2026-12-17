@@ -5,6 +5,38 @@ function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 
+function normalizeNavigation(navigation) {
+  for (const group of navigation) {
+    if (!isPlainObject(group) || !Array.isArray(group.items)) continue
+    for (const item of group.items) {
+      if (!isPlainObject(item)) continue
+      if (item.params !== undefined) {
+        if (!isPlainObject(item.params)) {
+          throw new Error(
+            `Preview definition navigation item "${item.id}" params must be an object`
+          )
+        }
+        for (const value of Object.values(item.params)) {
+          if (value !== null && typeof value === 'object') {
+            throw new Error(
+              `Preview definition navigation item "${item.id}" params must be primitive values`
+            )
+          }
+        }
+      }
+      for (const key of ['visibleWhen', 'disabledWhen']) {
+        const value = item[key]
+        if (value === undefined) continue
+        if (typeof value !== 'function' && !isPlainObject(value)) {
+          throw new Error(
+            `Preview definition navigation item "${item.id}" ${key} must be a function or object`
+          )
+        }
+      }
+    }
+  }
+}
+
 export function definePreview(definition) {
   if (!isPlainObject(definition)) {
     throw new Error('Preview definition must be an object')
@@ -15,6 +47,7 @@ export function definePreview(definition) {
   if (!Array.isArray(navigation) || navigation.length === 0) {
     throw new Error('Preview definition "navigation" must be a non-empty array')
   }
+  normalizeNavigation(navigation)
   if (!Array.isArray(scenarios) || scenarios.length === 0) {
     throw new Error('Preview definition "scenarios" must be a non-empty array')
   }

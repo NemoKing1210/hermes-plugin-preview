@@ -307,5 +307,14 @@ test('shell reads shell config for defaults, features, theme and viewports', () 
 test('selecting a nav item applies its params and renderStory receives params', () => {
   const shell = shellJs()
   assert.match(shell, /params: item\.params \|\| \{\}/)
-  assert.match(shell, /renderStory\(\{\s*view: prefs\.view,\s*section: prefs\.section,\s*params: prefs\.params/)
+  assert.match(
+    shell,
+    /renderStory\(\{\s*view: prefs\.view,\s*section: prefs\.section,\s*params: prefs\.params/
+  )
+})
+
+test('shell evaluates dynamic navigation metadata with current controls', () => {
+  const shell = shellJs()
+  assert.match(shell, /evaluateNavigation\(navigation, \{/)
+  assert.match(shell, /controls: controlValues/)
 })

@@ -4,6 +4,7 @@ import { useMediaQuery } from '../core/hooks.js'
 import { ControlsPanel } from './control-fields.js'
 import { normalizeShellConfig, resolveAccents, resolveThemeTokens } from './shell-config.js'
 import { NetworkPanel } from './network-panel.js'
+import { evaluateNavigation } from './navigation.js'
 import { host, icons, useValue } from '../sdk/index.js'
 import { $locale, $toasts } from '../core/state.js'
 import {
@@ -291,7 +292,12 @@ export function PreviewShell({
   const slotWidth = Math.max(1, Math.round(logicalWidth * prefs.zoom))
   const slotHeight = Math.max(1, Math.round(logicalHeight * prefs.zoom))
 
-  const activeEntry = findActive(navigation, prefs.view, prefs.section)
+  const navigationView = evaluateNavigation(navigation, {
+    controls: controlValues,
+    scenario,
+    route: { view: prefs.view, section: prefs.section, params: prefs.params },
+  })
+  const activeEntry = findActive(navigationView, prefs.view, prefs.section)
   const activeScenario = scenarios.find((entry) => entry.id === scenario)
 
   const selectStory = (item) => {
@@ -647,7 +653,7 @@ export function PreviewShell({
         jsxs('div', {
           className: 'pv-sidebar__scroll',
           children: [
-            ...navigation.map((group) =>
+            ...navigationView.map((group) =>
               jsxs(
                 'section',
                 {
