@@ -334,3 +334,34 @@ def test_runner_clean_stop() -> None:
     assert time.monotonic() - started < STARTUP_TIMEOUT
     assert server.proc.poll() is not None
     assert pid > 0
+
+
+def test_preview_clock_unit() -> None:
+    sys.path.insert(0, str(PYTHON_SRC))
+    from datetime import UTC, datetime
+
+    from hermes_preview.adapter import PreviewClock
+
+    base = datetime(2026, 1, 1, tzinfo=UTC)
+    clock = PreviewClock(base_now=lambda: base)
+    assert clock.now() == base
+    clock.set_offset_ms(60000)
+    assert clock.now() == datetime(2026, 1, 1, 0, 1, tzinfo=UTC)
+    clock.advance(5000)
+    assert clock.now() == datetime(2026, 1, 1, 0, 1, 5, tzinfo=UTC)
+    assert clock.offset_ms == 65000
+    clock.reset()
+    assert clock.now() == base
+
+
+def test_preview_clock_http_endpoint() -> None:
+    with running_server() as server:
+        status, _, raw = server.request("POST", "/__preview/clock", body={"offsetMs": 60000})
+        assert status == 200
+        assert json_body(raw) == {"offsetMs": 60000}
+        status, _, raw = server.request("POST", "/__preview/clock", body={"advanceMs": 5000})
+        assert status == 200
+        assert json_body(raw) == {"offsetMs": 65000}
+        status, _, raw = server.request("POST", "/__preview/clock", body={"offsetMs": "nope"})
+        assert status == 400
+        assert json_body(raw)["code"] == "bad_request"

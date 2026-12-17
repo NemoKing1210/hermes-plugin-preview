@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from .adapter import PreviewClock
 from .errors import PreviewError
 from .loader import load_backend
 from .responses import FileResponse
@@ -77,6 +78,38 @@ class PreviewHandler(BaseHTTPRequestHandler):
             )
             if path == "/__preview/ping":
                 self._send_json(200, {"ok": True})
+                return
+            if path == "/__preview/clock" and method == "POST":
+                data = body if isinstance(body, dict) else {}
+                clock = getattr(self.server, "clock", None)
+                if clock is None:
+                    clock = getattr(getattr(self.server, "backend", None), "clock", None)
+                    self.server.clock = clock
+                if clock is None:
+                    clock = PreviewClock()
+                    self.server.clock = clock
+                if "offsetMs" in data:
+                    value = data.get("offsetMs")
+                    if isinstance(value, bool) or not isinstance(value, (int, float)):
+                        self._send_json(
+                            400,
+                            {"code": "bad_request", "params": {"field": "offsetMs"}, "detail": None},
+                        )
+                        return
+                    clock.set_offset_ms(int(value))
+                elif "advanceMs" in data:
+                    value = data.get("advanceMs")
+                    if isinstance(value, bool) or not isinstance(value, (int, float)):
+                        self._send_json(
+                            400,
+                            {"code": "bad_request", "params": {"field": "advanceMs"}, "detail": None},
+                        )
+                        return
+                    clock.advance(int(value))
+                else:
+                    self._send_json(400, {"code": "bad_request", "params": {}, "detail": None})
+                    return
+                self._send_json(200, {"offsetMs": clock.offset_ms})
                 return
             if path == "/__preview/state" and method == "GET":
                 self._send_json(200, {"scenario": self.server.scenario})
@@ -178,6 +211,9 @@ def create_server(
     server = ThreadingHTTPServer((host, port), PreviewHandler)
     server.daemon_threads = True
     server.backend = backend
+    server.clock = getattr(backend, "clock", None) or getattr(
+        getattr(backend, "context", None), "clock", None
+    ) or PreviewClock()
     server.prefix = prefix
     server.scenario = scenario
     server.state_lock = threading.Lock()

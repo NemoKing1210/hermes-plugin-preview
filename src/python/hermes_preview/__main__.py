@@ -62,6 +62,11 @@ def main(argv: list[str] | None = None) -> int:
         dataset=dataset,
     )
     backend = load_backend(args.adapter, context)
+    if getattr(backend, "clock", None) is None:
+        try:
+            backend.clock = context.clock
+        except Exception:  # noqa: BLE001
+            pass
     canonical = backend.reset(args.scenario)
     scenario = (
         canonical
