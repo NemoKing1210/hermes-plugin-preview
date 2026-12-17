@@ -16,3 +16,7 @@ __all__ = [
     "create_server",
     "load_backend",
 ]
+
+from .routing import Router
+
+__all__ = [name for name in globals() if not name.startswith('_')]
