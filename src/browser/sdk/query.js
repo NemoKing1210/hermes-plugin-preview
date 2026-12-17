@@ -11,7 +11,7 @@ function publishQuery(key, next) {
   queryCache.set(key, entry)
   const entries = activeQueries.get(key)
   if (!entries) return
-  for (const listener of entries.values()) listener(entry)
+  for (const active of entries.values()) active.listener(entry)
 }
 
 function keyMatches(queryKey, prefix) {
@@ -77,16 +77,16 @@ export const queryClient = {
       queryCache.delete(rawKey)
       const entries = activeQueries.get(rawKey)
       if (!entries) continue
-      for (const listener of entries.values()) {
-        listener({ data: undefined, error: null, isPending: true })
+      for (const active of entries.values()) {
+        active.listener({ data: undefined, error: null, isPending: true })
       }
     }
   },
   clear() {
     queryCache.clear()
     for (const entries of activeQueries.values()) {
-      for (const listener of entries.values()) {
-        listener({ data: undefined, error: null, isPending: true })
+      for (const active of entries.values()) {
+        active.listener({ data: undefined, error: null, isPending: true })
       }
     }
   },
