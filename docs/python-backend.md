@@ -21,13 +21,14 @@ def create_backend(context: BackendContext) -> PreviewBackend:
 
 `create_backend` receives an immutable `BackendContext` dataclass:
 
-| Field         | Type   | Description                                                                            |
-| ------------- | ------ | -------------------------------------------------------------------------------------- |
-| `plugin_root` | `Path` | Absolute plugin root. Plugin root and `plugin_root/dashboard` are added to `sys.path`. |
-| `preview_dir` | `Path` | Absolute `preview/` directory.                                                         |
-| `data_dir`    | `Path` | Absolute persistent data directory (`.preview-data/` for dev).                         |
-| `prefix`      | `str`  | `apiBase` prefix (for example `/api/plugins/sample-plugin`).                           |
-| `dataset`     | `dict` | Parsed `preview/scenarios.json`, default `{"scenarios": {}}`.                          |
+| Field         | Type           | Description                                                                            |
+| ------------- | -------------- | -------------------------------------------------------------------------------------- |
+| `plugin_root` | `Path`         | Absolute plugin root. Plugin root and `plugin_root/dashboard` are added to `sys.path`. |
+| `preview_dir` | `Path`         | Absolute `preview/` directory.                                                         |
+| `data_dir`    | `Path`         | Absolute persistent data directory (`.preview-data/` for dev).                         |
+| `prefix`      | `str`          | `apiBase` prefix (for example `/api/plugins/sample-plugin`).                           |
+| `dataset`     | `dict`         | Parsed `preview/scenarios.json`, default `{"scenarios": {}}`.                          |
+| `clock`       | `PreviewClock` | Simulated clock (`clock.now()`) controlled by `POST /__preview/clock`.                 |
 
 The returned backend implements `PreviewBackend` (subclass it or provide the same methods):
 
@@ -44,6 +45,9 @@ Importable from `hermes_preview` (also from submodules `hermes_preview.adapter`,
 
 - `BackendContext` — context dataclass above.
 - `PreviewBackend` — base class with `reset` and `handle`.
+- `PreviewClock` — mutable simulated clock (`now()`, `offset_ms`, `set_offset_ms(ms)`,
+  `advance(ms)`, `reset()`), exposed as `context.clock`; `POST /__preview/clock` accepts
+  `{ "offsetMs": number }` or `{ "advanceMs": number }` and returns `{ "offsetMs": number }`.
 - `PreviewError(code, status=400, params=None, detail=None)` — becomes a JSON HTTP response
   `{ "code": code, "params": params or {}, "detail": detail }` with `status`.
 - `FileResponse(content, content_type, filename)` — sends the content (str is UTF-8 encoded) as an

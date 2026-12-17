@@ -59,8 +59,66 @@ export interface PreviewRestOptions {
   body?: unknown
 }
 
+export interface PreviewRestRequest {
+  path: string
+  method: string
+  body?: unknown
+}
+
+export type PreviewRestMiddleware = (
+  request: PreviewRestRequest,
+  next: (request?: PreviewRestRequest) => Promise<unknown>
+) => Promise<unknown>
+
 export interface PreviewRest {
   <T = unknown>(path: string, options?: PreviewRestOptions): Promise<T>
+  use(middleware: PreviewRestMiddleware): () => void
+}
+
+export interface PreviewNetworkEntry {
+  id: string
+  path: string
+  method: string
+  body?: unknown
+  startedAt: number
+  durationMs: number
+  status: 'pending' | 'ok' | 'error'
+  result?: unknown
+  error?: unknown
+}
+
+export interface PreviewNetworkLog {
+  list(): PreviewNetworkEntry[]
+  get(id: string): PreviewNetworkEntry | undefined
+  clear(): void
+  subscribe(listener: () => void): () => void
+  atom: PreviewAtom<PreviewNetworkEntry[]>
+  replay(id: string): Promise<unknown> | undefined
+}
+
+export interface PreviewClock {
+  offsetMs(): number
+  setOffset(ms: number | string): void
+  advance(ms: number | string): void
+  reset(): void
+  now(): Date
+  atom: PreviewAtom<number>
+}
+
+export interface PreviewSimulationRule {
+  path: string
+  method?: string | null
+  delayMs?: number | null
+  hang?: boolean
+  status?: number
+  code?: string
+  params?: Record<string, unknown>
+  detail?: string | null
+}
+
+export interface PreviewSimulationConfig {
+  delayMs: number
+  rules: PreviewSimulationRule[]
 }
 
 export interface PreviewHost {
@@ -112,6 +170,7 @@ export interface PreviewResolvedConfig {
   apiBase: string
   storageKey: string
   backend: PreviewBackendConfig
+  simulation: PreviewSimulationConfig
   previewDir: string
   previewEntry: string
 }
@@ -239,6 +298,8 @@ export interface PreviewServices {
   os: PreviewOs
   styles: PreviewStylesService
   controls: PreviewControlsService
+  network: PreviewNetworkLog
+  clock: PreviewClock
 }
 
 export interface PreviewRoute {

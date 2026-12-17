@@ -18,6 +18,10 @@ Semantic Versioning.
 - State presets (`definePreview({ states })`) rendered in a States section that apply control
   values, route and optional scenario together; scenario switches preserve state across reload via
   a pending state key and emit `onStateChange`.
+- Composable REST middleware (`services.rest.use`), request log/replay (`services.network`), shell
+  Network inspector, config-driven latency/fault simulation (`preview/config.json` `simulation`)
+  and a simulated clock (`services.clock`, `X-Preview-Now` header, Python `BackendContext.clock`
+  and `POST /__preview/clock`).
 
 ## [0.3.0] - 2026-12-17
 

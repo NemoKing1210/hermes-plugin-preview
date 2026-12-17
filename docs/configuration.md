@@ -14,16 +14,17 @@ For editor validation and autocomplete, reference the package schema:
 `hermes-preview init` writes this `$schema` field by default. `scenarios.json` has a companion
 schema at `schemas/scenarios.schema.json`.
 
-| Field        | Default                                                              | Purpose                                                                                                    |
-| ------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `$schema`    | none                                                                 | Optional editor schema reference; ignored at runtime.                                                      |
-| `title`      | plugin id                                                            | Shell/page title.                                                                                          |
-| `subtitle`   | `Preview sandbox`                                                    | Second line of the document/browser title (`<title> · <subtitle>`).                                        |
-| `icon`       | `./<basename(iconFile)>`                                             | Icon URL/path used in the preview page.                                                                    |
-| `iconFile`   | `docs/assets/plugin-icon.png`, then `desktop/assets/plugin-icon.png` | Relative path to an existing icon file. If neither default exists, configuration fails with a clear error. |
-| `apiBase`    | `/api/plugins/<pluginId>`                                            | API prefix proxied in dev and stripped in the static engine. Trailing slashes are stripped (except `/`).   |
-| `storageKey` | `<pluginId>-preview`                                                 | Shell preference key; backend state is stored at `<storageKey>-backend`.                                   |
-| `backend`    | `{ adapter: "preview.backend", command: null }`                      | Optional backend selection/escape hatch (see below).                                                       |
+| Field        | Default                                                              | Purpose                                                                                                          |
+| ------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `$schema`    | none                                                                 | Optional editor schema reference; ignored at runtime.                                                            |
+| `title`      | plugin id                                                            | Shell/page title.                                                                                                |
+| `subtitle`   | `Preview sandbox`                                                    | Second line of the document/browser title (`<title> · <subtitle>`).                                              |
+| `icon`       | `./<basename(iconFile)>`                                             | Icon URL/path used in the preview page.                                                                          |
+| `iconFile`   | `docs/assets/plugin-icon.png`, then `desktop/assets/plugin-icon.png` | Relative path to an existing icon file. If neither default exists, configuration fails with a clear error.       |
+| `apiBase`    | `/api/plugins/<pluginId>`                                            | API prefix proxied in dev and stripped in the static engine. Trailing slashes are stripped (except `/`).         |
+| `storageKey` | `<pluginId>-preview`                                                 | Shell preference key; backend state is stored at `<storageKey>-backend`.                                         |
+| `backend`    | `{ adapter: "preview.backend", command: null }`                      | Optional backend selection/escape hatch (see below).                                                             |
+| `simulation` | `{ delayMs: 0, rules: [] }`                                          | Simulated latency/fault injection for API requests; rules match API-relative paths (`*` prefix suffix wildcard). |
 
 ### `backend` object
 
@@ -39,6 +40,26 @@ schema at `schemas/scenarios.schema.json`.
 
 Use `backend.command` only when the Python adapter is not sufficient; the static build still
 requires a `defineStaticBackend` adapter.
+
+### `simulation` object
+
+```json
+{
+  "simulation": {
+    "delayMs": 0,
+    "rules": [
+      { "path": "/overview", "hang": true },
+      { "path": "/integrations/*", "delayMs": 1200, "method": "GET" },
+      { "path": "/items", "method": "POST", "status": 503, "code": "offline" }
+    ]
+  }
+}
+```
+
+`delayMs` applies to every request unless a matching rule overrides it. A rule needs `path`;
+optional `method`, `delayMs`, `hang`, `status` (400–599), `code`, `params` and `detail`. Rules
+are inserted as the first REST middleware, so hanging rules keep the request pending for skeleton
+previews.
 
 ### Example
 

@@ -155,6 +155,18 @@ values fall back to defaults.
 | `os`          | `{ openExternal(url), writeClipboard(text) }` convenience aliases.                                                                                                                                                              |
 | `styles`      | `{ inject(css) => dispose }` injects additional CSS into the document head.                                                                                                                                                     |
 | `controls`    | `{ get(id), getAll(), set(id, value), reset(id?), subscribe(listener), atom }` accessing plugin control values; `set` returns `{ ok, value?, error? }`.                                                                         |
+| `network`     | `{ list(), get(id), clear(), subscribe(listener), atom, replay(id) }`; records `{ id, path, method, body, startedAt, durationMs, status, result?, error? }` for every `rest` call, including pending and failed ones.           |
+| `clock`       | `{ now(), offsetMs(), setOffset(ms), advance(ms), reset(), atom }` simulated clock; static backends receive it as `ctx.helpers.now()` and dev requests send the `X-Preview-Now` header.                                         |
+
+`services.rest` is an onion middleware pipeline: `services.rest.use((request, next) => ...)`
+registers `(request, next)` middleware where `request` is `{ path, method, body }` and `next`
+continues inward. Middleware can delay, short-circuit, throw or hang (for example to keep a
+skeleton pending); the returned function unregisters it. `config.json` `simulation` rules are
+installed as the first middleware (`delayMs`, `rules` with `path`, optional `method`, `delayMs`,
+`hang`, `status`/`code`/`params`/`detail`).
+
+The shell renders a collapsible Network section from `services.network` with request status,
+duration, body summary, error text, Clear and Replay actions.
 
 `setup` may return lifecycle hooks. Each hook is called with the event payload followed by
 `services`, and may be async:

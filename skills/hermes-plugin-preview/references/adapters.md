@@ -4,17 +4,17 @@
 
 Default export. Validates and freezes the definition.
 
-| Field           | Required | Description                                                                                                                     |
-| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Field           | Required | Description                                                                                                                                                                                             |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `navigation`    | yes      | Non-empty groups `{ id, label, nested?, items: [{ id, label, view, section, icon? }] }`; `icon` is a component or string name resolved from `icons`/`sdk.icons`; `view` is usually `page` or `settings` |
-| `scenarios`     | yes      | Non-empty `{ id, label, description? }` entries with unique ids; first is default                                               |
-| `render`        | yes      | `render({ view, section, services }) => ReactNode` returns the plugin UI tree                                                   |
-| `locales`       | no       | `[id, label]` pairs; defaults to 14 Hermes locales                                                                              |
-| `styles`        | no       | CSS strings injected into head; import plugin CSS as text                                                                       |
-| `i18n`          | no       | Catalogs keyed by locale; falls back to `en`, then the key                                                                      |
-| `setup`         | no       | `setup(services) => hooks`; runs once on mount                                                                                  |
-| `sdk`           | no       | `{ host?, icons?, bundles? }` forwarded to `configureSdk`                                                                       |
-| `staticBackend` | no       | Backend from `defineStaticBackend`; required by `hermes-preview build`                                                          |
+| `scenarios`     | yes      | Non-empty `{ id, label, description? }` entries with unique ids; first is default                                                                                                                       |
+| `render`        | yes      | `render({ view, section, services }) => ReactNode` returns the plugin UI tree                                                                                                                           |
+| `locales`       | no       | `[id, label]` pairs; defaults to 14 Hermes locales                                                                                                                                                      |
+| `styles`        | no       | CSS strings injected into head; import plugin CSS as text                                                                                                                                               |
+| `i18n`          | no       | Catalogs keyed by locale; falls back to `en`, then the key                                                                                                                                              |
+| `setup`         | no       | `setup(services) => hooks`; runs once on mount                                                                                                                                                          |
+| `sdk`           | no       | `{ host?, icons?, bundles? }` forwarded to `configureSdk`                                                                                                                                               |
+| `staticBackend` | no       | Backend from `defineStaticBackend`; required by `hermes-preview build`                                                                                                                                  |
 
 Services passed to `setup` and `render`:
 
@@ -123,6 +123,14 @@ export default defineStaticBackend({
 - State envelope in `localStorage` (`<storageKey>-backend`):
   `{ "version": 1, "scenario": "demo", "state": {...} }`. Corrupt/missing/unknown-scenario state
   resets; newer stored version resets; older version runs `migrate` or resets.
+
+## Preview services worth knowing
+
+`services.rest` supports `.use((request, next) => ...)` onion middleware (delay, short-circuit,
+throw or hang requests for loading skeletons); `services.network` records requests for the shell's
+Network inspector and exposes `replay(id)`; `services.clock` simulates time and sends
+`X-Preview-Now` in dev. Python adapters can read `BackendContext.clock.now()`. `preview/config.json`
+supports `simulation` (`delayMs`, `rules` with `path`/`method`/`delayMs`/`hang`/`status`/`code`).
 
 ## `preview/backend.py` — Python adapter
 

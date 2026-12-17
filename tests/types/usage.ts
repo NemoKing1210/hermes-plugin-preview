@@ -92,6 +92,14 @@ const definition = definePreview({
     void services.rest<{ items: Array<{ id: number; name: string }> }>('/items', { method: 'GET' })
     services.host.notify({ kind: 'info', message: 'ready' })
     services.timers.setInterval(() => {}, 1000)
+    services.rest.use(async (request, next) => {
+      if (request.path === '/overview') throw new Error('pending')
+      return next(request)
+    })
+    void services.network.list()
+    services.network.replay('request-1')
+    services.clock.setOffset(60000)
+    void services.clock.now()
     return {
       onRouteChange(route) {
         void route.view
