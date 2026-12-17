@@ -174,6 +174,240 @@ export function normalizeControls(rawControls) {
   return Object.freeze(controls)
 }
 
+function hasOwn(object, key) {
+  return Boolean(object) && Object.prototype.hasOwnProperty.call(object, key)
+}
+
+function optionValues(control) {
+  return (control.options || []).map((option) => option.value)
+}
+
+function typeFallback(control) {
+  switch (control.type) {
+    case 'boolean':
+      return false
+    case 'select':
+      return control.options && control.options.length ? control.options[0].value : null
+    case 'multiselect':
+    case 'chips':
+      return []
+    case 'number':
+    case 'slider':
+      return Number.isFinite(control.min) ? control.min : 0
+    case 'text':
+    case 'textarea':
+    case 'date':
+    case 'time':
+      return ''
+    case 'color':
+      return '#000000'
+    case 'json':
+    case 'file':
+    case 'status':
+      return null
+    default:
+      return null
+  }
+}
+
+function rawDefaultValue(control, scenario) {
+  if (
+    control.defaultsByScenario &&
+    hasOwn(control.defaultsByScenario, scenario) &&
+    control.defaultsByScenario[scenario] !== undefined
+  ) {
+    return control.defaultsByScenario[scenario]
+  }
+  if (control.defaultValue !== undefined) return control.defaultValue
+  return typeFallback(control)
+}
+
+function normalizeBoolean(value, fallback) {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'number') return value !== 0
+  if (typeof value === 'string') {
+    const text = value.trim().toLowerCase()
+    if (['1', 'true', 'yes', 'on'].includes(text)) return true
+    if (['0', 'false', 'no', 'off'].includes(text)) return false
+  }
+  return fallback
+}
+
+function cloneJson(value) {
+  if (Array.isArray(value)) return value.map(cloneJson)
+  if (value && typeof value === 'object') {
+    const out = {}
+    for (const [key, item] of Object.entries(value)) {
+      if (key === '__proto__') continue
+      out[key] = cloneJson(item)
+    }
+    return out
+  }
+  return value
+}
+
+function normalizeValue(control, value, fallback) {
+  switch (control.type) {
+    case 'boolean':
+      return normalizeBoolean(value, fallback)
+    case 'select': {
+      const allowed = optionValues(control)
+      return allowed.includes(value) ? value : fallback
+    }
+    case 'multiselect':
+    case 'chips': {
+      const allowed = optionValues(control)
+      if (!Array.isArray(value)) return Array.isArray(fallback) ? [...fallback] : []
+      const out = []
+      for (const item of value) {
+        if (allowed.includes(item) && !out.includes(item)) out.push(item)
+      }
+      return out
+    }
+    case 'number':
+    case 'slider': {
+      const number = typeof value === 'number' ? value : Number(value)
+      if (value === null || value === undefined || value === '' || !Number.isFinite(number)) {
+        return fallback
+      }
+      let next = number
+      if (Number.isFinite(control.min)) next = Math.max(control.min, next)
+      if (Number.isFinite(control.max)) next = Math.min(control.max, next)
+      return next
+    }
+    case 'text':
+    case 'textarea':
+    case 'date':
+    case 'time':
+      return typeof value === 'string' ? value : fallback
+    case 'color':
+      return typeof value === 'string' && value.trim() ? value : fallback
+    case 'json':
+      return value === undefined ? fallback : cloneJson(value)
+    case 'file':
+      return isPlainObject(value) && typeof value.name === 'string' ? { ...value } : fallback
+    case 'status':
+      return value === undefined ? fallback : value
+    default:
+      return value === undefined ? fallback : value
+  }
+}
+
+export function defaultValueFor(control, { scenario } = {}) {
+  const fallback = typeFallback(control)
+  const raw = rawDefaultValue(control, scenario)
+  return normalizeValue(control, raw, fallback)
+}
+
+export function normalizeControlValue(control, value, { scenario } = {}) {
+  const fallback = defaultValueFor(control, { scenario })
+  return normalizeValue(control, value, fallback)
+}
+
+export function normalizeControlValues(controls, raw = {}, { scenario } = {}) {
+  const source = isPlainObject(raw) ? raw : {}
+  const out = {}
+  for (const control of controls || []) {
+    if (STATIC_CONTROL_TYPES.includes(control.type) || control.type === 'action') continue
+    out[control.id] = normalizeControlValue(
+      control,
+      hasOwn(source, control.id) ? source[control.id] : undefined,
+      { scenario }
+    )
+  }
+  return out
+}
+
+export function evaluateCondition(condition, values = {}, ctx = {}) {
+  if (condition === undefined || condition === null) return true
+  if (typeof condition === 'function') return Boolean(condition(values, ctx))
+  if (!isPlainObject(condition)) return true
+  if (Array.isArray(condition.all)) {
+    return condition.all.every((item) => evaluateCondition(item, values, ctx))
+  }
+  if (Array.isArray(condition.any)) {
+    return condition.any.some((item) => evaluateCondition(item, values, ctx))
+  }
+  const actual = values[condition.control]
+  if (hasOwn(condition, 'equals')) return actual === condition.equals
+  if (hasOwn(condition, 'notEquals')) return actual !== condition.notEquals
+  if (Array.isArray(condition.in)) return condition.in.includes(actual)
+  return true
+}
+
+export function isControlVisible(control, values = {}, ctx = {}) {
+  if (!control || control.visibleWhen === undefined) return true
+  return evaluateCondition(control.visibleWhen, values, ctx)
+}
+
+export function isControlDisabled(control, values = {}, ctx = {}) {
+  if (!control) return false
+  if (control.disabled === true) return true
+  if (control.disabledWhen !== undefined) {
+    return evaluateCondition(control.disabledWhen, values, ctx)
+  }
+  return false
+}
+
+export function validateControlValue(control, value, ctx = {}) {
+  if (!control) return null
+  if (STATIC_CONTROL_TYPES.includes(control.type) || control.type === 'action') return null
+  const empty =
+    value === null ||
+    value === undefined ||
+    value === '' ||
+    (Array.isArray(value) && value.length === 0)
+  if (control.required && empty) return 'Required'
+  if ((control.type === 'number' || control.type === 'slider') && typeof value === 'number') {
+    if (Number.isFinite(control.min) && value < control.min) {
+      return `Value must be at least ${control.min}`
+    }
+    if (Number.isFinite(control.max) && value > control.max) {
+      return `Value must be at most ${control.max}`
+    }
+  }
+  if (
+    (control.type === 'select' || control.type === 'multiselect' || control.type === 'chips') &&
+    control.options
+  ) {
+    const allowed = optionValues(control)
+    const items = Array.isArray(value) ? value : [value]
+    if (items.some((item) => item !== null && item !== undefined && !allowed.includes(item))) {
+      return 'Invalid option'
+    }
+  }
+  if (typeof control.validate === 'function') {
+    const result = control.validate(value, ctx)
+    if (typeof result === 'string' && result) return result
+  }
+  return null
+}
+
+export function resolveStatePreset(state, controls = [], { scenario, currentValues } = {}) {
+  const values = isPlainObject(currentValues) ? { ...currentValues } : {}
+  for (const control of controls || []) {
+    if (STATIC_CONTROL_TYPES.includes(control.type) || control.type === 'action') continue
+    if (!hasOwn(values, control.id)) {
+      values[control.id] = defaultValueFor(control, { scenario })
+    }
+  }
+  if (state && isPlainObject(state.controls)) {
+    for (const [id, raw] of Object.entries(state.controls)) {
+      const control = (controls || []).find((item) => item.id === id)
+      if (!control) continue
+      const next = normalizeControlValue(control, raw, { scenario })
+      const error = validateControlValue(control, next, { ...values, values })
+      if (error) throw new Error(`State "${state.id}" control "${id}": ${error}`)
+      values[id] = next
+    }
+  }
+  return {
+    values,
+    route: state && state.route ? { ...state.route } : null,
+    scenario: state && state.scenario ? state.scenario : null,
+  }
+}
+
 export function normalizeStates(rawStates, { controls = [] } = {}) {
   if (rawStates === undefined) return Object.freeze([])
   if (!Array.isArray(rawStates)) throw new Error('Preview states must be an array')

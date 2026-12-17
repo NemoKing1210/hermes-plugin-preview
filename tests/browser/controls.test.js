@@ -2,9 +2,16 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   CONTROL_TYPES,
+  defaultValueFor,
+  isControlDisabled,
+  isControlVisible,
   isValidControlId,
   normalizeControls,
+  normalizeControlValue,
+  normalizeControlValues,
   normalizeStates,
+  resolveStatePreset,
+  validateControlValue,
 } from '../../src/browser/core/controls.js'
 
 test('CONTROL_TYPES lists all supported control types', () => {
@@ -108,4 +115,186 @@ test('normalizeStates normalizes presets and validates references', () => {
   )
   assert.throws(() => normalizeStates('nope'), /states/i)
   assert.throws(() => normalizeStates([{ id: 's', label: 'S', route: { view: '' } }]), /route/i)
+})
+
+test('defaultValueFor computes defaults by type and scenario override', () => {
+  const controls = normalizeControls([
+    { id: 'flag', type: 'boolean', label: 'Flag' },
+    { id: 'mode', type: 'select', label: 'Mode', options: ['a', 'b'] },
+    { id: 'modes', type: 'multiselect', label: 'Modes', options: ['a', 'b'] },
+    { id: 'count', type: 'number', label: 'Count', min: 2, max: 5 },
+    { id: 'ratio', type: 'slider', label: 'Ratio', min: 1, max: 3 },
+    { id: 'label', type: 'text', label: 'Label' },
+    { id: 'area', type: 'textarea', label: 'Area' },
+    { id: 'date', type: 'date', label: 'Date' },
+    { id: 'time', type: 'time', label: 'Time' },
+    { id: 'tint', type: 'color', label: 'Tint' },
+    { id: 'data', type: 'json', label: 'Data' },
+    { id: 'upload', type: 'file', label: 'Upload' },
+    {
+      id: 'custom',
+      type: 'custom',
+      label: 'Custom',
+      component: () => null,
+      defaultValue: 'x',
+      defaultsByScenario: { calendar: 'y' },
+    },
+  ])
+  const byId = Object.fromEntries(controls.map((control) => [control.id, control]))
+  assert.equal(defaultValueFor(byId.flag), false)
+  assert.equal(defaultValueFor(byId.mode), 'a')
+  assert.deepEqual(defaultValueFor(byId.modes), [])
+  assert.equal(defaultValueFor(byId.count), 2)
+  assert.equal(defaultValueFor(byId.ratio), 1)
+  assert.equal(defaultValueFor(byId.label), '')
+  assert.equal(defaultValueFor(byId.area), '')
+  assert.equal(defaultValueFor(byId.date), '')
+  assert.equal(defaultValueFor(byId.time), '')
+  assert.equal(defaultValueFor(byId.tint), '#000000')
+  assert.equal(defaultValueFor(byId.data), null)
+  assert.equal(defaultValueFor(byId.upload), null)
+  assert.equal(defaultValueFor(byId.custom), 'x')
+  assert.equal(defaultValueFor(byId.custom, { scenario: 'calendar' }), 'y')
+})
+
+test('normalizeControlValue coerces and clamps values per type', () => {
+  const byId = Object.fromEntries(
+    normalizeControls([
+      { id: 'flag', type: 'boolean', label: 'Flag' },
+      { id: 'mode', type: 'select', label: 'Mode', options: ['a', 'b'] },
+      { id: 'modes', type: 'multiselect', label: 'Modes', options: ['a', 'b'] },
+      { id: 'count', type: 'number', label: 'Count', min: 2, max: 5 },
+      { id: 'label', type: 'text', label: 'Label' },
+      { id: 'data', type: 'json', label: 'Data' },
+      { id: 'upload', type: 'file', label: 'Upload' },
+    ]).map((control) => [control.id, control])
+  )
+  assert.equal(normalizeControlValue(byId.flag, 'true'), true)
+  assert.equal(normalizeControlValue(byId.flag, '1'), true)
+  assert.equal(normalizeControlValue(byId.flag, 'yes'), true)
+  assert.equal(normalizeControlValue(byId.flag, 'on'), true)
+  assert.equal(normalizeControlValue(byId.flag, 'false'), false)
+  assert.equal(normalizeControlValue(byId.flag, '0'), false)
+  assert.equal(normalizeControlValue(byId.flag, 'no'), false)
+  assert.equal(normalizeControlValue(byId.flag, 'off'), false)
+  assert.equal(normalizeControlValue(byId.flag, 'wat'), false)
+  assert.equal(normalizeControlValue(byId.mode, 'b'), 'b')
+  assert.equal(normalizeControlValue(byId.mode, 'bogus'), 'a')
+  assert.deepEqual(normalizeControlValue(byId.modes, ['b', 'b', 'a', 'x']), ['b', 'a'])
+  assert.equal(normalizeControlValue(byId.count, 9), 5)
+  assert.equal(normalizeControlValue(byId.count, 0), 2)
+  assert.equal(normalizeControlValue(byId.count, 'nan'), 2)
+  assert.equal(normalizeControlValue(byId.label, 'hi'), 'hi')
+  assert.equal(normalizeControlValue(byId.label, 42), '')
+  assert.deepEqual(normalizeControlValue(byId.data, { a: 1 }), { a: 1 })
+  assert.deepEqual(normalizeControlValue(byId.data, [1, 2]), [1, 2])
+  assert.equal(normalizeControlValue(byId.data, undefined), null)
+  assert.deepEqual(normalizeControlValue(byId.upload, { name: 'a.txt' }), { name: 'a.txt' })
+  assert.equal(normalizeControlValue(byId.upload, { size: 1 }), null)
+})
+
+test('normalizeControlValues skips static and action controls', () => {
+  const controls = normalizeControls([
+    { id: 'flag', type: 'boolean', label: 'Flag' },
+    { id: 'sep', type: 'separator', label: 'Sep' },
+    { id: 'act', type: 'action', label: 'Act' },
+  ])
+  assert.deepEqual(normalizeControlValues(controls, { flag: true, sep: 'x', act: 'y' }), {
+    flag: true,
+  })
+})
+
+test('visibility and disabled conditions support functions and declarative objects', () => {
+  const values = { loading: 'app', extra: true }
+  assert.equal(isControlVisible({ visibleWhen: (v) => v.loading === 'app' }, values), true)
+  assert.equal(
+    isControlVisible({ visibleWhen: { control: 'loading', equals: 'app' } }, values),
+    true
+  )
+  assert.equal(
+    isControlVisible({ visibleWhen: { control: 'loading', notEquals: 'app' } }, values),
+    false
+  )
+  assert.equal(
+    isControlVisible({ visibleWhen: { control: 'loading', in: ['app', 'settings'] } }, values),
+    true
+  )
+  assert.equal(
+    isControlVisible(
+      {
+        visibleWhen: {
+          all: [
+            { control: 'loading', equals: 'app' },
+            { control: 'extra', equals: true },
+          ],
+        },
+      },
+      values
+    ),
+    true
+  )
+  assert.equal(
+    isControlVisible(
+      {
+        visibleWhen: {
+          any: [
+            { control: 'loading', equals: 'settings' },
+            { control: 'extra', equals: true },
+          ],
+        },
+      },
+      values
+    ),
+    true
+  )
+  assert.equal(
+    isControlDisabled({ disabledWhen: { control: 'loading', equals: 'app' } }, values),
+    true
+  )
+  assert.equal(isControlDisabled({ disabled: true }), true)
+  assert.equal(isControlDisabled({ type: 'separator' }), false)
+})
+
+test('validateControlValue checks required values, bounds, options and custom validators', () => {
+  const controls = normalizeControls([
+    { id: 'label', type: 'text', label: 'Label', required: true },
+    { id: 'count', type: 'number', label: 'Count', min: 1, max: 3 },
+    { id: 'mode', type: 'select', label: 'Mode', options: ['a', 'b'] },
+    {
+      id: 'custom',
+      type: 'text',
+      label: 'Custom',
+      validate: (value) => (value === 'bad' ? 'Nope' : null),
+    },
+    { id: 'sep', type: 'separator', label: 'Sep' },
+  ])
+  const byId = Object.fromEntries(controls.map((control) => [control.id, control]))
+  assert.equal(validateControlValue(byId.label, ''), 'Required')
+  assert.equal(validateControlValue(byId.label, 'ok'), null)
+  assert.equal(validateControlValue(byId.count, 4), 'Value must be at most 3')
+  assert.equal(validateControlValue(byId.count, 0), 'Value must be at least 1')
+  assert.equal(validateControlValue(byId.mode, 'z'), 'Invalid option')
+  assert.equal(validateControlValue(byId.custom, 'bad'), 'Nope')
+  assert.equal(validateControlValue(byId.sep, null), null)
+})
+
+test('resolveStatePreset merges controls, route and scenario over current values', () => {
+  const controls = normalizeControls([
+    { id: 'loading', type: 'select', label: 'Loading', options: ['none', 'app'] },
+    { id: 'count', type: 'number', label: 'Count', min: 0, max: 5, defaultValue: 1 },
+  ])
+  const result = resolveStatePreset(
+    {
+      controls: { loading: 'app' },
+      route: { view: 'settings', section: 'general' },
+      scenario: 'calendar',
+    },
+    controls,
+    { scenario: 'demo', currentValues: { loading: 'none', extra: 'keep' } }
+  )
+  assert.equal(result.scenario, 'calendar')
+  assert.deepEqual(result.route, { view: 'settings', section: 'general' })
+  assert.equal(result.values.loading, 'app')
+  assert.equal(result.values.extra, 'keep')
+  assert.equal(result.values.count, 1)
 })
