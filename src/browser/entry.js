@@ -1,18 +1,27 @@
-import { memo, useCallback, useEffect, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { jsx } from 'react/jsx-runtime'
 import frameworkStyles from './styles/preview.css'
 import { PreviewShell } from './shell/shell.js'
-import { configureSdk } from './sdk/index.js'
+import { configureSdk, useValue } from './sdk/index.js'
 import { createRuntime, injectStyles } from './runtime/runtime.js'
+import { controlsToQuery, resolveStatePreset } from './core/controls.js'
 
 const STATIC_MODE = process.env.PREVIEW_STATIC === 'true'
 
 const RouteStory = memo(function RouteStory({ view, section, definition, services, runtime }) {
+  const controlValues = useValue(runtime.controls.atom)
   useEffect(() => {
     void runtime.emit('onRouteChange', { view, section })
   }, [runtime, view, section])
-  return definition.render({ view, section, services })
+  return definition.render({
+    view,
+    section,
+    services,
+    controls: controlValues,
+    setControl: (id, value) => runtime.controls.set(id, value),
+    resetControls: (id) => runtime.controls.reset(id),
+  })
 })
 
 function PreviewEntry({ definition, config, runtime }) {
@@ -20,15 +29,74 @@ function PreviewEntry({ definition, config, runtime }) {
     () => (definition.scenarios && definition.scenarios[0] && definition.scenarios[0].id) || 'demo'
   )
   const [scenarioBusy, setScenarioBusy] = useState(false)
+  const [activeState, setActiveState] = useState(null)
+  const [routeRequest, setRouteRequest] = useState(null)
+  const routeNonce = useRef(0)
+  const controlValues = useValue(runtime.controls.atom)
+  const pendingKey = `${(config && config.storageKey) || 'preview'}:pending-state`
+
+  const requestRoute = (route) => {
+    if (!route || !route.view) return
+    routeNonce.current += 1
+    setRouteRequest({
+      view: route.view,
+      section: route.section || 'general',
+      nonce: routeNonce.current,
+    })
+  }
+
+  const consumePendingState = (effectiveScenario) => {
+    const storage = runtime.services.storage
+    const raw = storage.getItem(pendingKey)
+    if (!raw) return
+    storage.removeItem(pendingKey)
+    let pending
+    try {
+      pending = JSON.parse(raw)
+    } catch {
+      return
+    }
+    if (!pending || typeof pending !== 'object' || !pending.state) return
+    const state = pending.state
+    const scenarioForState = pending.scenario || effectiveScenario || scenario
+    let resolved
+    try {
+      resolved = resolveStatePreset(state, definition.controls || [], {
+        scenario: scenarioForState,
+        currentValues: runtime.controls.getAll(),
+      })
+    } catch {
+      return
+    }
+    const result = runtime.controls.applyValues(resolved.values, { silent: true })
+    if (!result.ok) return
+    setActiveState(state.id || null)
+    if (resolved.route) requestRoute(resolved.route)
+    void runtime.emit('onStateChange', {
+      state,
+      controls: runtime.controls.getAll(),
+      route: resolved.route,
+      scenario: scenarioForState,
+    })
+  }
 
   useEffect(() => {
     let active = true
     runtime
       .getScenario()
       .then((state) => {
-        if (active && state && typeof state.scenario === 'string') setScenario(state.scenario)
+        if (!active) return
+        const resolvedScenario =
+          state && typeof state.scenario === 'string' ? state.scenario : scenario
+        if (state && typeof state.scenario === 'string') {
+          setScenario(state.scenario)
+          runtime.controls.setScenario(state.scenario)
+        }
+        consumePendingState(resolvedScenario)
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) consumePendingState(scenario)
+      })
     return () => {
       active = false
     }
@@ -58,6 +126,7 @@ function PreviewEntry({ definition, config, runtime }) {
         return
       }
       setScenario(next)
+      runtime.controls.setScenario(next)
       setScenarioBusy(false)
     } catch {
       setScenarioBusy(false)
@@ -66,6 +135,71 @@ function PreviewEntry({ definition, config, runtime }) {
       }
     }
   }
+
+  const selectState = useCallback(
+    (stateId) => {
+      const state = (definition.states || []).find((item) => item.id === stateId)
+      if (!state) return
+      let resolved
+      try {
+        resolved = resolveStatePreset(state, definition.controls || [], {
+          scenario,
+          currentValues: runtime.controls.getAll(),
+        })
+      } catch (error) {
+        runtime.services.host?.notify?.({ kind: 'error', message: String(error.message || error) })
+        return
+      }
+      const result = runtime.controls.applyValues(resolved.values, { silent: true })
+      if (!result.ok) {
+        runtime.services.host?.notify?.({ kind: 'error', message: 'Could not apply state' })
+        return
+      }
+      setActiveState(state.id)
+      if (resolved.route) requestRoute(resolved.route)
+      if (typeof state.onSelect === 'function') {
+        void state.onSelect({
+          controls: runtime.controls.getAll(),
+          services: runtime.services,
+          scenario,
+        })
+      }
+      const targetScenario = state.scenario || scenario
+      const payload = {
+        state,
+        controls: runtime.controls.getAll(),
+        route: resolved.route,
+        scenario: targetScenario,
+      }
+      if (state.scenario && state.scenario !== scenario) {
+        runtime.services.storage.setItem(
+          pendingKey,
+          JSON.stringify({
+            state,
+            scenario: state.scenario,
+            route: resolved.route,
+            controls: runtime.controls.getAll(),
+          })
+        )
+        void runtime.emit('onStateChange', payload)
+        void switchScenario(state.scenario)
+      } else {
+        runtime.services.storage.removeItem(pendingKey)
+        void runtime.emit('onStateChange', payload)
+      }
+    },
+    [definition, pendingKey, runtime, scenario, scenarioBusy]
+  )
+
+  const handleControlChange = useCallback(
+    (id, value) => {
+      setActiveState(null)
+      return runtime.controls.set(id, value)
+    },
+    [runtime]
+  )
+
+  const resetControls = useCallback((id) => runtime.controls.reset(id), [runtime])
 
   const onLocaleChange = useCallback(
     (locale) => {
@@ -97,6 +231,15 @@ function PreviewEntry({ definition, config, runtime }) {
     onResetScenario: () => void switchScenario(scenario, true),
     onLocaleChange,
     renderStory,
+    controls: definition.controls,
+    controlValues,
+    onControlChange: handleControlChange,
+    onResetControls: resetControls,
+    states: definition.states,
+    activeState,
+    onSelectState: selectState,
+    routeRequest,
+    queryExtra: controlsToQuery(controlValues, definition.controls || [], { scenario }),
   })
 }
 
