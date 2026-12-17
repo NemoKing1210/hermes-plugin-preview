@@ -55,3 +55,9 @@ test('PreviewEntry persists and restores the active state preset across reloads'
   assert.match(entrySource, /runtime\.services\.storage\.setItem\(activeStateKey/)
   assert.match(entrySource, /runtime\.services\.storage\.removeItem\(activeStateKey/)
 })
+
+test('PreviewEntry toggles the active state off when selected again', () => {
+  assert.match(entrySource, /activeState === stateId/)
+  assert.match(entrySource, /runtime\.controls\.reset\(controlId\)/)
+  assert.match(entrySource, /state: null/)
+})

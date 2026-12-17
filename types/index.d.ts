@@ -487,7 +487,7 @@ export interface PreviewLifecycleHooks {
   ): void | Promise<void>
   onStateChange?(
     payload: {
-      state: PreviewState
+      state: PreviewState | null
       controls: Record<string, unknown>
       route: PreviewStateRoute | null
       scenario: string

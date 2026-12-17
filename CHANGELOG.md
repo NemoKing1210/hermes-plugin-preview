@@ -15,6 +15,8 @@ Semantic Versioning.
   chevron, keyboard/menu behavior, typed option values).
 - The active state preset is persisted under `<storageKey>:active-state` and restored after a
   page reload, so the selected state stays highlighted while its controls/skeletons remain active.
+- Clicking the already active state button toggles it off, resetting the controls it set to
+  defaults, clearing the highlight/pending state and emitting `onStateChange` with `state: null`.
 
 ## [0.5.0] - 2026-12-17
 

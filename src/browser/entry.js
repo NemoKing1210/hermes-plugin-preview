@@ -244,9 +244,25 @@ function PreviewEntry({ definition, config, runtime }) {
   const selectState = useCallback(
     (stateId) => {
       if (scenarioBusy) return
+      const state = (definition.states || []).find((item) => item.id === stateId)
+      if (!state) return
+      if (activeState === stateId) {
+        for (const controlId of Object.keys(state.controls || {})) {
+          runtime.controls.reset(controlId)
+        }
+        storeActiveState(null)
+        runtime.services.storage.removeItem(pendingKey)
+        void runtime.emit('onStateChange', {
+          state: null,
+          controls: runtime.controls.getAll(),
+          route: null,
+          scenario,
+        })
+        return
+      }
       applyStateById(stateId, scenario)
     },
-    [scenario, scenarioBusy]
+    [activeState, definition, pendingKey, runtime, scenario, scenarioBusy]
   )
 
   const handleControlChange = useCallback(

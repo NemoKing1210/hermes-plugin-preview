@@ -184,7 +184,9 @@ Config-driven shell options live in `preview/config.json`: `defaults`, `features
 States (`{ id, label, description?, icon?, controls?, scenario?, route?, onSelect? }`) render as
 buttons in a States section; selecting one applies its control values, navigates to `route` and
 switches `scenario` (saving a pending state key `<storageKey>:pending-state` so values and route
-survive the scenario reload). URL values are parsed by declared control type only and malformed
+survive the scenario reload). The active state id persists under `<storageKey>:active-state`.
+Clicking the already active state toggles it off: controls it set reset to defaults, the active
+highlight clears and `onStateChange` emits with `state: null`. URL values are parsed by declared control type only and malformed
 values fall back to defaults.
 
 ## Services and lifecycle hooks
