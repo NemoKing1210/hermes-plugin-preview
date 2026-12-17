@@ -1963,3 +1963,57 @@ body.pv-is-resizing {
   color: var(--pv-muted);
   word-break: break-word;
 }
+
+.pv-network__empty {
+  margin: 0;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.pv-network__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pv-netrow {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  border: 1px solid var(--pv-border);
+  border-radius: 6px;
+  font-size: 11px;
+}
+.pv-netrow__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pv-netrow__method {
+  font-weight: 600;
+}
+.pv-netrow__path {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pv-netrow__status {
+  color: var(--pv-muted);
+}
+.pv-netrow.is-ok .pv-netrow__status {
+  color: var(--pv-success, #2e7d32);
+}
+.pv-netrow.is-error .pv-netrow__status {
+  color: var(--pv-danger, #d33);
+}
+.pv-netrow__body {
+  color: var(--pv-muted);
+  word-break: break-word;
+}
+.pv-netrow__error {
+  color: var(--pv-danger, #d33);
+  word-break: break-word;
+}
+.pv-netrow__replay {
+  align-self: flex-start;
+}

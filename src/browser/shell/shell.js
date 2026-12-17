@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 import { useMediaQuery } from '../core/hooks.js'
 import { ControlsPanel } from './control-fields.js'
+import { NetworkPanel } from './network-panel.js'
 import { host, icons, useValue } from '../sdk/index.js'
 import { $locale, $toasts } from '../core/state.js'
 import {
@@ -115,6 +116,7 @@ export function PreviewShell({
   onSelectState,
   routeRequest = null,
   queryExtra = '',
+  network = null,
 }) {
   const [prefs, setPrefs] = useState(() => loadInitialPrefs(config.storageKey, navigation, locales))
   const [controlErrors, setControlErrors] = useState({})
@@ -1164,6 +1166,7 @@ export function PreviewShell({
                   },
                 })
               : null,
+            network ? jsx(NetworkPanel, { network }) : null,
             jsxs('section', {
               className: 'pv-group',
               children: [

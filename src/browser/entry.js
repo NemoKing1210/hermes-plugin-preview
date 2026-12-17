@@ -240,6 +240,7 @@ function PreviewEntry({ definition, config, runtime }) {
     onSelectState: selectState,
     routeRequest,
     queryExtra: controlsToQuery(controlValues, definition.controls || [], { scenario }),
+    network: runtime.services.network,
   })
 }
 
