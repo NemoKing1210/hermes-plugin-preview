@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { PreviewApiError } from '../../src/browser/static/engine.js'
+import { PreviewApiError, defineStaticBackend } from '../../src/browser/static/engine.js'
 import { normalizeControls } from '../../src/browser/core/controls.js'
 import { configureSdk, host } from '../../src/browser/sdk/index.js'
 import {
@@ -657,6 +657,94 @@ test('only entry reads process.env.PREVIEW_STATIC', () => {
   const entrySource = readFileSync(new URL('../../src/browser/entry.js', import.meta.url), 'utf8')
   assert.doesNotMatch(runtimeSource, /PREVIEW_STATIC/)
   assert.match(entrySource, /process\.env\.PREVIEW_STATIC/)
+})
+
+test('runtime wires rest pipeline, network log, simulation and clock', async () => {
+  const requests = []
+  const fetchImpl = async (url, init) => {
+    requests.push({ url, init })
+    return response(200, JSON.stringify({ ok: true }))
+  }
+  const baseNow = () => new Date('2026-01-01T00:00:00Z')
+  const runtime = createRuntime({
+    definition: makeDefinition(),
+    config: { apiBase: '/api', storageKey: 'test-preview' },
+    mode: 'dev',
+    fetchImpl,
+    windowLike: makeWindow(),
+    now: baseNow,
+  })
+  assert.equal(typeof runtime.services.rest.use, 'function')
+  assert.equal(typeof runtime.services.network.list, 'function')
+  assert.equal(typeof runtime.services.clock.setOffset, 'function')
+
+  assert.deepEqual(await runtime.services.rest('/health'), { ok: true })
+  assert.equal(runtime.services.network.list().length, 1)
+  assert.equal(runtime.services.network.list()[0].path, '/health')
+  assert.equal(runtime.services.network.list()[0].status, 'ok')
+
+  runtime.services.clock.setOffset(60000)
+  await runtime.services.rest('/time')
+  assert.equal(requests[1].init.headers['X-Preview-Now'], '2026-01-01T00:01:00.000Z')
+
+  runtime.services.rest.use(async (request) => {
+    if (request.path === '/fake') return { fake: true }
+    throw new Error('boom')
+  })
+  assert.deepEqual(await runtime.services.rest('/fake'), { fake: true })
+  const fakeEntry = runtime.services.network.list().find((entry) => entry.path === '/fake')
+  assert.equal(fakeEntry.status, 'ok')
+  assert.deepEqual(fakeEntry.result, { fake: true })
+
+  await assert.rejects(
+    () => runtime.services.rest('/explode'),
+    (error) => error.message === 'boom'
+  )
+  const errorEntry = runtime.services.network.list().find((entry) => entry.path === '/explode')
+  assert.equal(errorEntry.status, 'error')
+  assert.equal(errorEntry.error.message, 'boom')
+})
+
+test('runtime clock drives static backend helpers.now', async () => {
+  const backend = defineStaticBackend({
+    reset: () => ({}),
+    handle: (ctx) => ({ now: ctx.helpers.now().toISOString() }),
+  })
+  const runtime = createRuntime({
+    definition: makeDefinition({ staticBackend: backend }),
+    config: { apiBase: '/api', storageKey: 'test-static' },
+    mode: 'static',
+    windowLike: makeWindow(),
+    now: () => new Date('2026-01-01T00:00:00Z'),
+  })
+  runtime.services.clock.setOffset(60000)
+  assert.deepEqual(await runtime.services.rest('/now'), { now: '2026-01-01T00:01:00.000Z' })
+})
+
+test('runtime installs simulation rules from config and logs hanging requests pending', async () => {
+  const runtime = createRuntime({
+    definition: makeDefinition(),
+    config: {
+      apiBase: '/api',
+      storageKey: 'test-sim',
+      simulation: { delayMs: 0, rules: [{ path: '/overview', hang: true }] },
+    },
+    mode: 'dev',
+    fetchImpl: async () => response(200, '{}'),
+    windowLike: makeWindow(),
+  })
+  let timer
+  const outcome = await Promise.race([
+    runtime.services.rest('/overview').then(() => 'resolved'),
+    new Promise((resolvePromise) => {
+      timer = setTimeout(() => resolvePromise('pending'), 10)
+    }),
+  ])
+  clearTimeout(timer)
+  assert.equal(outcome, 'pending')
+  const entry = runtime.services.network.list()[0]
+  assert.equal(entry.path, '/overview')
+  assert.equal(entry.status, 'pending')
 })
 
 test('runtime exposes services.controls and emits onControlChange hooks', async () => {

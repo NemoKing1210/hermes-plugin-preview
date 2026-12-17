@@ -1,8 +1,11 @@
 import { createStaticEngine } from '../static/engine.js'
 import { host, icons, queryClient } from '../sdk/index.js'
 import { installOpenInterception as installOpenInterceptor } from './open-interception.js'
-import { createStaticRest, createDevRest } from './rest.js'
+import { createRestPipeline, createStaticRest, createDevRest } from './rest.js'
 import { createControlStore } from './controls.js'
+import { createClock } from './clock.js'
+import { createNetworkLog } from './network.js'
+import { createSimulationMiddleware } from './simulation.js'
 import { createClipboard } from './services/clipboard.js'
 import { createMemoryStorage, createSafeStorage } from './services/storage.js'
 import { injectStyles } from './services/styles.js'
@@ -55,6 +58,7 @@ export function createRuntime({
 
   const resolvedStorage = resolveStorage(windowLike, storage)
   const safeStorage = createSafeStorage(resolvedStorage)
+  const clock = createClock({ now: typeof now === 'function' ? now : undefined })
 
   const engine =
     mode === 'static'
@@ -65,14 +69,29 @@ export function createRuntime({
           scenarios: definition.scenarios,
           storage: resolvedStorage,
           download,
-          now,
+          now: () => clock.now(),
         })
       : null
 
-  const rest =
+  const transport =
     mode === 'static'
       ? createStaticRest(engine)
-      : createDevRest((config && config.apiBase) || '', fetchImpl)
+      : createDevRest((config && config.apiBase) || '', fetchImpl, { getNow: () => clock.now() })
+  const network = createNetworkLog()
+  const rest = createRestPipeline(transport)
+  rest.use(async (request, next) => {
+    const id = network.start(request)
+    try {
+      const result = await next(request)
+      network.finish(id, { result })
+      return result
+    } catch (error) {
+      network.finish(id, { error })
+      throw error
+    }
+  })
+  rest.use(createSimulationMiddleware(config && config.simulation))
+  network.setReplay((request) => rest(request.path, { method: request.method, body: request.body }))
   const clipboard = createClipboard(windowLike)
   const timers = createTimers(windowLike)
   const documentLike = resolveDocument(windowLike)
@@ -86,6 +105,8 @@ export function createRuntime({
     storage: safeStorage,
     clipboard,
     timers,
+    network,
+    clock,
     os: {
       openExternal(url) {
         return host.openExternal(url)
