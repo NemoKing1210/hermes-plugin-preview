@@ -9,6 +9,8 @@ import {
   TEXT_SIZE_PRESETS,
   WIDTH_MAX,
   WIDTH_MIN,
+  WINDOW_RADIUS_MAX,
+  WINDOW_RADIUS_MIN,
   ZOOM_MAX,
   ZOOM_MIN,
   accentById,
@@ -16,6 +18,7 @@ import {
   applyDragResize,
   clampHeight,
   clampWidth,
+  clampWindowRadius,
   migrateStoredPrefs,
   nextWidthPreset,
   normalizeAccent,
@@ -25,6 +28,7 @@ import {
   prefsFromQuery,
   queryFromPrefs,
   stepZoom,
+  swapViewportOrientation,
 } from '../../src/browser/shell/preferences.js'
 
 test('theme defaults to automatic system detection', () => {
@@ -99,6 +103,10 @@ test('stored preferences from before auto-theme drop the pinned light/dark value
   const current = migrateStoredPrefs({ prefsVersion: PREFS_VERSION, theme: 'dark', width: 480 })
   assert.equal(current.theme, 'dark')
   assert.equal(current.width, 480)
+  const v2 = migrateStoredPrefs({ prefsVersion: 2, theme: 'dark', windowRadius: 12 })
+  assert.equal(v2.theme, 'dark')
+  assert.equal(v2.windowRadius, undefined)
+  assert.equal(migrateStoredPrefs({ prefsVersion: 2, windowRadius: 18 }).windowRadius, 18)
   assert.deepEqual(migrateStoredPrefs(null), {})
 })
 
@@ -118,8 +126,14 @@ test('normalizePrefs fills defaults and sanitizes every value', () => {
   assert.equal(normalizePrefs({ zoom: 9 }).zoom, ZOOM_MAX)
   assert.equal(normalizePrefs({ zoom: '1.25' }).zoom, 1.25)
   assert.equal(normalizePrefs({ frame: 'false' }).frame, false)
+  assert.equal(normalizePrefs({ windowRadius: 18 }).windowRadius, 18)
+  assert.equal(normalizePrefs({ windowRadius: '8px' }).windowRadius, DEFAULT_PREFS.windowRadius)
   assert.equal(normalizePrefs({ sidebar: '0' }).sidebar, false)
   assert.equal(normalizePrefs({ controls: 'off' }).controls, false)
+  assert.equal(normalizePrefs({ rtl: 'true' }).rtl, true)
+  assert.equal(normalizePrefs({ reducedMotion: '1' }).reducedMotion, true)
+  assert.equal(normalizePrefs({ rtl: 'nope' }).rtl, false)
+  assert.equal(normalizePrefs({ reducedMotion: 0 }).reducedMotion, false)
   assert.equal(normalizePrefs({ locale: '  ru  ' }).locale, 'ru')
   assert.equal(normalizePrefs({ locale: '' }).locale, DEFAULT_PREFS.locale)
 })
@@ -131,6 +145,11 @@ test('clamp helpers respect the supported bounds', () => {
   assert.equal(clampHeight(0), HEIGHT_MIN)
   assert.equal(clampHeight(640), 640)
   assert.equal(clampHeight(99999), HEIGHT_MAX)
+  assert.equal(clampWindowRadius(-4), WINDOW_RADIUS_MIN)
+  assert.equal(clampWindowRadius(0), 0)
+  assert.equal(clampWindowRadius(12.4), 12)
+  assert.equal(clampWindowRadius(999), WINDOW_RADIUS_MAX)
+  assert.equal(clampWindowRadius('bad'), DEFAULT_PREFS.windowRadius)
   assert.equal(normalizeZoom('not-a-number'), 1)
   assert.equal(normalizeZoom(1.236), 1.24)
 })
@@ -163,6 +182,29 @@ test('drag resize computes clamped viewport sizes', () => {
   assert.equal(applyDragResize('right', start, { dx: 500, dy: 0 }, 800).width, 800)
   assert.equal(applyDragResize('left', start, { dx: 900, dy: 0 }, maxWidth).width, WIDTH_MIN)
   assert.equal(applyDragResize('bottom', start, { dx: 0, dy: -9999 }, maxWidth).height, HEIGHT_MIN)
+})
+
+test('swapViewportOrientation swaps dimensions and preserves canvas sentinels', () => {
+  assert.deepEqual(swapViewportOrientation({ width: 720, height: 480 }), {
+    width: 480,
+    height: 720,
+  })
+  assert.deepEqual(swapViewportOrientation({ width: 480, height: 'fit' }), {
+    width: 'full',
+    height: 480,
+  })
+  assert.deepEqual(swapViewportOrientation({ width: 'full', height: 720 }), {
+    width: 720,
+    height: 'fit',
+  })
+  assert.deepEqual(swapViewportOrientation(DEFAULT_PREFS), {
+    width: 'full',
+    height: 'fit',
+  })
+  assert.deepEqual(swapViewportOrientation({ width: 99999, height: 1 }), {
+    width: HEIGHT_MIN,
+    height: HEIGHT_MAX,
+  })
 })
 
 test('width and zoom stepping walk the presets in order', () => {
@@ -268,6 +310,43 @@ test('route params normalize and round-trip through URL prefs', async () => {
   assert.deepEqual(prefsFromQuery('?p_a=one&p_b=2'), { params: { a: 'one', b: '2' } })
   assert.equal(queryFromPrefs({ ...DEFAULT_PREFS, params: { a: 'one' } }), '?p_a=one')
   assert.equal(queryFromPrefs({ ...DEFAULT_PREFS, params: {} }), '')
+})
+
+test('RTL and reduced-motion preferences round-trip through URL queries', () => {
+  assert.deepEqual(prefsFromQuery('?rtl=1&reducedMotion=true'), {
+    rtl: true,
+    reducedMotion: true,
+  })
+  assert.deepEqual(prefsFromQuery('?rtl=0&reducedMotion=no'), {
+    rtl: false,
+    reducedMotion: false,
+  })
+  assert.deepEqual(prefsFromQuery('?rtl=&reducedMotion='), {})
+  const query = queryFromPrefs({ ...DEFAULT_PREFS, rtl: true, reducedMotion: true })
+  assert.match(query, /[?&]rtl=1/)
+  assert.match(query, /[?&]reducedMotion=1/)
+  assert.deepEqual(normalizePrefs({ ...DEFAULT_PREFS, ...prefsFromQuery(query) }), {
+    ...DEFAULT_PREFS,
+    rtl: true,
+    reducedMotion: true,
+  })
+  assert.equal(queryFromPrefs({ ...DEFAULT_PREFS, rtl: false, reducedMotion: false }), '')
+})
+
+test('window radius preference normalizes and round-trips through URL queries', () => {
+  assert.equal(DEFAULT_PREFS.windowRadius, 15)
+  assert.deepEqual(prefsFromQuery('?windowRadius=18'), { windowRadius: 18 })
+  assert.deepEqual(prefsFromQuery('?windowRadius=999'), { windowRadius: WINDOW_RADIUS_MAX })
+  assert.deepEqual(prefsFromQuery('?windowRadius=-5'), { windowRadius: WINDOW_RADIUS_MIN })
+  assert.deepEqual(prefsFromQuery('?windowRadius=abc'), {})
+  assert.deepEqual(prefsFromQuery('?windowRadius='), {})
+  const query = queryFromPrefs({ ...DEFAULT_PREFS, windowRadius: 18 })
+  assert.equal(query, '?windowRadius=18')
+  assert.deepEqual(normalizePrefs({ ...DEFAULT_PREFS, ...prefsFromQuery(query) }), {
+    ...DEFAULT_PREFS,
+    windowRadius: 18,
+  })
+  assert.equal(queryFromPrefs({ ...DEFAULT_PREFS, windowRadius: 15 }), '')
 })
 
 test('sidebar and controls panel widths normalize, clamp and round-trip through URL', async () => {

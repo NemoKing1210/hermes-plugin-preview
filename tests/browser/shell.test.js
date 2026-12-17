@@ -204,6 +204,16 @@ test('accent and text size preferences apply Hermes theme tokens and root font s
   assert.match(shell, /options: TEXT_SIZE_OPTIONS/)
 })
 
+test('controls panel scroll area keeps bottom breathing room', () => {
+  const css = shellCss()
+  const tabpanelRule = css.match(/(?:^|\n)\.pv-panel-tabpanel\s*\{[^}]*\}/)?.[0] || ''
+  assert.match(tabpanelRule, /flex-shrink:\s*0/)
+  assert.match(
+    css,
+    /\.pv-controls__scroll\s*>\s*\.pv-panel-tabpanel\s*\{[^}]*padding-bottom:\s*44px/s
+  )
+})
+
 test('panel headers share the canvas toolbar height token', () => {
   const css = shellCss()
   const panelHead = css.match(/\.pv-panel__head\s*\{[^}]*\}/)?.[0] || ''
@@ -212,6 +222,120 @@ test('panel headers share the canvas toolbar height token', () => {
   assert.match(css, /--pv-canvasbar-height:\s*43px/)
   assert.match(panelHead, /height:\s*var\(--pv-canvasbar-height\)/)
   assert.match(canvasbar, /min-height:\s*var\(--pv-canvasbar-height\)/)
+})
+
+test('window border radius control sets the preview window radius variable', () => {
+  const baseProps = {
+    navigation: [
+      { id: 'views', label: 'Views', items: [{ id: 'page', label: 'Page', view: 'page' }] },
+    ],
+    locales: [['en', 'English']],
+    scenarios: [{ id: 'demo', label: 'Demo' }],
+    scenario: 'demo',
+    renderStory: () => null,
+  }
+  const defaults = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      ...baseProps,
+      config: { title: 'Demo', subtitle: 'Preview', storageKey: 'demo-preview' },
+    })
+  )
+  assert.match(defaults, />Window border radius</)
+  assert.match(defaults, />15 px</)
+  assert.match(defaults, /aria-label="Window border radius in pixels"/)
+  assert.match(defaults, /--pv-window-radius:15px/)
+
+  const custom = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      ...baseProps,
+      config: {
+        title: 'Demo',
+        subtitle: 'Preview',
+        storageKey: 'demo-preview',
+        defaults: { windowRadius: 20 },
+      },
+    })
+  )
+  assert.match(custom, />20 px</)
+  assert.match(custom, /--pv-window-radius:20px/)
+
+  const hidden = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      ...baseProps,
+      config: {
+        title: 'Demo',
+        subtitle: 'Preview',
+        storageKey: 'demo-preview',
+        features: { windowRadius: false },
+      },
+    })
+  )
+  assert.doesNotMatch(hidden, /Window border radius/)
+
+  const css = shellCss()
+  assert.match(css, /border-radius:\s*var\(--pv-window-radius,\s*15px\)/)
+  assert.match(shellJs(), /'--pv-window-radius': `\$\{prefs\.windowRadius\}px`/)
+})
+
+test('orientation, RTL and reduced motion controls render and apply to the preview window', () => {
+  const baseProps = {
+    navigation: [
+      { id: 'views', label: 'Views', items: [{ id: 'page', label: 'Page', view: 'page' }] },
+    ],
+    locales: [['en', 'English']],
+    scenarios: [{ id: 'demo', label: 'Demo' }],
+    scenario: 'demo',
+    renderStory: () => null,
+  }
+  const markup = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      ...baseProps,
+      config: {
+        title: 'Demo',
+        subtitle: 'Preview',
+        storageKey: 'demo-preview',
+        defaults: { width: 720, height: 480, rtl: true, reducedMotion: true },
+      },
+    })
+  )
+  assert.match(markup, /aria-label="Swap width and height"/)
+  assert.match(markup, />Swap orientation</)
+  assert.match(markup, />Right-to-left</)
+  assert.match(markup, />Reduced motion</)
+  assert.match(markup, /dir="rtl"/)
+  assert.match(markup, /class="pv-window is-reduced-motion"/)
+
+  const defaults = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      ...baseProps,
+      config: { title: 'Demo', subtitle: 'Preview', storageKey: 'demo-preview' },
+    })
+  )
+  assert.match(defaults, /dir="ltr"/)
+  assert.doesNotMatch(defaults, /is-reduced-motion/)
+
+  const hidden = renderToStaticMarkup(
+    createElement(PreviewShell, {
+      ...baseProps,
+      config: {
+        title: 'Demo',
+        subtitle: 'Preview',
+        storageKey: 'demo-preview',
+        features: { orientation: false, rtl: false, reducedMotion: false },
+      },
+    })
+  )
+  assert.doesNotMatch(hidden, /Swap orientation/)
+  assert.doesNotMatch(hidden, /Right-to-left/)
+  assert.doesNotMatch(hidden, /Reduced motion/)
+
+  const shell = shellJs()
+  assert.match(shell, /swapViewportOrientation\(prefs\)/)
+  assert.match(shell, /prefs\.rtl \? 'rtl' : 'ltr'/)
+  assert.match(shell, /prefs\.reducedMotion \? ' is-reduced-motion' : ''/)
+  const css = shellCss()
+  assert.match(css, /\.pv-window\.is-reduced-motion \*/)
+  assert.match(css, /animation-duration:\s*0\.01ms\s*!important/)
 })
 
 test('shell renders plugin controls and state presets in the controls panel', () => {

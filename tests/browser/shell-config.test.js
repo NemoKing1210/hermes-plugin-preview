@@ -20,8 +20,29 @@ test('normalizeShellConfig returns defaults when nothing is configured', () => {
   const config = normalizeShellConfig()
   assert.deepEqual(config.defaults, DEFAULT_PREFS)
   assert.deepEqual(config.features, DEFAULT_FEATURES)
-  assert.equal(FEATURE_KEYS.length, 10)
-  assert.ok(FEATURE_KEYS.includes('network'))
+  assert.equal(FEATURE_KEYS.length, 14)
+  for (const key of [
+    'canvasWidth',
+    'canvasHeight',
+    'zoom',
+    'background',
+    'frame',
+    'windowRadius',
+    'orientation',
+    'rtl',
+    'reducedMotion',
+    'appearance',
+    'locale',
+    'scenario',
+    'scenarioReset',
+    'network',
+  ]) {
+    assert.ok(FEATURE_KEYS.includes(key), `missing feature ${key}`)
+    assert.equal(config.features[key], true)
+  }
+  assert.equal(config.defaults.windowRadius, 15)
+  assert.equal(config.defaults.rtl, false)
+  assert.equal(config.defaults.reducedMotion, false)
   assert.deepEqual(config.theme, { light: {}, dark: {}, accents: [] })
   assert.deepEqual(config.viewports, { widths: WIDTH_PRESETS, heights: HEIGHT_PRESETS })
   assert.equal(config.pseudoLocale, false)
@@ -29,16 +50,39 @@ test('normalizeShellConfig returns defaults when nothing is configured', () => {
 
 test('normalizeShellConfig normalizes defaults and ignores unknown keys', () => {
   const config = normalizeShellConfig({
-    defaults: { theme: 'dark', width: 720, accent: 'purple', locale: 'ru', widthTypo: 1 },
-    features: { zoom: false, bogus: false },
+    defaults: {
+      theme: 'dark',
+      width: 720,
+      accent: 'purple',
+      locale: 'ru',
+      windowRadius: 20,
+      rtl: true,
+      reducedMotion: true,
+      widthTypo: 1,
+    },
+    features: {
+      zoom: false,
+      windowRadius: false,
+      orientation: false,
+      rtl: false,
+      reducedMotion: false,
+      bogus: false,
+    },
     pseudoLocale: true,
   })
   assert.equal(config.defaults.theme, 'dark')
   assert.equal(config.defaults.width, 720)
   assert.equal(config.defaults.accent, 'purple')
   assert.equal(config.defaults.locale, 'ru')
+  assert.equal(config.defaults.windowRadius, 20)
+  assert.equal(config.defaults.rtl, true)
+  assert.equal(config.defaults.reducedMotion, true)
   assert.equal(config.defaults.widthTypo, undefined)
   assert.equal(config.features.zoom, false)
+  assert.equal(config.features.windowRadius, false)
+  assert.equal(config.features.orientation, false)
+  assert.equal(config.features.rtl, false)
+  assert.equal(config.features.reducedMotion, false)
   assert.equal('bogus' in config.features, false)
   assert.equal(config.pseudoLocale, true)
   assert.equal(normalizeShellConfig({ defaults: { width: 10 } }).defaults.width, WIDTH_MIN)

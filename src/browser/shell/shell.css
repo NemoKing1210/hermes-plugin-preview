@@ -640,7 +640,7 @@
   background: var(--ui-surface-background);
   color: var(--ui-text-primary);
   border: 1px solid var(--ui-stroke-secondary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--pv-window-radius, 15px);
   box-shadow: var(--shadow-md);
   transform-origin: top left;
   transition:
@@ -667,6 +667,17 @@
   border-color: transparent;
   border-radius: 0;
   box-shadow: none;
+}
+
+.pv-window.is-reduced-motion *,
+.pv-window.is-reduced-motion *::before,
+.pv-window.is-reduced-motion *::after {
+  animation-delay: 0ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
 }
 
 .pv-window > .hs-page {
@@ -859,6 +870,10 @@ body.pv-is-resizing {
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--ui-stroke-secondary) transparent;
+}
+
+.pv-controls__scroll > .pv-panel-tabpanel {
+  padding-bottom: 44px;
 }
 
 .pv-group {
@@ -2294,6 +2309,7 @@ body.pv-is-resizing-panel .pv-controls {
 .pv-panel-tabpanel {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   gap: inherit;
   min-width: 0;
   min-height: 0;

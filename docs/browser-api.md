@@ -181,6 +181,8 @@ of the same names (`180–420 px` for the sidebar, `220–560 px` for Controls).
 
 Config-driven shell options live in `preview/config.json`: `defaults`, `features`, `theme` (tokens and custom accents), `viewports` and `pseudoLocale` (adds the `en-XA` pseudo-locale).
 
+The Canvas group includes an orientation action (`Swap orientation`) that swaps the preview width and height while preserving the `full` width / `fit` height sentinels, a `Window border radius` control (`windowRadius`, 0–32 px, default `15` px matching Hermes) that sets the preview window corner radius, and a `Reduced motion` toggle that disables CSS animations, transitions and smooth scrolling inside the preview window. The Content group includes a `Right-to-left` toggle that sets `dir="rtl"` on the preview window; its preference, the window-radius preference and the reduced-motion preference persist in shell preferences and round-trip through the `windowRadius`, `rtl` and `reducedMotion` URL query keys. Each control is gated by `features.orientation`, `features.windowRadius`, `features.rtl` and `features.reducedMotion`.
+
 States (`{ id, label, description?, icon?, controls?, scenario?, route?, onSelect? }`) render as
 buttons in a States section; selecting one applies its control values, navigates to `route` and
 switches `scenario` (saving a pending state key `<storageKey>:pending-state` so values and route

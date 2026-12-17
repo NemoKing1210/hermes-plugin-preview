@@ -24,6 +24,8 @@ import {
   WIDTH_MAX,
   WIDTH_MIN,
   WIDTH_STEP,
+  WINDOW_RADIUS_MAX,
+  WINDOW_RADIUS_MIN,
   CONTROLS_WIDTH_MAX,
   CONTROLS_WIDTH_MIN,
   PANEL_RESIZE_STEP,
@@ -1497,6 +1499,42 @@ export function PreviewShell({
                                   ],
                                 })
                               : null,
+                            shellConfig.features.windowRadius
+                              ? jsxs('div', {
+                                  className: 'pv-field',
+                                  children: [
+                                    jsxs('div', {
+                                      className: 'pv-field__head',
+                                      children: [
+                                        jsx('span', {
+                                          className: 'pv-field__label',
+                                          children: 'Window border radius',
+                                        }),
+                                        jsx('span', {
+                                          className: 'pv-field__value',
+                                          children: `${prefs.windowRadius} px`,
+                                        }),
+                                      ],
+                                    }),
+                                    jsx(NumberInput, {
+                                      ariaLabel: 'Window border radius in pixels',
+                                      max: WINDOW_RADIUS_MAX,
+                                      min: WINDOW_RADIUS_MIN,
+                                      onCommit: (next) => setPref({ windowRadius: next }),
+                                      suffix: 'px',
+                                      value: prefs.windowRadius,
+                                    }),
+                                    jsx(Slider, {
+                                      ariaLabel: 'Window border radius slider',
+                                      max: WINDOW_RADIUS_MAX,
+                                      min: WINDOW_RADIUS_MIN,
+                                      onChange: (value) => setPref({ windowRadius: value }),
+                                      step: 1,
+                                      value: prefs.windowRadius,
+                                    }),
+                                  ],
+                                })
+                              : null,
                             shellConfig.features.reducedMotion
                               ? jsxs('div', {
                                   className: 'pv-toggle-row',
@@ -1820,6 +1858,7 @@ export function PreviewShell({
     style: {
       '--pv-sidebar-width': `${prefs.sidebarWidth}px`,
       '--pv-controls-width': `${prefs.controlsWidth}px`,
+      '--pv-window-radius': `${prefs.windowRadius}px`,
     },
     children: [
       renderTopbar(),

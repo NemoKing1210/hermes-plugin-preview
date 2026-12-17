@@ -7,7 +7,7 @@
  * `preview/main.js`; these preferences stay the same.
  */
 
-export const PREFS_VERSION = 2
+export const PREFS_VERSION = 3
 
 export const ACCENTS = [
   { id: 'blue', label: 'Blue', color: '#0000f2', light: '#0000f2', dark: '#6b8cff' },
@@ -31,6 +31,9 @@ export const DEFAULT_PREFS = Object.freeze({
   zoom: 1,
   background: 'plain',
   frame: true,
+  windowRadius: 15,
+  rtl: false,
+  reducedMotion: false,
   locale: 'en',
   view: 'page',
   section: 'general',
@@ -50,6 +53,8 @@ export const HEIGHT_MIN = 320
 export const HEIGHT_MAX = 1600
 export const ZOOM_MIN = 0.5
 export const ZOOM_MAX = 2
+export const WINDOW_RADIUS_MIN = 0
+export const WINDOW_RADIUS_MAX = 32
 export const WIDTH_STEP = 20
 export const SIDEBAR_WIDTH_MIN = 180
 export const SIDEBAR_WIDTH_MAX = 420
@@ -107,6 +112,13 @@ export function clampHeight(value, max = HEIGHT_MAX) {
   return clampNumber(Math.round(Number(value)), HEIGHT_MIN, upper)
 }
 
+export function clampWindowRadius(value, fallback = DEFAULT_PREFS.windowRadius) {
+  if (value === null || value === undefined || value === '') return fallback
+  const number = Number(value)
+  if (!Number.isFinite(number)) return fallback
+  return clampNumber(Math.round(number), WINDOW_RADIUS_MIN, WINDOW_RADIUS_MAX)
+}
+
 export function clampSidebarWidth(value) {
   const number = Number(value)
   if (!Number.isFinite(number)) return DEFAULT_PREFS.sidebarWidth
@@ -143,6 +155,19 @@ export function applyDragResize(kind, start, delta, maxWidth = WIDTH_MAX) {
   return {
     width: clampWidth(start.width + dx * 2, maxWidth),
     height: clampHeight(start.height + dy),
+  }
+}
+
+/**
+ * Rotate the preview viewport by swapping width and height while preserving
+ * the canvas-filling sentinels (`full` width / `fit` height).
+ */
+export function swapViewportOrientation({ width, height } = {}) {
+  const currentWidth = normalizeWidth(width)
+  const currentHeight = normalizeHeight(height)
+  return {
+    width: currentHeight === 'fit' ? 'full' : clampWidth(currentHeight),
+    height: currentWidth === 'full' ? 'fit' : clampHeight(currentWidth),
   }
 }
 
@@ -203,7 +228,9 @@ export function migrateStoredPrefs(raw) {
   const next = { ...raw }
   // Older sandboxes saved the default 'light' theme as if it were a choice; drop it so
   // first-run after the upgrade follows the system preference instead.
-  if (next.prefsVersion !== PREFS_VERSION) delete next.theme
+  if (next.prefsVersion === undefined) delete next.theme
+  // Version 2 stored the old 12px window-radius default; let it pick up the new 15px default.
+  if (next.prefsVersion === 2 && next.windowRadius === 12) delete next.windowRadius
   return next
 }
 
@@ -233,6 +260,9 @@ export function normalizePrefs(raw = {}, base = DEFAULT_PREFS) {
     zoom: normalizeZoom(source.zoom, base.zoom),
     background: BACKGROUNDS.includes(background) ? background : base.background,
     frame: normalizeBool(source.frame, base.frame),
+    windowRadius: clampWindowRadius(source.windowRadius, base.windowRadius),
+    rtl: normalizeBool(source.rtl, base.rtl),
+    reducedMotion: normalizeBool(source.reducedMotion, base.reducedMotion),
     locale: normalizeString(source.locale, base.locale),
     view: normalizeString(source.view, base.view),
     section: normalizeString(source.section, base.section),
@@ -248,7 +278,7 @@ export function normalizePrefs(raw = {}, base = DEFAULT_PREFS) {
   }
 }
 
-const BOOLEAN_KEYS = ['frame', 'sidebar', 'controls']
+const BOOLEAN_KEYS = ['frame', 'sidebar', 'controls', 'rtl', 'reducedMotion']
 
 export function prefsFromQuery(search) {
   const params = new URLSearchParams(String(search || '').replace(/^\?/, ''))
@@ -289,6 +319,11 @@ export function prefsFromQuery(search) {
   if (params.has('textSize')) {
     const textSize = normalizeTextSize(params.get('textSize'), null)
     if (textSize !== null) out.textSize = textSize
+  }
+  if (params.has('windowRadius')) {
+    const raw = params.get('windowRadius')
+    const number = Number(raw)
+    if (raw !== '' && Number.isFinite(number)) out.windowRadius = clampWindowRadius(number)
   }
   if (params.has('locale')) {
     const value = (params.get('locale') || '').trim()
@@ -354,6 +389,9 @@ export function queryFromPrefs(prefs, base = DEFAULT_PREFS) {
   if (normalized.zoom !== base.zoom) params.set('zoom', String(normalized.zoom))
   if (normalized.background !== base.background) params.set('background', normalized.background)
   if (normalized.frame !== base.frame) params.set('frame', normalized.frame ? '1' : '0')
+  if (normalized.windowRadius !== base.windowRadius) {
+    params.set('windowRadius', String(normalized.windowRadius))
+  }
   if (normalized.sidebar !== base.sidebar) params.set('sidebar', normalized.sidebar ? '1' : '0')
   if (normalized.controls !== base.controls) params.set('controls', normalized.controls ? '1' : '0')
   if (normalized.sidebarWidth !== base.sidebarWidth) {
@@ -361,6 +399,10 @@ export function queryFromPrefs(prefs, base = DEFAULT_PREFS) {
   }
   if (normalized.controlsWidth !== base.controlsWidth) {
     params.set('controlsWidth', String(normalized.controlsWidth))
+  }
+  if (normalized.rtl !== base.rtl) params.set('rtl', normalized.rtl ? '1' : '0')
+  if (normalized.reducedMotion !== base.reducedMotion) {
+    params.set('reducedMotion', normalized.reducedMotion ? '1' : '0')
   }
   const query = params.toString()
   return query ? `?${query}` : ''

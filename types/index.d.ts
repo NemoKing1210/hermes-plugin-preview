@@ -270,6 +270,9 @@ export interface PreviewPreferences {
   zoom: number
   background: 'plain' | 'dots' | 'grid'
   frame: boolean
+  windowRadius: number
+  rtl: boolean
+  reducedMotion: boolean
   locale: string
   view: string
   section: string
@@ -286,6 +289,10 @@ export interface PreviewFeatureFlags {
   zoom: boolean
   background: boolean
   frame: boolean
+  windowRadius: boolean
+  orientation: boolean
+  rtl: boolean
+  reducedMotion: boolean
   appearance: boolean
   locale: boolean
   scenario: boolean
