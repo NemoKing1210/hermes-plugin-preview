@@ -18,6 +18,7 @@ import { cx } from '../core/utils.js'
 import { icons } from './icons.js'
 import { Button } from './primitives.js'
 import { computeTooltipPosition } from './tooltip-position.js'
+import { resolveOverlayRoot } from './overlay-root.js'
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
@@ -193,7 +194,7 @@ export function DialogContent({ className, children }) {
         children,
       }),
     }),
-    document.body
+    resolveOverlayRoot() || document.body
   )
 }
 
@@ -293,7 +294,7 @@ export function ConfirmDialog({
         ].filter(Boolean),
       }),
     }),
-    document.body
+    resolveOverlayRoot() || document.body
   )
 }
 

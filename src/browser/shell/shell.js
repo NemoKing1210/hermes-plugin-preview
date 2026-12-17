@@ -42,6 +42,7 @@ import {
   prefsFromQuery,
   queryFromPrefs,
   stepZoom,
+  swapViewportOrientation,
   zoomLabel,
 } from './preferences.js'
 import {
@@ -1378,6 +1379,24 @@ export function PreviewShell({
                                   ],
                                 })
                               : null,
+                            shellConfig.features.orientation
+                              ? (() => {
+                                  const swapped = swapViewportOrientation(prefs)
+                                  const unchanged =
+                                    swapped.width === prefs.width && swapped.height === prefs.height
+                                  return jsxs('button', {
+                                    'aria-label': 'Swap width and height',
+                                    className: 'pv-btn-soft',
+                                    disabled: unchanged,
+                                    onClick: () => setPref(swapped),
+                                    type: 'button',
+                                    children: [
+                                      jsx(icons.RotateCw, { size: 13 }),
+                                      jsx('span', { children: 'Swap orientation' }),
+                                    ],
+                                  })
+                                })()
+                              : null,
                             shellConfig.features.zoom
                               ? jsxs('div', {
                                   className: 'pv-field',
@@ -1478,6 +1497,28 @@ export function PreviewShell({
                                   ],
                                 })
                               : null,
+                            shellConfig.features.reducedMotion
+                              ? jsxs('div', {
+                                  className: 'pv-toggle-row',
+                                  children: [
+                                    jsxs('span', {
+                                      className: 'pv-toggle-row__label',
+                                      children: [
+                                        jsx('span', { children: 'Reduced motion' }),
+                                        jsx('span', {
+                                          className: 'pv-toggle-row__hint',
+                                          children: 'Disable animations and transitions',
+                                        }),
+                                      ],
+                                    }),
+                                    jsx(Toggle, {
+                                      checked: prefs.reducedMotion,
+                                      label: 'Reduced motion',
+                                      onChange: (checked) => setPref({ reducedMotion: checked }),
+                                    }),
+                                  ],
+                                })
+                              : null,
                           ],
                         }),
                       ],
@@ -1551,6 +1592,28 @@ export function PreviewShell({
                                   onChange: (value) => setPref({ locale: value }),
                                   options: localeOptions,
                                   value: prefs.locale,
+                                })
+                              : null,
+                            shellConfig.features.rtl
+                              ? jsxs('div', {
+                                  className: 'pv-toggle-row',
+                                  children: [
+                                    jsxs('span', {
+                                      className: 'pv-toggle-row__label',
+                                      children: [
+                                        jsx('span', { children: 'Right-to-left' }),
+                                        jsx('span', {
+                                          className: 'pv-toggle-row__hint',
+                                          children: 'Mirror the preview layout',
+                                        }),
+                                      ],
+                                    }),
+                                    jsx(Toggle, {
+                                      checked: prefs.rtl,
+                                      label: 'Right-to-left layout',
+                                      onChange: (checked) => setPref({ rtl: checked }),
+                                    }),
+                                  ],
                                 })
                               : null,
                             shellConfig.features.scenario
@@ -1708,7 +1771,9 @@ export function PreviewShell({
                 style: { height: slotHeight, width: slotWidth },
                 children: [
                   jsx('div', {
-                    className: `pv-window${prefs.frame ? '' : ' pv-window--frameless'}`,
+                    className: `pv-window${prefs.frame ? '' : ' pv-window--frameless'}${prefs.reducedMotion ? ' is-reduced-motion' : ''}`,
+                    'data-hermes-preview-content': '',
+                    dir: prefs.rtl ? 'rtl' : 'ltr',
                     ref: windowRef,
                     style: {
                       height: logicalHeight,

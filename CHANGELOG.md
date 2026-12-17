@@ -6,6 +6,25 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-17
+
+### Fixed
+
+- Modal dialogs (`DialogContent`, `ConfirmDialog`) now portal into the previewed plugin content
+  container (`[data-hermes-preview-content]`, fallback `.pv-window`) instead of `document.body`, so
+  their backdrop dims only the plugin UI and never covers the preview topbar, sidebar or controls.
+  Dialog height is capped to the plugin window; the shell marks `.pv-window` with
+  `data-hermes-preview-content`.
+
+### Added
+
+- Preview Controls now include a `Swap orientation` action (swaps preview width and height while
+  preserving the `full`/`fit` sentinels), a `Right-to-left` toggle (`dir="rtl"` on the preview
+  window) and a `Reduced motion` toggle that disables animations, transitions and smooth scrolling
+  inside the preview window. Both toggles persist as preferences and round-trip through the `rtl`
+  and `reducedMotion` URL query parameters; each control can be hidden with the new
+  `features.orientation`, `features.rtl` and `features.reducedMotion` flags.
+
 ## [0.5.1] - 2026-12-17
 
 ### Fixed
