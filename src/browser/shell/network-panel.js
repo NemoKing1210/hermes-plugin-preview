@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Children, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 import { useValue } from '../sdk/index.js'
 import { host } from '../sdk/host.js'
@@ -136,7 +136,6 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
       ? jsx('p', { className: 'pv-network__empty', children: 'No requests yet' }, 'empty')
       : jsxs('div', {
           className: 'pv-network__list',
-          key: 'list',
           children: list.map((entry) => {
             const row = formatRequestEntry(entry)
             return jsxs(
@@ -274,14 +273,13 @@ export function NetworkPanel({ network, collapsedGroups = {}, onToggleGroup, sho
     jsx('button', {
       'aria-label': 'Clear network log',
       className: 'pv-btn-soft pv-network__clear',
-      key: 'clear',
       onClick: () => network.clear(),
       type: 'button',
       children: 'Clear',
     }),
   ].filter(Boolean)
   if (!showHeader) {
-    return jsx('div', { className: 'pv-network', children: body })
+    return jsx('div', { className: 'pv-network', children: Children.toArray(body) })
   }
   return jsxs('section', {
     className: `pv-group pv-network${collapsedGroups[groupId] ? ' is-collapsed' : ''}`,
