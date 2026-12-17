@@ -6,6 +6,8 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
 ### Added
 
 - Plugin-declared preview controls (`definePreview({ controls })`) rendered in the right-hand
